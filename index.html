@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d2646">
+<title>Disparada das Feras • A Copa dos Ventos</title>
+<link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol viewBox="0 0 24 24" id="speaker"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 4q7 8 0 16"/></symbol>
+<symbol viewBox="0 0 24 24" id="silent"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol viewBox="0 0 24 24" id="full"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol viewBox="0 0 24 24" id="pad"><path d="M6 5h12q3 0 4 12 0 5-6-1H8q-6 6-6 1Q3 5 6 5Z"/><path d="M6 10.5h4m-2-2v4m7-1h.2m2.5-2h.2"/></symbol>
+<symbol viewBox="0 0 24 24" id="play"><path fill="currentColor" d="M6 4q0-2 2-1l13 8q2 1 0 2L8 21q-2 1-2-1z"/></symbol>
+<symbol viewBox="0 0 24 24" id="flag"><path d="M4 22V3m0 1q4-3 8-1t8 0v10q-4 2-8 0t-8 1"/></symbol>
+<symbol viewBox="0 0 24 24" id="fruit"><path d="M12 7c-13-6-12 17 0 14 12 3 13-20 0-14zm0 0Q12 1 18 2q0 4-6 5M7 11l-1 2"/></symbol>
+<symbol viewBox="0 0 24 24" id="bolt"><path fill="currentColor" d="m14 2-11 12h8l-1 8 11-13h-8Z"/></symbol>
+</defs></svg>
+<div id="world"></div>
+<section id="home">
+ <div id="brand">
+ <svg class="logo" viewBox="0 0 600 335" role="img" aria-label="Disparada das Feras. A Copa dos Ventos">
+ <defs>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff995"/><stop offset=".42" stop-color="#ffde31"/><stop offset="1" stop-color="#ff8d05"/></linearGradient>
+ <linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".62" stop-color="#fffdf2"/><stop offset="1" stop-color="#b9eaff"/></linearGradient>
+ <pattern id="squares" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="white"/><path d="M0 0h12v12H0zm12 12h12v12H12z" fill="#12274a"/></pattern>
+ <g id="type" text-anchor="middle" stroke-linejoin="round" paint-order="stroke fill">
+ <text x="300" y="113" font-size="130" letter-spacing="-2" textLength="543" lengthAdjust="spacingAndGlyphs">DISPARADA</text>
+ <text x="89" y="211" font-size="70" textLength="110" lengthAdjust="spacingAndGlyphs">DAS</text>
+ <text x="360" y="241" font-size="165" textLength="430" lengthAdjust="spacingAndGlyphs">FERAS</text>
+ </g>
+ </defs>
+ <g transform="translate(19 0) skewX(-7)" stroke="#10284c" stroke-linejoin="round">
+ <use href="#type" stroke-width="29" transform="translate(0 11)" fill="#10284c"/>
+ <use href="#type" stroke-width="20" fill="#122d50"/>
+ <g stroke-width="5" text-anchor="middle" paint-order="stroke fill">
+ <text x="300" y="113" font-size="130" letter-spacing="-2" textLength="543" lengthAdjust="spacingAndGlyphs" fill="url(#ice)" stroke="#fff">DISPARADA</text>
+ <text x="89" y="211" font-size="70" textLength="110" lengthAdjust="spacingAndGlyphs" fill="white" stroke-width="2" stroke="#fff">DAS</text>
+ <text x="360" y="241" font-size="165" textLength="430" lengthAdjust="spacingAndGlyphs" fill="url(#gold)" stroke="#ffed79">FERAS</text>
+ </g>
+ <path d="M73 235l80 12v56l-91-14 25-22zm458 0-80 12v56l91-14-25-22z" fill="url(#squares)" stroke-width="8"/>
+ <path d="M123 251h360v59H123Z" fill="#bf1f34" stroke-width="10"/>
+ <path d="M123 248H483V299H123Z" stroke="#ff734a" fill="#ee3433" stroke-width="3"/>
+ <text x="303" y="286" text-anchor="middle" font-size="35" letter-spacing="2" fill="white" stroke="none">A COPA DOS VENTOS</text>
+ </g>
+ </svg>
+ <div class="actions">
+ <button class="primary" id="start"><svg><use href="#play"/></svg>JOGAR</button>
+ <button id="how"><svg><use href="#pad"/></svg>Como jogar</button>
+ </div>
+ </div>
+ <div id="course"><svg><use href="#flag"/></svg>Feira dos Cataventos <i></i> 3 voltas</div>
+ <div id="record" hidden></div>
+</section>
+<section id="stable" hidden>
+<button class="round" id="leave" aria-label="Voltar ao menu">‹</button>
+<div id="choose">
+ <span class="kicker">ESCOLHA SUA FERA</span>
+ <div class="carousel"><button id="prev" aria-label="Anterior">‹</button><h1 id="breed"></h1><button id="next" aria-label="Próxima">›</button></div>
+ <div id="species"></div><div id="stats"></div>
+ <button id="raceNow" class="primary"><svg><use href="#flag"/></svg>Correr</button>
+ <button id="learn">Treinar salto</button>
+</div>
+</section>
+<div class="tools">
+<button id="audio" class="round" aria-label="Alternar som"><svg><use href="#speaker"/></svg></button>
+<button id="expand" class="round" aria-label="Tela cheia"><svg><use href="#full"/></svg></button>
+<button id="pause" class="round" hidden aria-label="Pausar"><svg viewBox="0 0 24 24"><path stroke-width="5" d="M8 5v14M16 5v14"/></svg></button>
+</div>
+<div id="hud" hidden>
+ <div class="standing"><b id="pos">8º</b><span>/ 8</span></div>
+ <div class="lap"><svg><use href="#flag"/></svg><span id="lap">1/3</span></div>
+ <div id="clock"></div>
+ <canvas id="map" width="330" height="245"></canvas>
+ <div id="approach" hidden><span id="where"></span><div class="trackLine"><div id="remaining"></div></div></div>
+<div id="cue"></div><div id="tip"></div>
+ <div class="meter"><div><b id="km">0</b> km/h</div><div class="gauge"><div id="power"></div></div><span><svg><use href="#bolt"/></svg> TURBO <kbd>Q</kbd></span></div>
+ <div id="inventory"><svg><use href="#fruit"/></svg><kbd>E</kbd></div>
+ <div id="touch">
+ <div class="left"><button data-key="left" aria-label="Esquerda">❮</button><button data-key="right" aria-label="Direita">❯</button><button class="small" data-key="brake">Frear</button></div>
+ <div class="right"><button data-key="item" aria-label="Fruta"><svg><use href="#fruit"/></svg></button><button data-key="boost" aria-label="Turbo"><svg><use href="#bolt"/></svg></button><button data-key="jump" aria-label="Pular">↑</button></div>
+ </div>
+</div>
+<div id="shade" hidden>
+<div class="panel" id="guide" hidden>
+<h2>Como jogar</h2>
+<p>Chegue na frente após 3 voltas. Use as faixas azuis para ganhar velocidade e salte sobre as caixas de madeira.</p>
+<div class="grid">
+<span>Direção</span><span>A / D ou ← →</span><span>Acelerar e frear</span><span>W / S ou ↑ ↓</span><span>Saltar</span><span>Espaço</span><span>Turbo</span><span>Q</span><span>Fruta-pavio</span><span>E</span><span>Derrapar</span><span>Shift + direção</span>
+</div>
+<p class="touchInfo">Aceleração automática. Use as setas para virar, o raio para acelerar e ↑ para saltar. Segure uma curva fechada para derrapar.</p>
+<p class="gamepad">Controle · RT / LT para correr e frear, A para pular, B para turbo, X para fruta e RB para derrapar.</p>
+<p>Toque para lançar a fruta ou segure por 0,35 s e solte para deixá-la atrás. Salte no estouro para ganhar turbo.</p>
+<p>Na faixa laranja, salte quando a barra atingir o verde. A ponte fica à esquerda e o atalho dos toldos à direita.</p>
+<button class="primary" id="back">Entendi</button>
+</div>
+<div class="panel" id="paused" hidden><h2>Pausa</h2><button class="primary" id="resume">Continuar</button><button class="again">Reiniciar</button><button class="menu">Menu inicial</button></div>
+<div class="panel" id="result" hidden><h2 id="place"></h2><p id="total"></p><div id="splits"></div><p id="summary"></p><button class="primary again">Correr de novo</button><button class="menu">Menu inicial</button></div>
+<div class="panel" id="learned" hidden><h2 id="rating"></h2><p id="advice"></p><button class="primary again">Treinar de novo</button><button id="afterTrain">Ir para a corrida</button><button class="menu">Menu inicial</button></div>
+<div class="panel" id="failed" hidden><h2>Corrida indisponível</h2><p>Ative a aceleração gráfica ou abra em outro navegador.</p><button class="menu">Voltar</button></div>
+</div>
+<script type="module" src="game.js"></script>
+</body></html>

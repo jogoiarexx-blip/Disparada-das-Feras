@@ -1,0 +1,23 @@
+// Todos os caminhos usam a mesma coordenada de progresso entre a entrada e a saída.
+export const gate=490, merge=640, split=0.7, windowTime=.22
+export const breeds=[
+ {name:'Pingo',kind:'Capivara',note:'Equilíbrio em toda a pista',speed:1,accel:1,turn:1,lost:.30},
+ {name:'Faísca',kind:'Cutia',note:'Arrancada forte e curvas ágeis',speed:.98,accel:1.12,turn:1.05,lost:.33},
+ {name:'Mandacaru',kind:'Tatu',note:'Velocidade e resistência a impactos',speed:1.02,accel:.94,turn:.95,lost:.24}
+]
+const smooth=v=>{let t=Math.min(1,Math.max(0,v));return t*t*(3-2*t)}
+export function road(d,path){
+ d=(d%900+900)%900
+ if(!path||d<gate||d>merge)return [0,0]
+ let lateral=smooth((d-gate)/31)*smooth((merge-d)/31)
+ return path===1?[2*lateral,3.3*smooth((d-gate)/19)*smooth((merge-d)/26)]:[12*lateral,-1.6*lateral]
+}
+export function advance(d,path){
+ // 120 m de referência equivalem a 95 m nos toldos e 155 m na rua de baixo.
+ if(!path||d<500||d>=620)return 1
+ return path===1?120/95:120/155
+}
+export function lane(path,d){
+ if(d<gate||d>=merge)return [-6.55,6.55]
+ return path?[split+.55,6.55]:[-6.55,split-.55]
+}
