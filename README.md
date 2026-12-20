@@ -1,13 +1,28 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**CP02 · Feira dos Cataventos**  
-Corrida arcade em 3D para navegador. Dispute três voltas contra sete rivais ou treine o salto dos toldos numa seção curta da pista.
+**v0.3.0 · Copa Brisa**
+
+Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
 
-## Jogar
+## Escolha sua prova
 
-Escolha **Jogar**, use as setas para trocar a montaria e selecione **Correr** ou **Treinar salto**. Pingo é equilibrada, Faísca acelera e vira rápido, Mandacaru resiste melhor a impactos. Os recordes ficam salvos no navegador. O treino não altera o recorde da corrida.
+Em **Jogar**, escolha uma fera e abra **Escolher pista**. Pingo é equilibrada, Faísca recupera velocidade rápido e Mandacaru resiste melhor a impactos. Termine a copa em qualquer posição para liberar Aruá, o caracol especialista em curvas.
+
+- **Corrida livre** permite escolher uma das três pistas. Use as setas e Enter ou o direcional e A.
+- **Iniciar copa** (C no teclado, X no controle) começa pela Feira e segue a ordem da tabela. São três voltas por pista contra sete rivais. Depois de cada prova, o resultado fica salvo neste navegador. Use **Continuar copa** para retomar com a mesma montaria. É possível correr provas livres sem apagar a copa.
+- **Treinar salto** fica na tela das feras. O treino tem aceleração automática e câmera lenta na aproximação dos toldos. Não rende fichas nem altera recordes.
+
+| Circuito | À esquerda | À direita |
+|---|---|---|
+| Feira dos Cataventos | Ponte segura | Salte no verde para surfar o estouro até os toldos. Se errar, siga pela rua de baixo. |
+| Pomar Suspenso | Frutas no chão | Encadeie três saltos no verde. Cada acerto dá turbo e 8 de fôlego. |
+| Porto das Jangadas | Cais | Siga as marcas verdes nas três passagens ou salte sobre a água. Uma queda custa 1,2 s e metade da velocidade. |
+
+A copa distribui 12, 9, 7, 5, 4, 3, 2 e 1 ponto. Vitórias e depois posição na última prova decidem empates. Cada corrida vale 30 fichas, mais 20 pela vitória ou 10 pelo segundo ou terceiro lugar. Completar ao menos uma volta sem impactos, quedas ou acostamento rende mais 5. A loja ainda não está disponível.
+
+## Comandos
 
 | Ação | Teclado | Controle |
 |---|---|---|
@@ -21,11 +36,7 @@ Escolha **Jogar**, use as setas para trocar a montaria e selecione **Correr** ou
 
 No celular, use a tela na horizontal. A aceleração é automática. Segure a direção em uma curva para derrapar e solte para recuperar fôlego. O treino inclui aceleração automática e câmera lenta na aproximação do salto.
 
-### Atalho
-
-Na faixa laranja à direita, pule quando a barra chegar à área verde para surfar a onda e alcançar os toldos. Um salto antecipado evita o dano, mas leva à rua de baixo. Sem pular, a fruta tira velocidade. A ponte à esquerda é a rota segura. Os três caminhos se reencontram antes da última curva.
-
-Toque no comando da fruta e solte para lançá-la à frente. Segure por pelo menos 0,35 s e solte para deixá-la atrás.
+Comece a acelerar nos últimos 0,35 s da contagem para ganhar impulso. Toque no comando da fruta e solte para lançá-la à frente. Segure por pelo menos 0,35 s e solte para deixá-la atrás.
 
 ## Executar localmente
 
@@ -35,7 +46,7 @@ Os testes da simulação usam Node.js 20 ou superior. Execute `npm test` na raiz
 
 ## Escopo
 
-Esta versão contém uma pista e três montarias. O [GDD](GDD_Disparada_das_Feras_v1.0.md) também descreve recursos de etapas futuras, como as demais copas e o multiplayer local.
+O progresso usa armazenamento local com recordes independentes e importa o recorde da Feira da versão 0.2. O [GDD](GDD_Disparada_das_Feras_v1.0.md) também descreve recursos de etapas futuras, como as demais copas e o multiplayer local.
 
 ## Bibliotecas e fontes
 

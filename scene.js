@@ -1,32 +1,42 @@
+import {circuits,crossings,targets,tolerance} from './circuits.mjs'
 import {road,gate,merge,split} from './route.mjs'
 import {software} from './software.js'
 import * as T from './three.js'
-import {L,mod,clamp,pads,obstacles,colors} from './race.mjs'
+import {L,mod,clamp,colors} from './race.mjs'
 const PI=Math.PI, sin=Math.sin, cos=Math.cos, V=(...a)=>new T.Vector3(...a)
-const path=new T.CatmullRomCurve3([[0,0,0],[0,1,-95],[-44,5,-148],[-122,4,-172],[-171,0,-133],[-162,1,-58],[-212,7,12],[-201,6,85],[-140,6,134],[-66,2,142],[0,0,101]].map(a=>V(...a)),true)
-path.arcLengthDivisions=2200
-const factor=L/path.getLength()
-const point=s=>path.getPointAt(mod(s)/L).multiplyScalar(factor)
-const frames=Array.from({length:L*2},(_,i)=>{
- const p=point(i/2),d=point(i/2+1).sub(point(i/2-1)).normalize(),rt=V(-d.z,0,d.x).normalize()
- return {p,d,rt,yaw:Math.atan2(-d.x,-d.z)}
-})
-const frame=s=>frames[Math.round(mod(s)*2)%(L*2)]
-function at(s,x=0,y=0){
- let a=mod(s)*2,i=Math.floor(a),f=frames[i],g=frames[(i+1)%(L*2)]
- return f.p.clone().lerp(g.p,a-i).addScaledVector(f.rt,x).add(V(0,y,0))
+export function layout(course){
+ const path=new T.CatmullRomCurve3(course.points.map(a=>V(...a)),true)
+ path.arcLengthDivisions=2200
+ const factor=L/path.getLength()
+ const point=s=>path.getPointAt(mod(s)/L).multiplyScalar(factor)
+ const frames=Array.from({length:L*2},(_,i)=>{
+  const p=point(i/2),d=point(i/2+1).sub(point(i/2-1)).normalize(),rt=V(-d.z,0,d.x).normalize()
+  return {p,d,rt,yaw:Math.atan2(-d.x,-d.z)}
+ })
+ const frame=s=>frames[Math.round(mod(s)*2)%(L*2)]
+ function at(s,x=0,y=0){
+  let a=mod(s)*2,i=Math.floor(a),f=frames[i],g=frames[(i+1)%(L*2)]
+  return f.p.clone().lerp(g.p,a-i).addScaledVector(f.rt,x).add(V(0,y,0))
+ }
+ const curve=s=>clamp(frame(s+6).d.clone().sub(frame(s-6).d).dot(frame(s).rt)*4,-1.25,1.25)
+ const X=frames.map(f=>f.p.x),Z=frames.map(f=>f.p.z)
+ const minX=Math.min(...X),maxX=Math.max(...X),minZ=Math.min(...Z),maxZ=Math.max(...Z)
+ function routeAt(s,x,y,path){
+  const [offset,elev]=road(s,path,course.id)
+  return at(s,x+offset,y+elev)
+ }
+ function mini(s,x=0,path=0){
+  let p=routeAt(s,x,0,path),scale=Math.min(282/(maxX-minX),197/(maxZ-minZ))
+  return [165+(p.x-(maxX+minX)*.5)*scale,122+(p.z-(maxZ+minZ)*.5)*scale]
+ }
+ return {frame,at,curve,routeAt,mini}
 }
-export const curve=s=>clamp(frame(s+6).d.clone().sub(frame(s-6).d).dot(frame(s).rt)*4,-1.25,1.25)
-const X=frames.map(f=>f.p.x),Z=frames.map(f=>f.p.z)
-const minX=Math.min(...X),maxX=Math.max(...X),minZ=Math.min(...Z),maxZ=Math.max(...Z)
-function routeAt(s,x,y,path){
- const [offset,elev]=road(s,path)
- return at(s,x+offset,y+elev)
-}
-export function mini(s,x=0,path=0){
- let p=routeAt(s,x,0,path),scale=Math.min(282/(maxX-minX),197/(maxZ-minZ))
- return [165+(p.x-(maxX+minX)*.5)*scale,122+(p.z-(maxZ+minZ)*.5)*scale]
-}
+const first=layout(circuits[0])
+export const curve=first.curve
+export const mini=first.mini
+const tetra=new T.BufferGeometry()
+tetra.setAttribute('position',new T.Float32BufferAttribute([-1,1,0,0,-1,0,1,1,0],3))
+tetra.computeVertexNormals()
 const boxG=new T.BoxGeometry(),orbG=new T.SphereGeometry(1,9,6),rockG=new T.DodecahedronGeometry(1),diskG=new T.CylinderGeometry(1,1,1,14),coneG=new T.ConeGeometry(1,1,8),poleG=new T.CylinderGeometry(.75,1,1,7)
 const materials=new Map(),base=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 function material(c){if(c.isMaterial)return c;if(!materials.has(c))materials.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return materials.get(c)}
@@ -110,12 +120,35 @@ function flags(g){
  for(let i=-10;i<=10;i++){
  let y=6+i*i*.012
  box(g,0x503f42,i*.74,y,0,.78,.04,.05,0,0,i*.032)
- shape(g,new Tetra,accents[(i+10)%5],i*.74,y-.38,0,.34,.45,.1)
+ shape(g,tetra,accents[(i+10)%5],i*.74,y-.38,0,.34,.45,.1)
  }}
-class Tetra extends T.BufferGeometry{
- constructor(){super();this.setAttribute('position',new T.Float32BufferAttribute([-1,1,0,0,-1,0,1,1,0],3));this.computeVertexNormals()}
+function fruitTree(p){
+ tree(p)
+ for(let i=0;i<6;i++){
+  let a=i*PI/3
+  rock(p,i%2?0xff5030:0xffc928,2.26*cos(a),3.8+sin(i*5),2.15*sin(a),.48,.52,.46)
+ }
 }
-function track(scene,rotors,chunks){
+function boat(p){
+ const sail=pick(accents)
+ for(let j=-2;j<=2;j++)box(p,wood,j*.83,0,0,.81,.48,8-Math.abs(j)*.6)
+ box(p,cream,0,3.9,0,.18,8,.18)
+ for(let i=0;i<9;i++){
+  const w=3.9-i*.4
+  box(p,i%3?sail:cream,w/2,1.2+i*.73,0,w,.75,.18)
+ }
+ shape(p,tetra,sail,.68,7.65,0,.35,.72,.1,0,0,PI/2)
+}
+function lighthouse(p){
+ for(let i=0;i<5;i++)cyl(p,i%2?0xe54438:cream,0,1+i*3,0,3.3-i*.25,3,3.3-i*.25)
+ cyl(p,ink,0,14.8,0,3,.7,3)
+ cyl(p,0xffeb67,0,16,0,1.8,2,1.8)
+ shape(p,coneG,0xe44436,0,18,0,3,2.5,3)
+}
+function track(scene,rotors,chunks,course,{frame,at,routeAt}){
+ const {pads,obstacles,id}=course,port=id==='porto',orchard=id==='pomar'
+ const trim=port?0x098baf:orchard?0x2e964e:0xe85736
+ const deck=port?0xad693b:0xd78e4b
  for(let start=0;start<L;start+=30){
  let g=new T.Group(),pos=[],col=[]
  const local=(s,x,y=0)=>{let p=group(g);p.position.copy(at(s,x,y));p.rotation.y=frame(s).yaw;return p}
@@ -125,7 +158,29 @@ function track(scene,rotors,chunks){
  }
  for(let s=start;s<start+30;s++){
  let bridge=s>=gate&&s<merge
- if(bridge){
+ if(bridge&&(port||orchard)){
+ const index=crossings.findIndex(d=>s>=d&&s<d+3)
+ const [dx,y]=road(s,1,id)
+ if(port&&index>=0){
+  const x=targets[index]
+  quad(s,s+1,x-tolerance,x+tolerance,.03,0x37dfae,0,1)
+ }else{
+  quad(s,s+1,split,7.5,0,port?(s%2?0xcf874f:0xe9a85c):(s%2?0xb86938:0xc88042),0,1)
+  for(const x of [split,7.23])quad(s,s+1,x,x+.27,.03,port?0x05d1ee:0xfde663,0,1)
+ }
+ if(s%5===0){
+  for(const x of [split,7.4]){
+   const post=local(s,dx+x,y)
+   box(post,wood,0,port?-.4:-6,0,.24,port?1.9:13,.24)
+   box(post,port?0x66fafc:0xffad30,0,.52,0,.32,.21,.32)
+  }
+ }
+ if(s%15===0){
+  if(orchard)fruitTree(local(s,dx+12,y-3))
+  else boat(local(s,dx+15,-3.24-frame(s).p.y))
+ }
+ }
+ if(bridge&&!port&&!orchard){
  // Two separate ribbons connect the upper market and the lower dock.
  quad(s,s+1,split,7.5,0,s%2?0xad6441:0xb9754f,0,2)
  for(let x of [split,7.2])quad(s,s+1,x,x+.3,.025,0xffce6a,0,2)
@@ -160,20 +215,29 @@ function track(scene,rotors,chunks){
  for(let x of [-2,2])box(side,wood,x,-6,0,.43,12,.43)
  }
  }
- if(s>=459&&s<gate){
- quad(s,s+1,split,6.55,.045,s%4<2?0xfe8e29:0xff9934)
- quad(s,s+1,split-.25,split,.06,cream)
+ if(port){
+  const i=crossings.findIndex(d=>s>=d-17&&s<d)
+  if(i>=0){
+   const x=targets[i],branch=i?1:0
+   quad(s,s+1,x-tolerance,x+tolerance,.055,s%4?0x16ba8b:0x66ffcd,0,branch)
+   for(const a of [-1,1])quad(s,s+1,x+a*tolerance-.1,x+a*tolerance+.1,.07,cream,0,branch)
+  }
+ }
+ if(!port&&(orchard?crossings.some(d=>s>=d-17&&s<d):s>=459&&s<gate)){
+ const branch=s>gate?1:0
+ quad(s,s+1,split,6.55,.045,s%4<2?0xfe8e29:0xff9934,0,branch)
+ quad(s,s+1,split-.25,split,.06,cream,0,branch)
  if(s%6<2){
  let j=s%6
  for(let a of [-1,1]){
  let edge=3.65+a*(1.8-j*.76)
- quad(s,s+1,edge-.42,edge+.42,.075,cream,-a*.76)
+ quad(s,s+1,edge-.42,edge+.42,.075,cream,-a*.76,branch)
  }
  }
  }
- quad(s,s+1,-7.5,bridge?split:7.5,0,bridge?(s%2?0xd78e4b:0xe39e5e):pick([0xf5b75f,0xf4b762,0xf4b761]))
+ quad(s,s+1,-7.5,bridge?split:7.5,0,bridge||port?(s%2?deck:0xe39e5e):orchard?(s%2?0xe8b875:0xeab975):pick([0xf5b75f,0xf4b762,0xf4b761]))
  if(!bridge){
- quad(s,s+1,-29,29,-.105,0x87c846)
+ if(!port)quad(s,s+1,orchard?-16:-29,orchard?16:29,-.105,orchard?0x66bb50:0x87c846)
  let a=random()*12-6;quad(s,s+.16,a,a+.38,.017,0xe8a555)
  }
  if(s%5===0&&!bridge){
@@ -183,7 +247,7 @@ function track(scene,rotors,chunks){
  for(let sign of [-1,1]){
  if(bridge&&sign>0)continue
  let x=sign*7
- quad(s,s+1,x-.44,x+.44,.035,Math.floor(s/3)%2?cream:0xe85736)
+ quad(s,s+1,x-.44,x+.44,.035,Math.floor(s/3)%2?cream:trim)
  quad(s,s+1,sign*5.38,sign*6.56,.014,bridge?0xba754a:0xe39b4a)
  if(s%4===0){
  let p=local(s,sign*7.65)
@@ -191,12 +255,28 @@ function track(scene,rotors,chunks){
  box(p,0xffcf70,0,1.35,0,.37,.16,.37)
  for(let h of [.43,1.02])box(p,bridge?0xfabd51:0xffdfa3,0,h,0,.21,.22,4.35)
  }
- if(!bridge&&s%3===0){
+ if(!port&&!bridge&&s%3===0){
  let p=local(s,sign*(8.5+random()*1.5))
  rock(p,pick([0x76ba25,0x4aab3b,0x90d734]),0,.19,0,.88,.63,.91)
  if(s%2)rock(p,pick(accents),0,.75,0,.27,.26,.28)
  }
- if(s%10===0&&!bridge){
+ if(port&&s%25===0&&!bridge){
+ const pier=local(s,sign*(14+random()*5),-3.24-frame(s).p.y)
+ pier.rotation.y+=sign*.6
+ if(s%150===0&&sign===1)lighthouse(pier)
+ else boat(pier)
+ }
+ if(orchard&&s%10===0&&!bridge){
+ const p=local(s,sign*(11+random()*1.5))
+ fruitTree(p)
+ if(s%30===0){
+  const island=local(s,sign*22,-4)
+  rock(island,0x906049,0,-3,0,8,7,8)
+  rock(island,0x73ba40,0,1,0,8,3,8)
+  fruitTree(group(island,0,3,0))
+ }
+ }
+ if(!orchard&&!port&&s%10===0&&!bridge){
  let p=local(s,sign*(11.8+random()*2));p.rotation.y-=sign*PI/2
  if((s<120||s>765||s>=315&&s<440)&&random()>.26)stand(p)
  else tree(p)
@@ -205,7 +285,7 @@ function track(scene,rotors,chunks){
  }
  }
  if(!bridge&&(s%75===15||s===890))flags(local(s,0))
- if([55,190,345,489,637,830].includes(s)){
+ if(!port&&!orchard&&[55,190,345,489,637,830].includes(s)){
  let p=local(s, s%2?-19:19)
  p.rotation.y+=s%2?.8:-.8
  shape(p,poleG,cream,0,4,0,3.4,13,3.4)
@@ -214,7 +294,7 @@ function track(scene,rotors,chunks){
  let pivot=group(scene);hub.getWorldPosition(pivot.position);pivot.rotation.y=p.rotation.y
  let fan=new T.Group();blades(fan,5.5);rotors.push(bake(pivot,fan))
  }
- if(s%60===0){
+ if(!port&&s%60===0){
  let q=local(s,s%120?-36:36,-9)
  rock(q,pick([0x319d7c,0x58af76,0x51a691]),0,0,0,14,19+random()*14,15)
  }
@@ -247,7 +327,7 @@ function track(scene,rotors,chunks){
  chunks.push([start+15,bake(scene,g),meshData(scene,pos,col)])
  }
  let canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256
- let ctx=canvas.getContext('2d');ctx.fillStyle='#ffde35';ctx.font='175px Lilita';ctx.textAlign='center';ctx.fillText('VENTANIA',512,188)
+ let ctx=canvas.getContext('2d');ctx.fillStyle='#ffde35';ctx.font='175px Lilita';ctx.textAlign='center';ctx.fillText(port?'JANGADAS':orchard?'POMAR':'VENTANIA',512,188)
  let tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
  let sign=new T.Mesh(new T.PlaneGeometry(8.4,2.1),new T.MeshBasicMaterial({map:tex,transparent:true}));sign.position.copy(at(0,0,7));sign.rotation.y=frame(0).yaw;sign.translateZ(.38);scene.add(sign)
 }
@@ -255,6 +335,7 @@ function mount(scene,id,breed=id%3){
  const root=group(scene),body=group(root),g=new T.Group(),coat=colors[id],brown=0x4a241e,gold=0xffba32
  let fur=[0xd58238,0x99604b,0xf1a34e,0x985137,0xe9bd7d,0xab6036,0xc38152,0xdf9252][id]
  if(breed===1)fur=0xb8571e
+ if(breed===3)fur=0x61c997
  if(breed===2)fur=0x926a51
  orb(g,fur,0,.85,.08,.79,.76,1.18)
  orb(g,0xffc079,0,.65,.15,.71,.5,1.08)
@@ -292,6 +373,16 @@ function mount(scene,id,breed=id%3){
  for(let j=0;j<3;j++)orb(g,0xffdd6a,a*(.225+j*.165),.94,1.164-j*.131,.068,.385,.068,.09,0,-a*.2)
  }
  for(let j=0;j<4;j++)rock(skull,0xffbf23,0,2.18,-1.5+j*.22,.137,.312,.21,.58)
+ }else if(breed===3){
+  orb(g,0x553996,0,1.17,.92,.94,.92,.67)
+  for(let i=0;i<26;i++){
+   const a=i*.4,r=.74-i*.025
+   rock(g,0xffcb3f,r*cos(a),1.17+r*sin(a),1.31+.29*(1-r),.12,.12,.12)
+  }
+  for(const a of [-1,1]){
+   cyl(skull,0x2d9d87,.38*a,2.33,-1,.078,.79,.078)
+   orb(skull,0xffd845,.38*a,2.76,-1,.19,.2,.19)
+  }
  }else{
  for(let j=0;j<5;j++){
  const z=.42+j*.17
@@ -387,11 +478,32 @@ export function createWorld(container){
  const skybox=sky(scene)
  scene.add(new T.HemisphereLight(0xfff9eb,0xffceac,1.95))
  let sun=new T.DirectionalLight(0xfff6e4,1.75);sun.position.copy(light);scene.add(sun)
- const chunks=[];track(scene,rotors,chunks)
+ const chunks=[]
+ let course,geometry,scenery
+ function setCourse(next){
+  if(course===next)return geometry
+  if(scenery){
+   scene.remove(scenery)
+   scenery.traverse(o=>{
+    if(!o.isMesh)return
+    o.geometry.dispose()
+    if(o.material!==base){o.material.map?.dispose();o.material.dispose()}
+   })
+  }
+  chunks.length=rotors.length=0
+  seed=199
+  course=next
+  geometry=course===circuits[0]?first:layout(course)
+  scenery=group(scene)
+  track(scenery,rotors,chunks,course,geometry)
+  return geometry
+ }
+ setCourse(circuits[0])
  let drivers=colors.map((_,i)=>mount(scene,i))
- const choices=[drivers[0],mount(scene,0,1),mount(scene,0,2)]
+ const choices=[drivers[0],mount(scene,0,1),mount(scene,0,2),mount(scene,0,3)]
  function select(id){for(let m of choices)m.root.visible=false;drivers[0]=choices[id];choices[id].root.visible=true}
  function show(id,t){
+ const {at,frame}=geometry
  select(id)
  for(let m of drivers.slice(1))m.root.visible=false
  const m=drivers[0],s=41
@@ -426,8 +538,8 @@ export function createWorld(container){
  let o=group(scene);let m=model.clone();m.visible=true;o.add(m)
  let ring=new T.Mesh(new T.TorusGeometry(.84,.056,6,24),new T.MeshBasicMaterial({color:0xffed58}));o.add(ring);return o})
  const marker=group(scene)
- marker.position.copy(at(gate,3.68,.16))
- marker.rotation.order='YXZ';marker.rotation.y=frame(gate).yaw;marker.rotation.x=frame(gate).d.y
+ marker.position.copy(first.at(gate,3.68,.16))
+ marker.rotation.order='YXZ';marker.rotation.y=first.frame(gate).yaw;marker.rotation.x=first.frame(gate).d.y
  const beacon=model.clone();beacon.visible=true;marker.add(beacon);beacon.scale.setScalar(1.65)
  const dashed=group(marker)
  for(let i=0;i<16;i++){
@@ -446,6 +558,7 @@ export function createWorld(container){
  })
  let wi=0
  function explosion(b){
+ const {frame,routeAt}=geometry
  const w=waves[wi++%waves.length]
  w.obj.position.copy(routeAt(b.s,b.x,.25,b.path));w.life=.52
  w.obj.rotation.order='YXZ';w.obj.rotation.y=frame(b.s).yaw;w.obj.rotation.x=frame(b.s).d.y
@@ -460,6 +573,7 @@ export function createWorld(container){
  const particles=Array.from({length:48},()=>{let o=box(scene,pick([0xffcf28,0xff7426,0xffffff,0x52fffe]),0,0,0,.14,.14,.14);o.visible=false;return o})
  let pi=0
  function burst(s,x,n=15,path=0){
+ const {routeAt}=geometry
  for(let i=0;i<n;i++){let p=particles[pi++%particles.length];p.position.copy(routeAt(s,x,.48,path));p.visible=true;p.userData={t:.62,v:V((Math.random()-.5)*10,Math.random()*8,(Math.random()-.5)*10)}}
  }
  function size(){
@@ -469,6 +583,7 @@ export function createWorld(container){
  }
  size();window.addEventListener('resize',size)
  function draw(race,t,count,dt){
+ const {frame,at,routeAt}=geometry
  let player=race.p,s=player.s,x=player.x
  select(player.breed)
  for(let m of drivers)m.root.visible=false
@@ -491,7 +606,8 @@ export function createWorld(container){
  const {root,body,ribbon,feet,shadow,face,rider}=drivers[r.id]
  root.visible=!r.id||Math.abs(r.s-s)<115
  if(!root.visible)continue
- root.position.copy(routeAt(r.s,r.x,0,r.path))
+ root.position.copy(routeAt(r.s,r.x,r.recovery?-1.8*sin(PI*r.recovery/1.2):0,r.path))
+ if(r.shield>0)root.visible=Math.floor(t*12)%4!==0
  let f=frame(r.s)
  root.rotation.order='YXZ';root.rotation.y=f.yaw-r.dx*.033;root.rotation.x=f.d.y
  let run=r.s*(r.breed===1?1.13:r.breed===2?.87:.99)+r.id,amp=clamp(r.v/10,0,1)
@@ -510,6 +626,7 @@ export function createWorld(container){
  }
  shadow.scale.x=.91-r.h*.13
  }
+ for(let i=race.boxes.length;i<items.length;i++)items[i].visible=false
  race.boxes.forEach((b,i)=>{let o=items[i];o.visible=!b.cd&&mod(b.s-s+12)<120;if(o.visible){o.position.copy(at(b.s,b.x,1.44+.21*sin(t*4+i)));o.rotation.y=frame(b.s).yaw+.35*sin(t*3)}})
  bombs.forEach(({fruit,ring,inner},i)=>{
  let b=race.bombs[i]
@@ -525,7 +642,7 @@ export function createWorld(container){
  })
  for(let p of particles)if(p.visible){let d=p.userData;d.t-=dt;p.position.addScaledVector(d.v,dt);d.v.y-=16*dt;p.rotation.x+=dt*7;p.scale.setScalar(.34*d.t);p.visible=d.t>0}
  const left=gate-mod(s)
- marker.visible=left<105&&left>0
+ marker.visible=course===circuits[0]&&left<105&&left>0
  dashed.rotation.y=t*1.1
  hot.scale.setScalar(2.64*clamp(left/24,.05,1))
  beacon.position.y=1.2+.14*sin(t*6)
@@ -540,10 +657,12 @@ export function createWorld(container){
  renderer.render(scene,camera)
  }
  function clean(){
+ marker.visible=false
+ for(let item of items)item.visible=false
  for(let w of waves){w.life=0;w.obj.visible=false}
  for(let p of particles)p.visible=false
  for(let b of bombs)b.ring.visible=b.fruit.visible=b.inner.visible=false
  for(let m of choices)m.shadow.scale.x=.91
  }
- return {draw,burst,show,select,explosion,clean}
+ return {draw,burst,show,select,explosion,clean,setCourse}
 }

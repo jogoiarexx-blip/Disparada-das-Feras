@@ -133,3 +133,65 @@ kbd{font:400 .63em Lilita;border-radius:.25em;background:#10284c;padding:.08em .
  #species,#stats{font-size:min(3.55vw,1.95vh)}#stats{gap:.3em 1em;margin:.3vh 0}
  #approach{top:24%;font-size:4vw;width:74vw}
 }
+
+/* Seleção de provas */
+#tour{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(2.25vh,24px);padding:3vh 4vw;background:radial-gradient(ellipse at 55% 0%,#116c83ed,#0e2d54f7 62%,#081931),url(capa.webp) center/cover;text-align:center;overflow:auto;touch-action:pan-y}
+#tour *,.panel *{touch-action:pan-y}
+.tourHead,#courses,.tourActions{display:flex;width:min(92vw,1100px);align-items:center;justify-content:space-between}
+.tourHead{position:relative;justify-content:center}
+.tourHead button{position:absolute;left:0}
+#riderName{font-size:clamp(11px,1.7vh,18px)}
+#wallet{position:absolute;right:0;padding:.45em .85em;border:2px solid #ffdb49;border-radius:2em;background:#0c284d;color:#ffe060;font:clamp(14px,2.4vh,25px) Lilita}
+#courses{align-items:stretch;gap:min(2.1vw,24px)}
+#courses button{flex:1;min-width:0;display:flex;flex-direction:column;gap:.3em;border:solid 3px #ffffff55;padding:.55em .28em .7em;color:white;background:linear-gradient(155deg,#235880,#102844 77%);box-shadow:0 .24em #061d37;font-size:clamp(17px,min(2.05vw,3.6vh),32px)}
+#courses button[aria-pressed=true]{border-color:var(--accent);background:linear-gradient(155deg,#347793,#153759);box-shadow:0 .21em var(--accent),0 .5em 1em #091c4d99;transform:translateY(-.12em)}
+#courses small{font:900 .6em Nunito;color:var(--accent);letter-spacing:.1em;text-transform:uppercase}
+#courses svg{width:100%;height:min(22vh,16vw,215px);stroke-width:0}
+#courses span{font:.72em Nunito;color:#d1eeff}
+#trackTip{max-width:min(86vw,740px);min-height:2.65em;display:flex;align-items:center;color:#fff5cf}
+.tourActions{gap:2vw;justify-content:center}
+.tourActions button{width:min(39vw,345px);font-size:clamp(16px,min(2.25vw,4vh),30px)}
+#cupInfo{color:#89eadf;font-size:clamp(12px,1.8vh,17px)}
+#raceName{position:absolute;left:50%;transform:translateX(-50%);top:12vh;color:#ffea88;font-size:.82em;white-space:nowrap}
+#league{width:100%}#leagueTitle{margin:0 0 .32em;color:#ffde50;font:clamp(20px,3.2vh,30px) Lilita}
+#table{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,auto);grid-auto-flow:column;gap:.26em .75em;font-size:clamp(13px,1.85vh,18px)}
+#table div{display:flex;justify-content:space-between;padding:.25em .5em;background:#0a213d;border-radius:.4em}
+#table .me{color:#122849;background:#4ee2ce}
+#prize{color:#ffdc68;white-space:pre-line}
+#result{width:min(515px,95vw);gap:min(1.38vh,13px)}
+#result #change,#result .menu{font-size:clamp(16px,2.55vh,22px)}
+#splits .fastest{color:#55f1d8}
+@media(max-height:520px) and (orientation:landscape){
+ #tour{gap:2.1vh;padding:2vh 4vw}
+ #tour h2{font-size:7vh}#riderName{font-size:3vh}
+ #courses button{font-size:min(4.8vh,2.65vw);padding:.3em;border-width:2px;gap:.16em}
+ #courses svg{height:20vh}
+ #trackTip,#cupInfo{font-size:clamp(11px,3.3vh,15px)}
+ .tourActions button{min-height:2.1em}
+ #raceName{top:15vh}
+ #result{display:grid;width:min(740px,95vw);grid-template-columns:1fr 1fr;align-items:center;gap:2vh 3vw}
+ #result>*{grid-column:1}
+ #result #league{grid-column:2;grid-row:1/5}
+ #result button{grid-column:2;justify-self:center;width:100%;font-size:min(4.5vh,19px)}
+ #result #advance{grid-row:5}#result #change{grid-row:6}#result .menu{grid-row:7}
+ #result:has(#league[hidden]) #advance{grid-row:2}#result:has(#league[hidden]) #change{grid-row:3}#result:has(#league[hidden]) .menu{grid-row:4}
+ #table{font-size:min(3.5vh,13px);gap:.25em}#table div{padding:.25em}
+}
+@media(max-aspect-ratio:1/1){
+ #tour{gap:2vh}
+ #courses{flex-direction:column;gap:1.65vh}
+ #courses button{display:grid;grid-template-columns:32% auto;grid-template-rows:auto auto auto;text-align:left;justify-content:stretch;padding:.5vh 2vw;gap:0 4vw;min-height:12.75vh;font-size:min(5.2vw,3.25vh)}
+ #courses svg{grid-area:1/1/4/2;height:10.8vh}
+ #courses small,#courses span{grid-column:2}
+ .tourHead h2{font-size:min(7vw,4.5vh)}
+ #wallet{font-size:3.2vw}#riderName{font-size:2.75vw}
+ .tourActions button{width:45vw;font-size:min(4.8vw,2.65vh);padding:0 .3em}
+ #trackTip,#cupInfo{font-size:min(3.55vw,1.9vh)}
+ #raceName{top:17vh}
+}
+
+#feedback{font-size:clamp(12px,1.7vh,16px);color:#c3e8ff}
+@media(max-height:520px) and (orientation:landscape){
+ #result{gap:1.25vh 3vw}
+ #result #feedback{font-size:min(3.2vh,13px)}
+}
