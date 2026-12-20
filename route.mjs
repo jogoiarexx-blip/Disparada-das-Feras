@@ -5,8 +5,13 @@ export const breeds=[
  {name:'Faísca',kind:'Cutia',note:'Arrancada forte e curvas ágeis',speed:.98,accel:1.12,turn:1.05,lost:.33},
  {name:'Mandacaru',kind:'Tatu',note:'Velocidade e resistência a impactos',speed:1.02,accel:.94,turn:.95,lost:.24},
  {name:'Aruá',kind:'Caracol',note:'Casco ágil nas curvas fechadas',speed:.98,accel:.94,turn:1.10,lost:.27},
- {name:'Braseiro',kind:'Lobo-guará',note:'Veloz nas retas longas',speed:1.04,accel:.94,turn:.95,lost:.30}
+ {name:'Braseiro',kind:'Lobo-guará',note:'Veloz nas retas longas',speed:1.04,accel:.94,turn:.95,lost:.30},
+ {name:'Quica',kind:'Canguru',note:'Salto alto e arrancada rápida',speed:.98,accel:1.06,turn:.95,lost:.33,height:1.12}
 ]
+// IDs das montarias fazem parte das copas salvas.
+export const stableOrder=[0,1,2,5,3,4]
+export const prices=[0,0,0,160,220,120]
+export const ratings=[[3,3,3,3,3],[2,5,4,2,2],[4,2,2,2,5],[2,2,5,2,4],[5,2,2,3,3],[2,4,2,5,2]]
 const smooth=v=>{let t=Math.min(1,Math.max(0,v));return t*t*(3-2*t)}
 export function road(d,path,id){
  d=(d%900+900)%900

@@ -145,7 +145,7 @@ export class Race{
  r.buffer=Math.max(0,r.buffer-dt)
  if(k.item)this.use(r,k.drop)
  if(k.boost&&r.energy>=35&&!r.boost){r.energy-=35;this.boost(r)}
- r.h=r.jump?Math.sin(Math.PI*r.jump/r.air)*(r.air>.7?2.85:1.62):0
+ r.h=r.jump?Math.sin(Math.PI*r.jump/r.air)*(r.air>.7?2.85:1.62)*(stats.height||1):0
  let steer=k.steer||0,turn=this.curve(r.s)
  if(k.drift&&Math.abs(steer)>.2&&r.v>10&&!r.jump&&!r.skidLock)r.drift+=dt
  else {if(r.drift>.55){r.energy+=15;r.skidLock=.4;if(!r.id)this.emit('charge','Curva perfeita  +15')}r.drift=0}

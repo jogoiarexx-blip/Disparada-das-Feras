@@ -398,6 +398,68 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  let tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
  let sign=new T.Mesh(new T.PlaneGeometry(8.4,2.1),new T.MeshBasicMaterial({map:tex,transparent:true}));sign.position.copy(at(0,0,7));sign.rotation.y=frame(0).yaw;sign.translateZ(.38);scene.add(sign)
 }
+// A cauda contrabalança o corpo e as duas patas traseiras impulsionam juntas.
+function kangaroo(body,g,face){
+ const tan=0xd98045,light=0xffdb9c,dark=0x653029,coral=0xed765b
+ orb(g,tan,0,1.01,.25,.68,.73,.88)
+ orb(g,tan,0,1.25,-.6,.55,.6,.86,.55)
+ orb(g,light,0,1,-.52,.49,.42,.87,.48)
+ orb(g,0x187584,0,1.62,-1.02,.55,.2,.54,.4)
+ box(g,0xffc326,0,1.47,-1.53,.24,.24,.08,.32,0,.78)
+ const head=new T.Group()
+ face.position.set(0,1.69,-1.03)
+ orb(head,tan,0,.38,-.22,.56,.53,.58)
+ orb(head,light,0,.25,-.69,.39,.27,.53)
+ orb(head,dark,0,.34,-1.13,.26,.15,.14)
+ orb(head,0x603125,0,.075,-.91,.22,.05,.12)
+ const ears=[],knees=[],arms=[]
+ for(const a of [-1,1]){
+  orb(head,light,a*.37,.37,-.55,.18,.22,.14)
+  orb(head,0x291d2d,a*.39,.4,-.64,.122,.17,.092)
+  orb(head,0xfffcdf,a*.42,.46,-.702,.048,.065,.046)
+  orb(head,coral,a*.465,.2,-.48,.08,.072,.1)
+  const ear=group(face,a*.29,.73,-.12),e=new T.Group()
+  orb(e,dark,0,.53,0,.177,.57,.153)
+  orb(e,tan,0,.41,-.025,.189,.496,.163)
+  orb(e,coral,0,.46,-.14,.104,.389,.062)
+  bake(ear,e);ears.push(ear)
+  const arm=group(body,a*.445,1.35,-1),glove=new T.Group()
+  orb(glove,tan,0,-.18,.05,.14,.315,.153,-.34)
+  orb(glove,tan,0,-.37,-.13,.128,.13,.25,.19)
+  orb(glove,dark,0,-.42,-.34,.146,.137,.18)
+  bake(arm,glove);arms.push(arm)
+  const thigh=group(body,a*.53,1,.48),leg=new T.Group()
+  orb(leg,tan,0,-.16,-.16,.38,.51,.47,.34)
+  orb(leg,0xb75d36,0,-.48,.14,.185,.188,.457,.45)
+  bake(thigh,leg)
+  const ankle=group(thigh,0,-.78,.49),foot=new T.Group()
+  orb(foot,tan,0,0,-.39,.207,.183,.63)
+  orb(foot,dark,0,-.027,-.89,.213,.16,.327)
+  bake(ankle,foot)
+  knees.push({thigh,ankle})
+ }
+ bake(face,head)
+ const tail=group(body,0,.96,.83),tailMesh=new T.Group()
+ for(let j=0;j<8;j++){
+  const r=.345-j*.038
+  orb(tailMesh,j>=6?light:j===5?dark:tan,0,-.145*j+.012*j*j,.28*j,r,r,.435)
+ }
+ bake(tail,tailMesh)
+ return (t,phase,amp,air,lean,squash)=>{
+  const load=amp*(.5+.5*cos(phase)),lift=amp*(1-cos(phase))*.5
+  tail.rotation.x=.085*sin(t*2.2)+.16*load-.25*air-.06*squash
+  tail.rotation.y=lean*1.4+.24*sin(t*2.5)+.14*amp*sin(phase*.5)
+  for(let i=0;i<2;i++){
+   ears[i].scale.y=1.19
+   ears[i].rotation.set(.12+.12*sin(t*3+i)+.28*lift+.48*air,0,(i?1:-1)*(.64+.09*sin(t*4+i)))
+   arms[i].rotation.x=.25*load+.74*air-.18*lift
+   const {thigh,ankle}=knees[i]
+   thigh.rotation.x=.39*lift-.35*load+.56*air
+   ankle.rotation.x=-thigh.rotation.x-.41*load+.36*air
+   thigh.position.y=1+.22*load+.3*air+.15*squash
+  }
+ }
+}
 function mount(scene,id,breed=id%3){
  const root=group(scene),body=group(root),g=new T.Group(),coat=colors[id],brown=0x4a241e,gold=0xffba32
  let fur=[0xd58238,0x99604b,0xf1a34e,0x985137,0xe9bd7d,0xab6036,0xc38152,0xdf9252][id]
@@ -405,11 +467,13 @@ function mount(scene,id,breed=id%3){
  if(breed===4)fur=0xd45224
  if(breed===3)fur=0x61c997
  if(breed===2)fur=0x926a51
+ const face=group(body,0,1.25,-.8)
+ const hop=breed===5?kangaroo(body,g,face):null
+ if(!hop){
  orb(g,fur,0,.85,.08,.79,.76,1.18)
  orb(g,0xffc079,0,.65,.15,.71,.5,1.08)
  orb(g,coat,0,1.12,-.76,.81,.62,.5)
  const head=new T.Group()
- const face=group(body,0,1.25,-.8)
  const skull=group(head,0,-1.25,.8)
  orb(skull,fur,0,1.48,-1.01,.81,.79,.81)
  orb(skull,0xab6339,0,1.37,-1.59,.68,.51,.48)
@@ -469,6 +533,7 @@ function mount(scene,id,breed=id%3){
  for(let a of [-1,1])for(let j=0;j<3;j++)shape(g,coneG,cream,a*.651,1.17,.49+j*.23,.12,.37,.128,0,0,-a*.9)
  }
  bake(face,head)
+ }
  orb(g,brown,0,1.44,.17,.72,.24,.78)
  orb(g,coat,0,1.5,.12,.72,.18,.74)
  bake(body,g)
@@ -512,7 +577,7 @@ function mount(scene,id,breed=id%3){
  box(ribbon,scarf,0,.1,.64,.34,.075,1.35,-.16)
  box(ribbon,0xffaf28,0,.185,1.15,.35,.08,.08,-.16)
  let feet=[]
- for(let i=0;i<4;i++){
+ if(!hop)for(let i=0;i<4;i++){
  let leg=group(root,i%2?.48:-.48,.64,i<2?.69:-.63)
  let f=new T.Group()
  orb(f,fur,0,-.1,0,.245,.37,.28)
@@ -520,7 +585,7 @@ function mount(scene,id,breed=id%3){
  bake(leg,f);feet.push(leg)
  }
  let shadow=cyl(root,new T.MeshBasicMaterial({color:0x582627,transparent:true,opacity:.34}),0,.06,0,.88,.01,1.4)
- return {root,body,ribbon,feet,shadow,face,rider}
+ return {root,body,ribbon,feet,shadow,face,rider,hop}
 }
 function sky(scene){
  const sky=new T.Mesh(new T.SphereGeometry(405,32,18),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v; void main(){float t=smoothstep(-.03,.51,normalize(v).y); gl_FragColor=vec4(mix(vec3(.78,.95,1.),vec3(.09,.63,.98),t),1.);}' }))
@@ -578,7 +643,7 @@ export function createWorld(container){
  }
  setCourse(circuits[0])
  let drivers=colors.map((_,i)=>mount(scene,i))
- const choices=[drivers[0],mount(scene,0,1),mount(scene,0,2),mount(scene,0,3),mount(scene,0,4)]
+ const choices=[drivers[0],mount(scene,0,1),mount(scene,0,2),mount(scene,0,3),mount(scene,0,4),mount(scene,0,5)]
  function select(id){for(let m of choices)m.root.visible=false;drivers[0]=choices[id];choices[id].root.visible=true}
  function show(id,t){
  const {at,frame}=geometry
@@ -590,11 +655,12 @@ export function createWorld(container){
  m.rider.rotation.set(-.033*sin(t*3),0,0)
  m.face.rotation.set(.04*sin(t*3),.14*sin(t*2),0)
  m.ribbon.rotation.x=.17*sin(t*7)
+ m.hop?.(t,0,0,0,0,0)
  for(let leg of m.feet){leg.rotation.set(0,0,0);leg.position.y=.665}
  camera.aspect=innerWidth/innerHeight
  const tiny=camera.aspect<=1
  camera.fov=tiny?52:43
- const pos=at(s+5.2,4.7+sin(t*.72)*.53,2.45)
+ const pos=m.hop?at(s+5.15,5.88+sin(t*.72)*.55,2.46):at(s+5.2,4.7+sin(t*.72)*.53,2.45)
  if(tiny)pos.lerp(at(s),-.36)
  camera.position.copy(pos)
  camera.lookAt(at(s,0,tiny?-.42:1.8))
@@ -698,7 +764,7 @@ export function createWorld(container){
  let player=race.p,s=player.s,x=player.x
  select(player.breed)
  for(let m of drivers)m.root.visible=false
- let camDist=innerHeight>innerWidth?9.8:8.15,shift=clamp((count-1.2)/1.8,0,1)
+ let camDist=innerHeight>innerWidth?9.8:player.breed===5?9.25:8.15,shift=clamp((count-1.2)/1.8,0,1)
  let angle=shift*shift*2.18
  camera.position.copy(routeAt(s-camDist*cos(angle),x*.9+sin(angle)*camDist,5.55+.36*player.h-2.5*shift,player.path))
  if(player.path===2)camera.position.y-=.75
@@ -733,7 +799,7 @@ export function createWorld(container){
   phantom.body.position.y=.1*Math.abs(sin(ghost.s))
  }
  for(let r of race.racers){
- const {root,body,ribbon,feet,shadow,face,rider}=drivers[r.id]
+ const {root,body,ribbon,feet,shadow,face,rider,hop}=drivers[r.id]
  root.visible=!r.id||Math.abs(r.s-s)<115
  if(!root.visible)continue
  root.position.copy(routeAt(r.s,r.x,r.recovery?-1.8*sin(PI*r.recovery/1.2):0,r.path))
@@ -743,7 +809,7 @@ export function createWorld(container){
  }
  let f=frame(r.s)
  root.rotation.order='YXZ';root.rotation.y=f.yaw-r.dx*.033;root.rotation.x=f.d.y
- const cadence=[.99,1.13,.87,.68,1.04][r.breed]
+ const cadence=[.99,1.13,.87,.68,1.04,.83][r.breed]
  const run=r.s*cadence+r.id,amp=clamp(r.v/10,0,1)
  const ready=clamp(1-count,0,1)*Number(count>0)
  const lean=clamp(r.dx/9,-1,1)*(r.drift?.39:.24)
@@ -766,6 +832,14 @@ export function createWorld(container){
  leg.position.y=.66+r.h+amp*.22*Math.max(0,cos(phase))-.45*crouch
  leg.rotation.x=r.jump?(i<2?-.78:.65)*Math.min(1,r.jump*7):sin(phase)*amp*stride
  leg.rotation.z=(i%2?1:-1)*(r.jump?.22:.05)+lean*.35
+ }
+ if(hop){
+  const air=r.jump?sin(PI*r.jump/r.air):0
+  const push=amp*(1-air)
+  body.position.y=r.h+.035*sin(4*t)+.155*(1-cos(run))*push-crouch
+  rider.rotation.x+=.075*sin(run)*push
+  face.rotation.x-=.08*push*cos(run)
+  hop(t,run,push,air,lean,squash)
  }
  shadow.scale.x=.91-r.h*.13
  }

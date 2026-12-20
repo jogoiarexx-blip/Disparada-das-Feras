@@ -1,8 +1,8 @@
 import {items} from './items.mjs'
 import {readGhost,ghostKey} from './trial.mjs'
 import {circuits,crossings,targets,tolerance} from './circuits.mjs'
-import {profile,profileKey,award} from './cup.mjs'
-import {breeds,gate,split,windowTime} from './route.mjs'
+import {profile,profileKey,award,owns,purchase} from './cup.mjs'
+import {breeds,stableOrder,ratings,prices,gate,split,windowTime} from './route.mjs'
 import {Race,L,mod,fmt,colors} from './race.mjs'
 import {layout,createWorld} from './scene.js'
 const $=id=>document.getElementById(id),ctx=$('map').getContext('2d')
@@ -50,16 +50,56 @@ function menu(){
  $('record').textContent=data.coins+' fichas'+(data.cup||data.rainCup?' • Copa em andamento':'')
 }
 function choose(dir){
- const count=data.rainPlace?5:data.bestPlace?4:3
- selected=(selected+dir+count)%count
+ if(status==='buy')return
+ const count=stableOrder.length,pos=(stableOrder.indexOf(selected)+dir+count)%count
+ selected=stableOrder[pos]
+ const owned=owns(data,selected),cost=prices[selected],missing=cost-data.coins
+ $('number').textContent='ESTREBARIA  '+(pos+1)+' / '+count
+ $('purse').textContent=data.coins+' fichas'
+ $('ownership').textContent=owned?(selected===5?'Salto 12% mais alto':'Disponível'):[
+   missing>0?'Faltam '+missing+(missing===1?' ficha':' fichas'):'Compra permanente',
+   selected===3?'ou conclua a Brisa':selected===4?'ou conclua a Chuva':''
+ ].join(' ')
+ $('raceNow').hidden=!owned
+ $('buy').hidden=owned
+ $('buy').disabled=missing>0
+ $('buy').textContent='Comprar • '+cost+' fichas'
+ $('learn').textContent=owned?'Treinar salto':'Testar grátis'
  const info=breeds[selected]
  $('breed').textContent=info.name
  $('species').textContent=info.kind+' • '+info.note
- const stats=[[3,3,3,3],[2,5,4,2],[4,2,2,5],[2,2,5,4],[5,2,2,3]][selected]
- $('stats').innerHTML=['Velocidade','Arrancada','Controle','Resistência'].map((name,i)=>'<span>'+name+'</span><div aria-label="'+stats[i]+' de 5">'+[1,2,3,4,5].map(j=>'<i class="'+(j<=stats[i]?'filled':'')+'"></i>').join('')+'</div>').join('')
+ const stats=ratings[selected]
+ $('stats').innerHTML=['Velocidade','Arrancada','Controle','Salto','Resistência'].map((name,i)=>'<span>'+name+'</span><div aria-label="'+stats[i]+' de 5">'+[1,2,3,4,5].map(j=>'<i class="'+(j<=stats[i]?'filled':'')+'"></i>').join('')+'</div>').join('')
  if(dir)fx('click')
  stableFrame=0
 }
+function closeDeal(){
+ $('stable').inert=false;status='stable';modal();choose(0)
+}
+function confirmDeal(){
+ if(status!=='buy')return
+ const success=purchase(data,selected,raw=>localStorage.setItem(profileKey,raw))
+ if(!success){
+  $('dealResult').textContent='Compra não salva. Seu saldo foi mantido.'
+  return
+ }
+ closeDeal()
+ $('ownership').textContent='Compra concluída • '+breeds[selected].name+' já pode correr!'
+ fx('lap')
+}
+function selectMount(){
+ if(status!=='stable')return
+ if(owns(data,selected))return browse()
+ const cost=prices[selected]
+ if(data.coins<cost)return
+ $('dealTitle').textContent='Comprar '+breeds[selected].name+'?'
+ $('dealCost').textContent=cost+' fichas • Saldo final de '+(data.coins-cost)+' fichas'
+ $('dealResult').textContent='A montaria fica disponível neste navegador.'
+ status='buy';modal('deal');$('stable').inert=true;fx('click')
+}
+$('buy').onclick=selectMount
+$('pay').onclick=confirmDeal
+$('cancelDeal').onclick=closeDeal
 function stable(){
  if(status==='loading')return
  initAudio();fx('click');status='loading';reset();modal()
@@ -67,7 +107,7 @@ function stable(){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
  try{
  if(!world)world=createWorld($('world'))
- $('tour').hidden=true;world.clean();choose(0);world.show(selected,0)
+ $('hud').hidden=$('pause').hidden=$('tour').hidden=true;world.clean();choose(0);world.show(selected,0)
  $('home').hidden=true;$('stable').hidden=false;status='stable'
  }catch(e){console.error(e);status='failed';modal('failed')}
  $('start').lastChild.textContent='JOGAR'
@@ -130,6 +170,7 @@ function enterCup(){
  start()
 }
 function free(train=false,trial=false){
+ if(status==='buy')return
  solo=trial
  cup=null
  if(train)index=0
@@ -147,6 +188,7 @@ $('championship').onclick=enterCup
 $('returnStable').onclick=stable
 $('change').onclick=browse
 function start(train=false){
+ if(!train&&!owns(data,selected))return stable()
  launch=false;gasLast=false
  $('tour').hidden=true
  const course=circuits[index]
@@ -167,8 +209,8 @@ function start(train=false){
 $('leave').onclick=menu
 $('prev').onclick=()=>choose(-1)
 $('next').onclick=()=>choose(1)
-$('raceNow').onclick=browse
-$('afterTrain').onclick=()=>free()
+$('raceNow').onclick=selectMount
+$('afterTrain').onclick=()=>owns(data,selected)?free():stable()
 $('learn').onclick=()=>free(true)
 function pause(){
  if(status==='run'){status='paused';reset();modal('paused')}
@@ -177,6 +219,7 @@ function pause(){
 function finish(){
  status='result';fx('lap');reset()
  if(practice){
+ $('afterTrain').textContent=owns(data,selected)?'Ir para a corrida':'Voltar à estrebaria'
  const ok=race.p.shortcuts>0
  $('rating').textContent=ok?'Salto perfeito!':'Tente de novo'
  $('advice').textContent=ok?'Você surfou o estouro e cruzou os toldos em '+fmt(race.p.done)+'.':race.p.routeHint+'. Fique à direita e salte quando a barra entrar no verde.'
@@ -198,6 +241,7 @@ function finish(){
   modal('result');$('result').scrollTop=0;return
  }
  if(cup)race.settle()
+ const before=data.coins
  const result=award(data,race,index,cup)
  let saved=true
  try{localStorage.setItem(profileKey,JSON.stringify({...data,version:1}))}catch{saved=false}
@@ -207,7 +251,7 @@ function finish(){
  $('total').textContent=fmt(now)+(result.record?'   •   Novo recorde!':'   •   Recorde '+fmt(data.records[index]))
  const fastest=Math.min(...race.laps)
  $('splits').innerHTML=race.laps.map((l,i)=>'<span>Volta '+(i+1)+(l===fastest?' • Melhor':'')+'</span><b class="'+(l===fastest?'fastest':'')+'">'+fmt(l)+'</b>').join('')
- $('prize').textContent='+'+result.reward+' fichas'+(p.cleanLaps?' • Volta limpa!':'')+(result.unlock?(index>=3?'\nBraseiro liberado!':'\nAruá liberado!'):'')+(result.rainUnlock?'\nCopa Chuva liberada!':'')+(saved?'':'\nSem espaço para salvar. Progresso só nesta sessão.')
+ $('prize').textContent='+'+result.reward+' fichas'+(p.cleanLaps?' • Volta limpa!':'')+(result.unlock?(index>=3?'\nBraseiro liberado!':'\nAruá liberado!'):'')+(result.rainUnlock?'\nCopa Chuva liberada!':'')+(!owns(data,5)&&before<prices[5]&&data.coins>=prices[5]?'\nVocê já pode comprar Quica!':'')+(saved?'':'\nSem espaço para salvar. Progresso só nesta sessão.')
  $('league').hidden=!cup
  if(cup){
   $('leagueTitle').textContent=(index>=3?'Copa Chuva • ':'Copa Brisa • ')+(result.final?result.place+'º lugar final':'Prova '+(index%3+1)+'/3')
@@ -230,6 +274,11 @@ const mapKeys={KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',ArrowLeft:'left'
 function setKey(k,v){if(v&&!held[k])push[k]=true;held[k]=v}
 window.addEventListener('keydown',e=>{
  if(e.repeat)return
+ if(status==='buy'){
+  if(e.code==='Escape')closeDeal()
+  if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();confirmDeal()}
+  return
+ }
  if(status==='tour'){
   if(e.code==='Escape')stable()
   if(e.code==='KeyC')enterCup()
@@ -243,7 +292,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='ArrowLeft'||e.code==='KeyA')choose(-1)
  if(e.code==='ArrowRight'||e.code==='KeyD')choose(1)
  if(e.code==='Escape')menu()
- if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')browse()
+ if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')selectMount()
  return
  }
  if(e.code==='Escape'||e.code==='KeyP'){if(status==='guide')menu();else pause();return}
@@ -261,7 +310,8 @@ for(let e of document.querySelectorAll('[data-key]')){
 function accept(){
  if(status==='home')stable()
  else if(status==='result')again()
- else if(status==='stable')browse()
+ else if(status==='stable')selectMount()
+ else if(status==='buy')confirmDeal()
  else if(status==='tour')free()
  else if(status==='guide')menu()
  else if(status==='paused')pause()
@@ -273,6 +323,11 @@ function pollPad(){
  let down=i=>!!p.buttons[i]?.pressed
  pad={trial:down(3),jump:down(0),boost:down(1),item:down(2),drift:down(5),brake:down(6),gas:down(7),pause:down(9),steer:down(14)?-1:down(15)?1:Math.abs(p.axes[0])>.15?p.axes[0]:0}
  let next=pad
+ if(status==='buy'){
+  if(pad.boost&&!old.boost)closeDeal()
+  else if(pad.jump&&!old.jump)confirmDeal()
+  old=next;return
+ }
  if(status==='tour'){
   if(Math.abs(pad.steer)>.55&&!(Math.abs(old.steer)>.55))pickTrack(index+Math.sign(pad.steer))
   if(pad.boost&&!old.boost)stable()

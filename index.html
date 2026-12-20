@@ -62,10 +62,12 @@
 <section id="stable" hidden>
 <button class="round" id="leave" aria-label="Voltar ao menu">‹</button>
 <div id="choose">
- <span class="kicker">ESCOLHA SUA FERA</span>
+ <div class="stableTop"><span class="kicker" id="number"></span><span id="purse"></span></div>
  <div class="carousel"><button id="prev" aria-label="Anterior">‹</button><h1 id="breed"></h1><button id="next" aria-label="Próxima">›</button></div>
  <div id="species"></div><div id="stats"></div>
+ <div id="ownership" aria-live="polite"></div>
  <button id="raceNow" class="primary"><svg><use href="#flag"/></svg>Escolher pista</button>
+ <button id="buy" class="primary" hidden></button>
  <button id="learn">Treinar salto</button>
 </div>
 </section>
@@ -96,8 +98,13 @@
  </div>
 </div>
 <div id="shade" hidden>
+<div class="panel" id="deal" hidden role="dialog" aria-modal="true" aria-labelledby="dealTitle">
+ <h2 id="dealTitle"></h2><p id="dealCost"></p><p id="dealResult" aria-live="polite"></p>
+ <button id="pay" class="primary">Confirmar compra</button><button id="cancelDeal">Cancelar</button>
+</div>
 <div class="panel" id="guide" hidden>
 <h2>Como jogar</h2>
+<p>Ganhe fichas nas corridas e compre novas montarias na estrebaria. Você pode testar o salto de cada fera antes de comprar.</p>
 <p>Chegue na frente após 3 voltas. Use as faixas azuis para ganhar velocidade e salte sobre as caixas de madeira.</p>
 <div class="grid">
 <span>Direção</span><span>A / D ou ← →</span><span>Acelerar e frear</span><span>W / S ou ↑ ↓</span><span>Saltar</span><span>Espaço</span><span>Turbo</span><span>Q</span><span>Usar item</span><span>E</span><span>Derrapar</span><span>Shift + direção</span>

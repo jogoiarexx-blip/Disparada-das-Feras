@@ -1,7 +1,7 @@
 import {readGhost} from './trial.mjs'
 import {drawItem} from './items.mjs'
 import {circuits,crossings,targets} from './circuits.mjs'
-import {award,standings,profile} from './cup.mjs'
+import {award,standings,profile,owns,purchase} from './cup.mjs'
 import assert from 'node:assert/strict'
 import {Race,end,L,pads,obstacles} from './race.mjs'
 import {layout,curve} from './scene.js'
@@ -35,7 +35,7 @@ console.log('20 corridas concluídas, '+wins+' vitórias. Saltos, impacto, turbo
 assert.ok(wins>0)
 
 // CP02. Timing and route isolation for every playable animal.
-for(let breed=0;breed<3;breed++){
+for(let breed=0;breed<6;breed++){
  for(const plan of ['bridge','roof','miss','early']){
   const training=new Race(curve,()=>{},breed,true),player=training.p
   let decided=false
@@ -65,7 +65,7 @@ drift.p.v=20
 for(let t=0;t<37;t++)drift.tick(step,{steer:1,drift:true,gas:true})
 drift.tick(step,{gas:true})
 assert.ok(drift.p.energy>65)
-console.log('CP02 • 12 treinos, três feras, retorno, dano, esquiva, onda, fruta traseira e derrapagem OK.')
+console.log('CP02 • 24 treinos, seis feras, retorno, dano, esquiva, onda, fruta traseira e derrapagem OK.')
 
 // Copa Brisa: oito chegadas por prova, mesmo quando o jogador chega primeiro.
 const routes=circuits.map(layout)
@@ -207,3 +207,57 @@ for(let i=3;i<6;i++){
  }
 }
 console.log('Calha, raízes, vento e areia OK.')
+
+// Estrebaria: o saldo e a propriedade precisam ser gravados juntos.
+let stable=profile(JSON.stringify({version:1,coins:119,records:[135,0,0],bestPlace:5}))
+assert.ok(owns(stable,3)&&!owns(stable,4)&&!owns(stable,5))
+let writes=0,raw
+const persist=value=>{raw=value;writes++}
+assert.equal(purchase(stable,5,persist),false)
+assert.equal(writes,0)
+stable.coins=120
+assert.equal(purchase(stable,5,()=>{throw Error('sem espaço')}),false)
+assert.equal(stable.coins,120)
+assert.equal(owns(stable,5),false)
+assert.equal(purchase(stable,5,persist),true)
+assert.equal(stable.coins,0)
+stable=profile(raw)
+assert.ok(owns(stable,5)&&owns(stable,3)&&stable.records[0]===135)
+stable.coins=400
+for(const id of [0,3,5,-1,6,1.5])assert.equal(purchase(stable,id,persist),false)
+assert.equal(writes,1)
+assert.equal(stable.coins,400)
+const bought=profile(JSON.stringify({version:1,coins:380}))
+assert.ok(purchase(bought,3,persist)&&purchase(bought,4,persist))
+assert.ok(owns(profile(raw),3)&&owns(profile(raw),4)&&!profile(raw).bestPlace)
+assert.equal(bought.coins,0)
+const fresh=profile(JSON.stringify({version:1,coins:120}))
+assert.ok(purchase(fresh,5,persist))
+const baseJump=new Race(),highJump=new Race(curve,()=>{},5)
+for(let tick=0;tick<21;tick++){
+ baseJump.tick(step,{jump:tick===0})
+ highJump.tick(step,{jump:tick===0})
+}
+assert.equal(highJump.p.jump,baseJump.p.jump)
+assert.ok(Math.abs(highJump.p.h/baseJump.p.h-1.12)<.001)
+let saveK=profile(raw)
+for(let i=0;i<6;i++){
+ if(i===3)saveK.bestPlace=2
+ const key=i<3?'cup':'rainCup'
+ const run=saveK[key]||{mount:5,results:[]}
+ const race=new Race(routes[i].curve,()=>{},run.mount,false,circuits[i])
+ for(let n=0;n<15000&&!race.p.done;n++){
+  const p=race.p,d=p.s%900
+  const line=d>=442&&d<640?3.75:-1
+  const jump=crossings.some(pos=>d<pos&&pos-d<.14*p.v)
+  race.tick(step,{gas:true,boost:p.v>18,jump,steer:Math.min(1,Math.max(-1,(line-p.x)*.7))})
+ }
+ race.settle()
+ assert.ok(race.p.done&&race.p.breed===5&&race.finishers.length===8)
+ award(saveK,race,i,run)
+ saveK=profile(JSON.stringify({...saveK,version:1}))
+ assert.ok(owns(saveK,5))
+ if(i%3!==2)assert.equal(saveK[key].mount,5)
+ else assert.equal(saveK[key],null)
+}
+console.log('Estrebaria • Fichas, compras, proteção contra duplicatas, salto, seis provas e retomada com Quica OK.')

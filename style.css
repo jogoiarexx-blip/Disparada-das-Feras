@@ -218,3 +218,30 @@ kbd{font:400 .63em Lilita;border-radius:.25em;background:#10284c;padding:.08em .
  .tourActions button{font-size:min(4vw,2.6vh);width:30vw;min-height:3em;padding:0 .12em}
  #heldName{top:10vh;font-size:3vw}
 }
+
+/* Estrebaria */
+#choose{gap:min(1.42vh,14px)}
+.stableTop{display:flex;align-items:center;justify-content:space-between;width:94%;gap:.6em}
+#purse{display:flex;gap:.45em;align-items:center;font:400 clamp(15px,min(2.55vh,1.6vw),28px) Lilita;color:#ffe174}
+#purse:before{content:"";width:.65em;height:.65em;border-radius:50%;background:#ffb411;border:.14em solid #ffe674;box-shadow:inset .08em .06em #e98a16,0 .09em #bf741d}
+#ownership{color:#a2fce8;font-size:clamp(13px,min(1.35vw,2.15vh),20px);min-height:1.4em}
+#choose #buy{font-size:min(2.05vw,3.8vh);width:90%}
+#buy:disabled{cursor:default;background:#304764;color:#ebf2ff;border-color:#6a97a9;box-shadow:0 .15em #0a1d38;transform:none}
+#dealCost{color:#ffdd64}
+#stable #stats{gap:.36em 1em}
+#stats div:nth-child(8) .filled{background:#ffe363}
+@media(max-height:540px) and (orientation:landscape){
+ #choose{top:52%;left:7vw;gap:1.05vh;width:36vw}
+ #stable #stats{gap:.18em .65em}
+ #ownership,#species{font-size:min(1.8vw,3.35vh)}
+ #choose #buy{font-size:min(2.38vw,4.25vh)}
+ #purse{font-size:3.75vh}.stableTop .kicker{font-size:2.8vh}
+}
+@media(max-aspect-ratio:1/1){
+ #choose{gap:.9vh;bottom:2vh}
+ #stable #stats{gap:.17em 1em}
+ #ownership,#species{font-size:min(3.45vw,1.85vh)}
+ #choose #buy{font-size:min(5vw,2.8vh);width:85%}
+ .stableTop .kicker{font-size:min(3.4vw,1.65vh)}
+ #purse{font-size:min(4.4vw,2.3vh)}
+}

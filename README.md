@@ -1,10 +1,25 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.4.0 · Copas Brisa e Chuva**
+**v0.5.0 · Quica e a estrebaria**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
+
+## Estrebaria
+
+Em **Jogar**, use as setas para ver as seis montarias. Quica é a quarta, logo depois de Mandacaru. Suas patas traseiras impulsionam juntas e o salto é 12% mais alto que o de Pingo, com a mesma duração. Quica acelera rápido e exige mais cuidado nas curvas e nos impactos.
+
+Use **Testar grátis** para experimentar o salto de uma fera bloqueada. O treino não gasta fichas. Para comprar, escolha a montaria e confirme o preço na tela seguinte. No controle, use A para selecionar e confirmar, B para voltar e X para treinar. A compra fica salva no navegador. As fichas são ganhas em corridas livres e copas.
+
+| Montaria | Preço | Outra forma de liberar |
+|---|---:|---|
+| Pingo, Faísca e Mandacaru | Grátis | Disponíveis no início |
+| Quica, canguru | 120 fichas | Exclusiva da estrebaria |
+| Aruá, caracol | 160 fichas | Concluir a Copa Brisa |
+| Braseiro, lobo-guará | 220 fichas | Concluir a Copa Chuva |
+
+Comprar uma fera não libera copas. Ao retomar uma copa, a montaria escolhida no início continua na competição.
 
 ## Escolha sua prova
 
@@ -24,7 +39,7 @@ Em **Jogar**, escolha uma fera e abra **Escolher pista**. Pingo é equilibrada, 
 | Mangue de Vidro | Lama firme | Desvie das três raízes ou salte sobre elas para ganhar impulso. |
 | Cachoeira Invertida | Trilha de pedra | Salte no verde para alcançar a via elevada. Um erro leva à areia. |
 
-A copa distribui 12, 9, 7, 5, 4, 3, 2 e 1 ponto. Vitórias e depois posição na última prova decidem empates. Cada corrida livre ou de copa vale 30 fichas, mais 20 pela vitória ou 10 pelo segundo ou terceiro lugar. Completar ao menos uma volta sem impactos, quedas ou acostamento rende mais 5. A loja ainda não está disponível.
+A copa distribui 12, 9, 7, 5, 4, 3, 2 e 1 ponto. Vitórias e depois posição na última prova decidem empates. Cada corrida livre ou de copa vale 30 fichas, mais 20 pela vitória ou 10 pelo segundo ou terceiro lugar. Completar ao menos uma volta sem impactos, quedas ou acostamento rende mais 5. A loja de cosméticos ainda não está disponível.
 
 ## Comandos
 
