@@ -1,6 +1,6 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.3.0 · Copa Brisa**
+**v0.4.0 · Copas Brisa e Chuva**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
@@ -8,10 +8,11 @@ Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-
 
 ## Escolha sua prova
 
-Em **Jogar**, escolha uma fera e abra **Escolher pista**. Pingo é equilibrada, Faísca recupera velocidade rápido e Mandacaru resiste melhor a impactos. Termine a copa em qualquer posição para liberar Aruá, o caracol especialista em curvas.
+Em **Jogar**, escolha uma fera e abra **Escolher pista**. Pingo é equilibrada, Faísca recupera velocidade rápido e Mandacaru resiste melhor a impactos. Termine a Copa Brisa para liberar Aruá, o caracol especialista em curvas. Chegue entre os três primeiros na classificação geral da Brisa para disputar a Copa Chuva. Complete a Chuva em qualquer posição para liberar Braseiro, o lobo-guará veloz nas retas.
 
-- **Corrida livre** permite escolher uma das três pistas. Use as setas e Enter ou o direcional e A.
-- **Iniciar copa** (C no teclado, X no controle) começa pela Feira e segue a ordem da tabela. São três voltas por pista contra sete rivais. Depois de cada prova, o resultado fica salvo neste navegador. Use **Continuar copa** para retomar com a mesma montaria. É possível correr provas livres sem apagar a copa.
+- **Corrida livre** permite escolher qualquer uma das seis pistas, incluindo as da Chuva. Use as setas e Enter ou o direcional e A.
+- **Iniciar copa** (C no teclado, X no controle) começa pela primeira pista da copa selecionada. São três voltas por pista contra sete rivais. Depois de cada prova, o resultado fica salvo neste navegador. Use **Continuar copa** para retomar com a mesma montaria. Cada copa tem seu próprio progresso.
+- **Contra-relógio** (T no teclado, Y no controle) oferece três voltas individuais. Uma fruta fixa é ativada antes dos 250 m de cada volta. Evite quedas, impactos e saídas de pista. O melhor tempo limpo por pista fica salvo ao terminar a prova, com o fantasma gravado a 15 Hz. O fantasma não tem colisão. Esse modo não altera a classificação, as fichas nem os recordes de corrida.
 - **Treinar salto** fica na tela das feras. O treino tem aceleração automática e câmera lenta na aproximação dos toldos. Não rende fichas nem altera recordes.
 
 | Circuito | À esquerda | À direita |
@@ -19,8 +20,11 @@ Em **Jogar**, escolha uma fera e abra **Escolher pista**. Pingo é equilibrada, 
 | Feira dos Cataventos | Ponte segura | Salte no verde para surfar o estouro até os toldos. Se errar, siga pela rua de baixo. |
 | Pomar Suspenso | Frutas no chão | Encadeie três saltos no verde. Cada acerto dá turbo e 8 de fôlego. |
 | Porto das Jangadas | Cais | Siga as marcas verdes nas três passagens ou salte sobre a água. Uma queda custa 1,2 s e metade da velocidade. |
+| Vila das Goteiras | Ruas da vila | Entre na calha azul para acelerar e alinhe a saída com a faixa verde. |
+| Mangue de Vidro | Lama firme | Desvie das três raízes ou salte sobre elas para ganhar impulso. |
+| Cachoeira Invertida | Trilha de pedra | Salte no verde para alcançar a via elevada. Um erro leva à areia. |
 
-A copa distribui 12, 9, 7, 5, 4, 3, 2 e 1 ponto. Vitórias e depois posição na última prova decidem empates. Cada corrida vale 30 fichas, mais 20 pela vitória ou 10 pelo segundo ou terceiro lugar. Completar ao menos uma volta sem impactos, quedas ou acostamento rende mais 5. A loja ainda não está disponível.
+A copa distribui 12, 9, 7, 5, 4, 3, 2 e 1 ponto. Vitórias e depois posição na última prova decidem empates. Cada corrida livre ou de copa vale 30 fichas, mais 20 pela vitória ou 10 pelo segundo ou terceiro lugar. Completar ao menos uma volta sem impactos, quedas ou acostamento rende mais 5. A loja ainda não está disponível.
 
 ## Comandos
 
@@ -30,13 +34,25 @@ A copa distribui 12, 9, 7, 5, 4, 3, 2 e 1 ponto. Vitórias e depois posição na
 | Direção | A e D ou ← e → | Analógico esquerdo |
 | Pular | Espaço | A |
 | Turbo | Q | B |
-| Usar fruta | E | X |
+| Usar item | E | X |
 | Derrapar | Shift e direção | RB e direção |
 | Pausa | Esc | Menu |
 
 No celular, use a tela na horizontal. A aceleração é automática. Segure a direção em uma curva para derrapar e solte para recuperar fôlego. O treino inclui aceleração automática e câmera lenta na aproximação do salto.
 
 Comece a acelerar nos últimos 0,35 s da contagem para ganhar impulso. Toque no comando da fruta e solte para lançá-la à frente. Segure por pelo menos 0,35 s e solte para deixá-la atrás.
+
+## Itens
+
+Os círculos com interrogação sorteiam um item conforme a posição na coleta. Se já houver um item guardado, o próximo piloto ainda poderá coletar o círculo. Jogador e rivais têm acesso aos mesmos itens.
+
+| Item | Efeito |
+|---|---|
+| Fruta-pavio | Explode após 1,2 s. Salte no fim da contagem para surfar a onda. |
+| Casca de jatobá | Bloqueia um impacto durante 5 s. |
+| Mel de vento | Recupera até 40 de fôlego. |
+| Cipó de mola | Deixa uma mola por 5 s que lança o primeiro piloto que a acionar. |
+| Rajada de penas | Desloca os rivais no cone à frente em até 1,5 m. |
 
 ## Executar localmente
 

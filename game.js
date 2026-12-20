@@ -1,3 +1,5 @@
+import {items} from './items.mjs'
+import {readGhost,ghostKey} from './trial.mjs'
 import {circuits,crossings,targets,tolerance} from './circuits.mjs'
 import {profile,profileKey,award} from './cup.mjs'
 import {breeds,gate,split,windowTime} from './route.mjs'
@@ -6,7 +8,7 @@ import {layout,createWorld} from './scene.js'
 const $=id=>document.getElementById(id),ctx=$('map').getContext('2d')
 let selected=0,practice=false,heldItem=-1,stableFrame=0
 let status='home',race,world,clock=0,count=0,elapsed=0,tipTime=0,muted=false,sound
-let index=0,cup=null,data=profile(),mini,route,branch,launch=false,gasLast=false
+let solo=false,index=0,cup=null,data=profile(),mini,route,branch,launch=false,gasLast=false
 try{
  data=profile(localStorage.getItem(profileKey),localStorage.getItem('ferasBest1'))
  muted=localStorage.getItem('ferasSound')==='off'
@@ -45,15 +47,15 @@ function menu(){
  status='home';modal();reset();$('tour').hidden=true;$('stable').hidden=true
  $('home').hidden=false;$('hud').hidden=$('pause').hidden=true
  $('record').hidden=!data.coins
- $('record').textContent=data.coins+' fichas'+(data.cup?' • Copa em andamento':'')
+ $('record').textContent=data.coins+' fichas'+(data.cup||data.rainCup?' • Copa em andamento':'')
 }
 function choose(dir){
- const count=data.bestPlace?breeds.length:3
+ const count=data.rainPlace?5:data.bestPlace?4:3
  selected=(selected+dir+count)%count
  const info=breeds[selected]
  $('breed').textContent=info.name
  $('species').textContent=info.kind+' • '+info.note
- const stats=[[3,3,3,3],[2,5,4,2],[4,2,2,5],[2,2,5,4]][selected]
+ const stats=[[3,3,3,3],[2,5,4,2],[4,2,2,5],[2,2,5,4],[5,2,2,3]][selected]
  $('stats').innerHTML=['Velocidade','Arrancada','Controle','Resistência'].map((name,i)=>'<span>'+name+'</span><div aria-label="'+stats[i]+' de 5">'+[1,2,3,4,5].map(j=>'<i class="'+(j<=stats[i]?'filled':'')+'"></i>').join('')+'</div>').join('')
  if(dir)fx('click')
  stableFrame=0
@@ -75,50 +77,72 @@ const maps=circuits.map(c=>{
  const shape=layout(c)
  return Array.from({length:180},(_,j)=>shape.mini(j*5).map(Math.round).join(','))
 })
+const cupOffset=()=>index>=3?3:0
+const currentSave=()=>index>=3?data.rainCup:data.cup
+const canRace=()=>index<3||data.bestPlace>0&&data.bestPlace<=3
+function changeCup(next){
+ index=next
+ browse()
+}
+$('sunCup').onclick=()=>changeCup(0)
+$('rainCup').onclick=()=>changeCup(3)
 function browse(){
  status='tour';reset();modal()
  $('home').hidden=$('stable').hidden=$('hud').hidden=$('pause').hidden=true
  $('tour').hidden=false
  $('riderName').textContent='LINA + '+breeds[selected].name.toUpperCase()
  $('wallet').textContent=data.coins+' fichas'
- $('courses').innerHTML=circuits.map((c,i)=>{
+ const offset=cupOffset()
+ $('tour').classList.toggle('rain',!!offset)
+ $('sunCup').setAttribute('aria-pressed',String(!offset))
+ $('rainCup').setAttribute('aria-pressed',String(!!offset))
+ $('courses').innerHTML=circuits.slice(offset,offset+3).map((c,j)=>{
+  const i=offset+j
   const best=data.records[i],line='M'+maps[i].join(' L')+' Z'
   const [x,y]=maps[i][0].split(',')
-  return '<button style="--accent:'+c.color+'"><small>0'+(i+1)+' • '+c.difficulty+'</small>'+
+  return '<button style="--accent:'+c.color+'"><small>0'+(j+1)+' • '+c.difficulty+'</small>'+
    '<svg viewBox="0 0 330 245" aria-hidden="true"><path d="'+line+'" stroke="#071d3b" stroke-width="31"/>'+
    '<path d="'+line+'" stroke="'+c.color+'" stroke-width="16"/><circle cx="'+x+'" cy="'+y+'" r="12" fill="white" stroke="#11294b" stroke-width="6"/></svg>'+
    c.name+'<span>'+(best?'Recorde '+fmt(best):'3 voltas • ≈ 2min15')+'</span></button>'
  }).join('')
- Array.from($('courses').children).forEach((btn,i)=>btn.onclick=()=>pickTrack(i))
- const saved=data.cup
- $('championship').textContent=saved?'Continuar copa':'Iniciar copa'
- $('cupInfo').textContent=saved?'Prova '+(saved.results.length+1)+'/3 • '+circuits[saved.results.length].name+' com '+breeds[saved.mount].name:
-  data.bestPlace?'Melhor copa • '+data.bestPlace+'º lugar':'Complete as três provas para liberar Aruá.'
+ Array.from($('courses').children).forEach((btn,i)=>btn.onclick=()=>pickTrack(i+offset))
+ const saved=currentSave(),best=offset?data.rainPlace:data.bestPlace
+ $('championship').disabled=!canRace()
+ $('championship').textContent=!canRace()?'Copa bloqueada':saved?'Continuar copa':'Iniciar copa'
+ $('cupInfo').textContent=!canRace()?'Chegue ao pódio da Copa Brisa para disputar a Chuva. As pistas já estão livres para jogar.':
+  saved?'Prova '+(saved.results.length+1)+'/3 • '+circuits[offset+saved.results.length].name+' com '+breeds[saved.mount].name:
+  best?'Melhor copa • '+best+'º lugar':offset?'Complete a Copa Chuva para liberar Braseiro.':'Conclua para liberar Aruá. Chegue ao pódio para abrir a Copa Chuva.'
  pickTrack(index)
 }
 function pickTrack(i){
- index=(i+circuits.length)%circuits.length
- Array.from($('courses').children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===index)))
+ const next=(i+circuits.length)%circuits.length
+ if(Math.floor(next/3)!==Math.floor(index/3))return changeCup(next)
+ index=next
+ Array.from($('courses').children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===index%3)))
  $('trackTip').textContent=circuits[index].tip
  fx('click')
 }
 function enterCup(){
- cup=data.cup||{mount:selected,results:[]}
- selected=cup.mount;index=cup.results.length
+ if(!canRace())return
+ solo=false
+ cup=currentSave()||{mount:selected,results:[]}
+ selected=cup.mount;index=cupOffset()+cup.results.length
  start()
 }
-function free(train=false){
+function free(train=false,trial=false){
+ solo=trial
  cup=null
  if(train)index=0
  start(train)
 }
 function again(){
  if(status==='result'&&cup){
-  if(data.cup)enterCup()
+  if(currentSave())enterCup()
   else browse()
  }else start(practice)
 }
 $('free').onclick=()=>free()
+$('trial').onclick=()=>free(false,true)
 $('championship').onclick=enterCup
 $('returnStable').onclick=stable
 $('change').onclick=browse
@@ -132,7 +156,10 @@ function start(train=false){
  route=Array.from({length:225},(_,i)=>mini(i*4))
  practice=train
  reset();modal();world.clean()
- race=new Race(shape.curve,emit,selected,train,course);clock=0;count=train?1:3;elapsed=0;last=performance.now()
+ let ghost=null
+ if(solo)try{ghost=readGhost(localStorage.getItem(ghostKey(course)))}catch{}
+ $('hud').classList.toggle('trial',solo)
+ race=new Race(shape.curve,emit,selected,train,course,solo,ghost);clock=0;count=train?1:3;elapsed=0;last=performance.now()
  $('stable').hidden=true;$('home').hidden=true;$('hud').hidden=$('pause').hidden=false;status='run'
  $('hud').classList.toggle('training',train)
  message('',0);fx('tick');world.draw(race,clock,count,0);hud()
@@ -156,24 +183,38 @@ function finish(){
  modal('learned');return
  }
  const c=circuits[index],p=race.p,now=p.done
+ if(solo){
+  const {best,changed,clean}=race.trial
+  let saved=true
+  if(changed)try{localStorage.setItem(ghostKey(c),JSON.stringify(best))}catch{saved=false}
+  $('league').hidden=true
+  $('place').textContent=changed?'Nova volta recorde!':'Contra-relógio'
+  $('total').textContent=c.name+' • '+fmt(p.done)
+  $('splits').innerHTML=race.laps.map((t,i)=>'<span>Volta '+(i+1)+(clean[i]?' • Limpa':' • Inválida')+'</span><b class="'+(clean[i]?'fastest':'')+'">'+fmt(t)+'</b>').join('')
+  $('summary').textContent=best?'Melhor volta limpa • '+fmt(best.time):'Nenhuma volta limpa'
+  $('prize').textContent=!saved?'Não foi possível salvar o fantasma.':changed?'Fantasma salvo neste navegador.':''
+  $('feedback').textContent=best?'A marca azul acompanha a sua melhor volta.':'Evite impactos, quedas e bordas para gravar seu fantasma.'
+  $('advance').textContent='Tentar de novo';$('change').hidden=false
+  modal('result');$('result').scrollTop=0;return
+ }
  if(cup)race.settle()
  const result=award(data,race,index,cup)
  let saved=true
  try{localStorage.setItem(profileKey,JSON.stringify({...data,version:1}))}catch{saved=false}
- const feats=index===0?p.shortcuts+'/3':p.cleared+'/9'
+ const feats=[0,3,5].includes(index)?p.shortcuts+'/3':p.cleared+'/9'
  $('summary').textContent=c.name+' • '+c.feature+' '+feats+' • '+p.surfs+' ondas'
  $('place').textContent=p.rank===1?'Vitória!':p.rank+'º lugar'
  $('total').textContent=fmt(now)+(result.record?'   •   Novo recorde!':'   •   Recorde '+fmt(data.records[index]))
  const fastest=Math.min(...race.laps)
  $('splits').innerHTML=race.laps.map((l,i)=>'<span>Volta '+(i+1)+(l===fastest?' • Melhor':'')+'</span><b class="'+(l===fastest?'fastest':'')+'">'+fmt(l)+'</b>').join('')
- $('prize').textContent='+'+result.reward+' fichas'+(p.cleanLaps?' • Volta limpa!':'')+(result.unlock?'\nAruá liberado!':'')+(saved?'':'\nSem espaço para salvar. Progresso só nesta sessão.')
+ $('prize').textContent='+'+result.reward+' fichas'+(p.cleanLaps?' • Volta limpa!':'')+(result.unlock?(index>=3?'\nBraseiro liberado!':'\nAruá liberado!'):'')+(result.rainUnlock?'\nCopa Chuva liberada!':'')+(saved?'':'\nSem espaço para salvar. Progresso só nesta sessão.')
  $('league').hidden=!cup
  if(cup){
-  $('leagueTitle').textContent='Copa Brisa • '+(result.final?result.place+'º lugar final':'Prova '+(index+1)+'/3')
+  $('leagueTitle').textContent=(index>=3?'Copa Chuva • ':'Copa Brisa • ')+(result.final?result.place+'º lugar final':'Prova '+(index%3+1)+'/3')
   $('table').innerHTML=result.rows.map((r,i)=>'<div class="'+(r.id?'':'me')+'"><span>'+(i+1)+'º '+race.racers[r.id].name+'</span><b>'+r.total+' pts</b></div>').join('')
  }
  $('feedback').textContent=p.cleanLaps===3?'Três voltas limpas!':
-  (index===0?!p.shortcuts:p.cleared<3)?c.tip:p.cleanLaps?'Solte a derrapagem após as faíscas para recuperar fôlego.':'Evite as caixas e as bordas por uma volta para ganhar 5 fichas.'
+  ([0,3,5].includes(index)?!p.shortcuts:p.cleared<3)?c.tip:p.cleanLaps?'Solte a derrapagem após as faíscas para recuperar fôlego.':'Evite as caixas e as bordas por uma volta para ganhar 5 fichas.'
  $('advance').textContent=!cup?'Correr de novo':result.final?'Voltar às pistas':'Próxima prova'
  $('change').hidden=!!result.final
  modal('result');$('result').scrollTop=0
@@ -192,6 +233,8 @@ window.addEventListener('keydown',e=>{
  if(status==='tour'){
   if(e.code==='Escape')stable()
   if(e.code==='KeyC')enterCup()
+  if(e.code==='KeyT')free(false,true)
+  if(e.code==='ArrowUp'||e.code==='ArrowDown')changeCup(cupOffset()?0:3)
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();pickTrack(index+(e.code==='ArrowLeft'?-1:1))}
   if(e.code==='Enter'&&(document.activeElement.tagName!=='BUTTON'||$('courses').contains(document.activeElement))){e.preventDefault();free()}
   return
@@ -228,12 +271,13 @@ function pollPad(){
  try{p=Array.from(navigator.getGamepads?.()||[]).find(Boolean)}catch{}
  if(!p){pad={};old={};return}
  let down=i=>!!p.buttons[i]?.pressed
- pad={jump:down(0),boost:down(1),item:down(2),drift:down(5),brake:down(6),gas:down(7),pause:down(9),steer:down(14)?-1:down(15)?1:Math.abs(p.axes[0])>.15?p.axes[0]:0}
+ pad={trial:down(3),jump:down(0),boost:down(1),item:down(2),drift:down(5),brake:down(6),gas:down(7),pause:down(9),steer:down(14)?-1:down(15)?1:Math.abs(p.axes[0])>.15?p.axes[0]:0}
  let next=pad
  if(status==='tour'){
   if(Math.abs(pad.steer)>.55&&!(Math.abs(old.steer)>.55))pickTrack(index+Math.sign(pad.steer))
   if(pad.boost&&!old.boost)stable()
   else if(pad.item&&!old.item)enterCup()
+  else if(pad.trial&&!old.trial)free(false,true)
   else if(pad.jump&&!old.jump)free()
   old=next;return
  }
@@ -250,21 +294,40 @@ function hud(){
  $('pos').textContent=r.rank+'º';$('lap').textContent=practice?'Treino':Math.min(3,1+Math.floor(r.s/L))+'/3'
  $('clock').textContent=fmt(race.time)
  const d=mod(r.s),right=r.x>=split
- const n=index===0||!r.path?0:crossings.findIndex(s=>s>d)
+ const n=index===0||index>=3||!r.path?0:crossings.findIndex(s=>s>d)
  const left=crossings[n]-d,eta=left/Math.max(1,r.v*(index===2&&r.path&&d>=500?120/99:1))
  const prompt=$('approach')
  prompt.hidden=n<0||left<=0||left>47||!!r.recovery
- if(!prompt.hidden){
+ if(index===3&&r.path&&d>602){
+  prompt.hidden=false
+  const ok=Math.abs(r.x-3.65)<=1.5
+  prompt.classList.toggle('active',ok)
+  $('where').textContent=ok?'Saída alinhada!':r.x<3.65?'Direita →':'← Esquerda'
+  $('remaining').style.width=Math.max(0,(640-d)*100/38)+'%'
+ }else if(!prompt.hidden&&(index===3||index===4)){
+  prompt.classList.toggle('active',right)
+  $('where').textContent=right?(index===3?'Calha rápida • Reduza a direção':'Raízes • Desvie ou salte!'):
+   index===3?'Rua segura • Calha à direita →':'Lama firme • Atalho à direita →'
+  $('remaining').style.width=left*100/47+'%'
+ }else if(!prompt.hidden){
   const dock=index===2,aligned=Math.abs(r.x-targets[n])<=tolerance,now=eta<=windowTime-.009
   prompt.classList.toggle('active',dock?aligned:now&&right)
-  $('where').textContent=!right?['Ponte  •  Toldos à direita →','Frutas  •  Rampas à direita →','Cais  •  Balsas à direita →'][index]:
+  $('where').textContent=!right?['Ponte  •  Toldos à direita →','Frutas  •  Rampas à direita →','Cais  •  Balsas à direita →','','','Trilha  •  Coluna à direita →'][index]:
    dock?(aligned?'Balsa '+(n+1)+' • Alinhada!':eta<.35?'SALTE AGORA!':r.x<targets[n]?'Balsa  •  Direita →':'← Esquerda  •  Balsa'):
-   now?'SALTE AGORA!':index===1?'Rampa '+(n+1)+'/3  •  Salte no verde':left>24?'Toldos  •  Salte no verde':'Prepare o salto!'
+   now?'SALTE AGORA!':index===5?'Coluna • Salte no verde':index===1?'Rampa '+(n+1)+'/3  •  Salte no verde':left>24?'Toldos  •  Salte no verde':'Prepare o salto!'
   $('remaining').style.width=Math.min(100,eta*18/windowTime)+'%'
  }
- $('raceName').textContent=count>0?(!practice&&count<=.35?'ACELERE AGORA!':(cup?'Prova '+(index+1)+'/3 • ':'')+circuits[index].name):''
+ $('raceName').textContent=count>0?(!practice&&count<=.35?'ACELERE AGORA!':(cup?'Prova '+(index%3+1)+'/3 • ':'')+circuits[index].name):''
+ if(solo&&count<=0)$('raceName').textContent=(r.clean?'Volta ':'Inválida ')+fmt(race.time-race.last)+(race.trial.best?'  •  Melhor '+fmt(race.trial.best.time):'')
  $('km').textContent=Math.round(r.v*3.6)
  $('power').style.width=r.energy+'%';$('power').style.background=r.energy>=35?'#2be9cf':'#f7794a'
+ const heldName=items[r.item]
+ const symbol='#'+['fruit','fruit','shell','honey','vine','gust'][r.item]
+ $('heldName').textContent=heldName+(r.armor?(heldName?' • ':'')+'Casca '+Math.ceil(r.armor)+' s':'')
+ $('inventory').querySelector('use').setAttribute('href',symbol)
+ const mobileItem=document.querySelector('[data-key=item]')
+ mobileItem.querySelector('use').setAttribute('href',symbol)
+ mobileItem.setAttribute('aria-label',heldName||'Usar item')
  $('inventory').classList.toggle('ready',!!r.item);document.querySelector('[data-key=item]').classList.toggle('ready',!!r.item)
  $('cue').textContent=count>0?Math.ceil(count):race.time<.7?'VAI!':''
  ctx.clearRect(0,0,330,245);ctx.beginPath()
@@ -274,6 +337,8 @@ function hud(){
  for(let v of branch)ctx.lineTo(...v)
  ctx.strokeStyle=circuits[index].color;ctx.lineWidth=7;ctx.stroke()
  ctx.beginPath();ctx.arc(...route[0],7,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#10284c';ctx.stroke()
+ const ghost=race.trial?.pose(race.time-race.last)
+ if(ghost){ctx.beginPath();ctx.arc(...mini(ghost.s,ghost.x,ghost.path),11,0,7);ctx.fillStyle='#8cfaff';ctx.fill();ctx.strokeStyle='#14598a';ctx.stroke()}
  for(let i=race.racers.length-1;i>=0;i--){
  let q=race.racers[i];ctx.beginPath();ctx.arc(...mini(q.s,q.x,q.path),i?8:13,0,7);ctx.fillStyle=colors[i];ctx.fill();ctx.strokeStyle=i?'#14233d':'white';ctx.lineWidth=i?3:5;ctx.stroke()
  }
@@ -293,7 +358,7 @@ function tick(){
  let steer=held.left?-1:held.right?1:pad.steer||0
  if(push.item&&p.item)heldItem=0
  if(heldItem>=0)heldItem+=step
- const release=heldItem>=0&&!held.item&&!pad.item
+ const release=heldItem>=0&&(p.item!==1||!held.item&&!pad.item)
  if(heldItem>.35&&!release)message('Solte para deixar atrás',.18)
  race.tick(step,{...push,item:release,drop:heldItem>=.35,gas:held.gas||pad.gas||auto||practice,brake:held.brake||pad.brake,steer,drift:held.drift||pad.drift||(auto&&Math.abs(steer)>.75)})
  if(release)heldItem=-1

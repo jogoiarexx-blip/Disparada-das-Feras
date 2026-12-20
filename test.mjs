@@ -1,3 +1,5 @@
+import {readGhost} from './trial.mjs'
+import {drawItem} from './items.mjs'
 import {circuits,crossings,targets} from './circuits.mjs'
 import {award,standings,profile} from './cup.mjs'
 import assert from 'node:assert/strict'
@@ -67,13 +69,13 @@ console.log('CP02 • 12 treinos, três feras, retorno, dano, esquiva, onda, fru
 
 // Copa Brisa: oito chegadas por prova, mesmo quando o jogador chega primeiro.
 const routes=circuits.map(layout)
-assert.equal(new Set(routes.map(route=>route.mini(180).join())).size,3)
+assert.equal(new Set(routes.map(route=>route.mini(180).join())).size,6)
 for(let breed=0;breed<4;breed++){
  let save=profile(null,'145.50')
  assert.equal(save.records[0],145.5)
  if(breed===3)save.bestPlace=3 // Aruá já foi liberado em uma copa anterior.
  let cup={mount:breed,results:[]}
- for(const [i,course] of circuits.entries()){
+ for(const [i,course] of circuits.slice(0,3).entries()){
   const race=new Race(routes[i].curve,()=>{},breed,false,course),p=race.p
   for(let tick=0;tick<15000&&!p.done;tick++){
    const d=p.s%L,marker=crossings.findIndex(s=>s>d)
@@ -95,7 +97,7 @@ for(let breed=0;breed<4;breed++){
   cup=save.cup
   if(i<2){assert.equal(cup.results.length,i+1);assert.equal(cup.mount,breed)}
  }
- assert.ok(save.bestPlace&&save.records.every(t=>t>0)&&!cup&&save.coins>=90)
+ assert.ok(save.bestPlace&&save.records.slice(0,3).every(t=>t>0)&&!cup&&save.coins>=90)
 }
 for(let breed=0;breed<4;breed++){
  for(let i=1;i<=2;i++){
@@ -125,3 +127,83 @@ assert.equal(standings([[0,1,2,3,4,5,6,7],[1,0,2,3,4,5,6,7]])[0].id,1)
 assert.equal(profile('inválido').coins,0)
 assert.equal(profile('{"version":1,"cup":{"mount":0,"results":[[1,1]]}}').cup,null)
 console.log('Copa Brisa • 12 provas, 96 chegadas, quatro montarias, rotas, resgate, desempate e retomada OK.')
+
+for(let breed=0;breed<5;breed++){
+ let save=profile(JSON.stringify({version:1,bestPlace:2,rainPlace:breed===4?3:0,coins:90,records:[101,105,103]}))
+ let cup={mount:breed,results:[]}
+ for(let i=3;i<6;i++){
+  const race=new Race(routes[i].curve,()=>{},breed,false,circuits[i])
+  const p=race.p
+  for(let n=0;n<15000&&!p.done;n++){
+   const d=p.s%900
+   const target=d>447&&d<640?(breed===1?-3:3.6):Math.sin(n*.02)*3
+   race.tick(step,{gas:true,steer:Math.min(1,Math.max(-1,(target-p.x)*.8)),jump:d<490&&490-d<.14*p.v||n%97===0,item:true,boost:p.v>18})
+  }
+  race.settle()
+  assert.equal(race.finishers.length,8)
+  assert.equal(new Set(race.order.map(r=>r.rank)).size,8)
+  assert.ok(race.order.every(r=>r.done>0&&Math.abs(r.x)<=6.56))
+  const out=award(save,race,i,cup)
+  assert.equal(out.final,i===5)
+  save=profile(JSON.stringify({...save,version:1}))
+  cup=save.rainCup
+  if(i<5)assert.equal(cup.results.length,i-2)
+ }
+ assert.ok(!cup&&save.rainPlace&&save.bestPlace===2&&save.records[0]===101)
+}
+console.log('Copa Chuva • 15 provas, 120 chegadas, desbloqueios e retomada OK.')
+for(let i=0;i<6;i++){
+ const solo=new Race(routes[i].curve,()=>{},0,false,circuits[i],true)
+ assert.equal(solo.racers.length,1)
+ assert.equal(solo.boxes.length,0)
+ for(let n=0;n<15000&&!solo.p.done;n++){
+  const p=solo.p,d=p.s%900
+  const avoid=circuits[i].obstacles.some(([s,x,path=0])=>s>d&&s-d<7&&path===p.path&&Math.abs(x-p.x)<2.7)
+  solo.tick(step,{gas:true,steer:Math.max(-1,Math.min(1,(-2.6-p.x)*.75)),jump:avoid||solo.bombs.some(b=>b.t<.16)})
+ }
+ assert.ok(solo.p.done&&solo.trial.clean.length===3)
+ const best=readGhost(JSON.stringify(solo.trial.best))
+ assert.ok(best,'Sem volta limpa em '+circuits[i].name)
+ assert.equal(best.time,Math.min(...solo.laps.filter((_,j)=>solo.trial.clean[j])))
+ assert.equal(solo.trial.pose(0).s,0)
+ assert.equal(solo.trial.pose(best.time),null)
+ for(const a of best.frames.slice(1,-1))assert.ok(Math.abs(solo.trial.pose(a[0]/1000).s-a[1]/100)<.02)
+}
+assert.equal(readGhost('{"physics":2}'),null)
+assert.equal(readGhost('arq'),null)
+for(const [rank,weights] of [[1,[35,30,10,20,5]],[5,[35,20,20,10,15]],[8,[25,15,35,10,15]]]){
+ const dist=[0,0,0,0,0]
+ for(let j=0;j<100;j++)dist[drawItem(rank,j)-1]++
+ assert.equal(dist.join(),weights.join())
+}
+let battle=new Race(),hero=battle.p
+hero.item=2;battle.use(hero);battle.hit(hero);assert.ok(!hero.armor&&!hero.slow&&hero.shield)
+hero.item=3;battle.use(hero);assert.equal(hero.energy,90)
+let other=battle.racers[1]
+Object.assign(other,{x:0,s:3})
+hero.item=5;battle.use(hero);assert.equal(other.x,1.5)
+Object.assign(hero,{s:5,x:1.5,item:4});battle.use(hero)
+battle.tick(step);assert.ok(other.jump>0&&!battle.springs.length)
+console.log('Seis contra-relógios, fantasmas a 15 Hz, probabilidades e efeitos de itens OK.')
+
+for(let i=3;i<6;i++){
+ const test=new Race(routes[i].curve,()=>{},0,false,circuits[i])
+ test.racers.length=1
+ Object.assign(test.p,{s:489.9,x:3.55,v:20})
+ test.tick(step,{gas:true,jump:i===5})
+ assert.equal(test.p.path,1)
+ if(i===3){
+  Object.assign(test.p,{s:639.9,x:6})
+  test.tick(step,{gas:true});assert.ok(test.p.slip>0)
+ }
+ if(i===4){
+  Object.assign(test.p,{s:512.7,x:2.5})
+  test.tick(step,{gas:true});assert.ok(test.p.slow>0)
+ }
+ if(i===5){
+  assert.equal(test.p.shortcuts,1)
+  Object.assign(test.p,{s:489.9,x:3.55,v:20,jump:0})
+  test.tick(step,{gas:true});assert.equal(test.p.path,2)
+ }
+}
+console.log('Calha, raízes, vento e areia OK.')

@@ -195,3 +195,26 @@ kbd{font:400 .63em Lilita;border-radius:.25em;background:#10284c;padding:.08em .
  #result{gap:1.25vh 3vw}
  #result #feedback{font-size:min(3.2vh,13px)}
 }
+
+#cups{display:flex;gap:.55em;margin-top:.25em}
+#cups button{position:static;font-size:clamp(18px,min(3vw,4.3vh),37px);min-height:1.85em;border:2px solid #9ae9ff77;background:#10284c;color:#c8edff;box-shadow:0 .14em #071c3c}
+#cups button[aria-pressed=true]{background:#ffdb45;color:#11284c;border-color:#fff2ae}
+#tour.rain{background:radial-gradient(ellipse at 55% 5%,#256ea5ee,#2c3060fa 65%,#0a1933),url(capa.webp) center/cover}
+#rainCup[aria-pressed=true]{background:#77ecff!important}
+.tourActions button{width:min(29vw,300px);font-size:clamp(14px,min(2vw,3.65vh),28px)}
+.tourActions button:disabled{background:#334966;color:#c7d9ea;box-shadow:0 .12em #0b2344;cursor:default;transform:none}
+#heldName{position:absolute;right:var(--edge);top:calc(4vh + 5.9em);background:#11284cea;color:#ffed99;border-radius:1.5em;padding:.3em .65em;font-size:.85em}
+#heldName:empty,.trial .standing,.trial #inventory,.trial [data-key=item]{display:none!important}
+.trial .lap{left:var(--edge)}
+@media(pointer:coarse),(max-width:760px){#heldName{top:18vh;font-size:clamp(12px,2vw,18px)}}
+@media(max-height:520px) and (orientation:landscape){
+ #cups button{font-size:4.6vh}
+ #tour{gap:1.7vh}
+ #courses svg{height:18vh}
+ #cupInfo{font-size:3.25vh}
+}
+@media(max-aspect-ratio:1/1){
+ #cups{gap:.25em}#cups button{font-size:4.15vw;padding:0 .48em}
+ .tourActions button{font-size:min(4vw,2.6vh);width:30vw;min-height:3em;padding:0 .12em}
+ #heldName{top:10vh;font-size:3vw}
+}

@@ -23,6 +23,30 @@ export const circuits=[
   pads:[[52,-2],[128,3],[205,0],[265,3.8],[366,-3],[428,2],[556,-2.4],[663,0],[739,-3.4],[827,3.3]],
   obstacles:[[105,2],[161,-2],[239,3],[330,-2],[402,0],[455,-4],[530,-3.6],[588,-1.5],[692,-2],[765,2],[847,0]],
   baskets:[85,225,348,470,803]
+ },
+ {
+  id:'vila',rain:true,name:'Vila das Goteiras',color:'#66efff',difficulty:'Média',feature:'Calhas',
+  tip:'Entre na calha azul à direita para ganhar velocidade. Alinhe a saída com a faixa central antes de escorregar.',
+  points:[[0,0,0],[-4,2,-78],[-66,6,-129],[-127,8,-86],[-202,3,-120],[-235,0,-52],[-186,5,14],[-203,10,90],[-142,7,132],[-87,2,63],[-20,0,98]],
+  pads:[[56,3],[156,-3],[231,0],[305,3],[389,-3],[452,3],[523,-3],[665,0],[758,-3],[849,2]],
+  obstacles:[[104,-3],[172,0],[262,3],[345,-2],[432,1],[553,-1.5],[586,5.7,1],[698,-3],[773,0],[821,3]],
+  baskets:[86,206,323,435,738]
+ },
+ {
+  id:'mangue',rain:true,name:'Mangue de Vidro',color:'#9deeb6',difficulty:'Difícil',feature:'Raízes',
+  tip:'A lama firme fica à esquerda. Pelo atalho da direita, desvie das três raízes ou salte sobre elas.',
+  points:[[0,1,0],[11,2,-74],[-35,3,-123],[-104,1,-104],[-163,0,-145],[-215,1,-94],[-173,3,-28],[-222,2,58],[-158,1,126],[-88,2,146],[-79,1,71],[-21,0,57]],
+  pads:[[49,-3],[118,0],[197,3],[278,-3],[353,0],[453,3],[566,-3],[688,3],[778,-2],[854,1]],
+  obstacles:[[85,3],[164,0],[230,-3],[320,3],[406,-2],[513,2.55,1],[555,5.2,1],[599,2.8,1],[683,-2],[749,0],[831,3]],
+  baskets:[107,214,367,526,790]
+ },
+ {
+  id:'queda',rain:true,name:'Cachoeira Invertida',color:'#c6afff',difficulty:'Difícil',feature:'Colunas',
+  tip:'Use a faixa violeta à direita e salte no verde para pegar a coluna de vento. Sem impulso, a aterrissagem é na areia.',
+  points:[[0,1,0],[-15,8,-98],[-97,19,-147],[-157,12,-91],[-228,2,-53],[-196,8,9],[-222,12,83],[-155,21,131],[-92,10,86],[-14,4,130],[22,0,71]],
+  pads:[[62,-3],[136,2],[245,-3],[297,3],[390,-2],[442,3],[538,-3],[658,3],[718,-3],[806,2]],
+  obstacles:[[97,1],[180,-3],[271,0],[353,3],[415,0],[590,-2],[674,0],[771,3],[832,-2],[867,1]],
+  baskets:[120,238,320,460,745]
  }
 ]
 export const crossings=[490,540,590]

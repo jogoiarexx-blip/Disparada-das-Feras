@@ -4,7 +4,7 @@ import {breeds} from './route.mjs'
 export const points=[12,9,7,5,4,3,2,1]
 export const profileKey='ferasBrisa1'
 export function profile(raw,legacy){
- const data={records:[Number(legacy)>0&&Number.isFinite(+legacy)?+legacy:0,0,0],coins:0,cup:null,bestPlace:0}
+ const data={records:[Number(legacy)>0&&Number.isFinite(+legacy)?+legacy:0,0,0,0,0,0],coins:0,cup:null,rainCup:null,bestPlace:0,rainPlace:0}
  let save
  try{save=JSON.parse(raw)}catch{return data}
  if(!save||save.version!==1)return data
@@ -14,10 +14,14 @@ export function profile(raw,legacy){
   let time=save.records?.[i]
   return Number.isFinite(time)&&time>0?time:old
  })
- let cup=save.cup
+ if(Number.isInteger(save.rainPlace)&&save.rainPlace>=1&&save.rainPlace<=8&&data.bestPlace&&data.bestPlace<=3)data.rainPlace=save.rainPlace
+ for(const key of ['cup','rainCup']){
+ if(key==='rainCup'&&(!data.bestPlace||data.bestPlace>3))continue
+ const cup=save[key]
  if(cup&&Number.isInteger(cup.mount)&&cup.mount>=0&&cup.mount<breeds.length&&
-    (cup.mount<3||data.bestPlace)&&Array.isArray(cup.results)&&cup.results.length>0&&cup.results.length<circuits.length&&
-    cup.results.every(row=>Array.isArray(row)&&row.length===8&&new Set(row).size===8&&row.every(id=>Number.isInteger(id)&&id>=0&&id<8)))data.cup=cup
+    (cup.mount<3||cup.mount===3&&data.bestPlace||cup.mount===4&&data.rainPlace)&&Array.isArray(cup.results)&&cup.results.length>0&&cup.results.length<3&&
+    cup.results.every(row=>Array.isArray(row)&&row.length===8&&new Set(row).size===8&&row.every(id=>Number.isInteger(id)&&id>=0&&id<8)))data[key]={mount:cup.mount,results:cup.results}
+ }
  return data
 }
 export function standings(results){
@@ -41,12 +45,14 @@ export function award(data,race,index,cup){
   cup.results.push(race.order.map(r=>r.id))
   result.rows=standings(cup.results)
   result.place=result.rows.findIndex(r=>!r.id)+1
-  result.final=cup.results.length===circuits.length
+  const rain=circuits[index].rain,placeKey=rain?'rainPlace':'bestPlace'
+  result.final=cup.results.length===3
   if(result.final){
-   result.unlock=!data.bestPlace
-   data.bestPlace=Math.min(data.bestPlace||8,result.place)
+   result.unlock=!data[placeKey]
+   result.rainUnlock=!rain&&result.place<=3&&(!data.bestPlace||data.bestPlace>3)
+   data[placeKey]=Math.min(data[placeKey]||8,result.place)
   }
-  data.cup=result.final?null:cup
+  data[rain?'rainCup':'cup']=result.final?null:cup
  }
  return result
 }

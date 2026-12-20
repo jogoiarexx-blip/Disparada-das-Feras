@@ -1,3 +1,5 @@
+import {Trial} from './trial.mjs'
+import {items,drawItem,activate,defend,stepSprings} from './items.mjs'
 import {circuits,crossings,targets,tolerance} from './circuits.mjs'
 import {gate,merge,split,windowTime,breeds,advance,lane} from './route.mjs'
 export const L=900, end=3*L, clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),mod=s=>((s%L)+L)%L
@@ -9,18 +11,20 @@ export const baskets=circuits[0].baskets
 export const obstacles=circuits[0].obstacles
 export function fmt(t){let n=Math.floor(t*100);return [Math.floor(n/6000),Math.floor(n/100)%60,n%100].map((x,i)=>(i===2?'.':i?':':'')+String(x).padStart(2,'0')).join('')}
 export class Race{
- constructor(curve=()=>0,emit=()=>{},mount=0,practice=false,course=circuits[0]){
- this.course=course
+ constructor(curve=()=>0,emit=()=>{},mount=0,practice=false,course=circuits[0],solo=false,ghost=null){
+ this.course=course;this.springs=[];this.seed=1987
  this.practice=practice;this.curve=curve;this.emit=emit;this.time=0;this.laps=[];this.last=0;this.bombs=[];this.finishers=[]
- this.racers=names.map((name,id)=>({name,id,breed:id?id%3:mount,clean:true,cleanLaps:0,recovery:0,cleared:0,chain:0,buffer:0,path:0,shortcuts:0,surfs:0,decision:0,land:0,airTime:0,skidLock:0,routeHint:"",s:id?2.8*Math.floor((id+1)/2):0,x:id===0?0:(id%2?1:-1)*(id===7?0:2.5),v:0,dx:0,h:0,jump:0,boost:0,energy:50,item:0,shield:0,slow:0,drift:0,target:0,brain:0,off:false,cool:0,plan:0,air:0,rank:8-id}))
+ this.racers=names.map((name,id)=>({name,id,breed:id?id%3:mount,clean:true,cleanLaps:0,recovery:0,cleared:0,chain:0,buffer:0,path:0,shortcuts:0,surfs:0,decision:0,land:0,airTime:0,skidLock:0,routeHint:"",s:id?2.8*Math.floor((id+1)/2):0,x:id===0?0:(id%2?1:-1)*(id===7?0:2.5),v:0,dx:0,h:0,jump:0,boost:0,energy:50,item:0,armor:0,slip:0,shield:0,slow:0,drift:0,target:0,brain:0,off:false,cool:0,plan:0,air:0,rank:8-id}))
  this.p=this.racers[0]
  if(practice){this.racers.length=1;Object.assign(this.p,{x:3.8,s:438,v:18,rank:1})}
- this.boxes=course.baskets.flatMap(s=>(s>=gate&&s<merge?[-4,-1]:lanes).map(x=>({s,x,cd:0})))
+ if(solo){this.racers.length=1;this.p.rank=1;this.trial=new Trial(this.p,ghost)}
+ this.boxes=solo||practice?[]:course.baskets.flatMap(s=>(s>=gate&&s<merge?[-4,-1]:lanes).map(x=>({s,x,cd:0})))
  }
  jump(r){if(!r.jump){r.jump=.68;r.air=.68;r.airTime=0;if(!r.id)this.emit('jump')}}
- hit(r){if(r.shield>0||r.h>.35)return;r.clean=false;r.v*=1-breeds[r.breed].lost;r.shield=1.6;r.slow=.53;if(!r.id)this.emit('hit','Impacto!')}
+ hit(r){if(r.shield>0||r.h>.35||defend(this,r))return;r.clean=false;r.v*=1-breeds[r.breed].lost;r.shield=1.6;r.slow=.53;if(!r.id)this.emit('hit','Impacto!')}
  use(r,drop=false){
  if(!r.item)return
+ if(r.item!==1)return activate(this,r)
  const x=r.x,s=r.s+(drop?-3:Math.max(17,r.v*1.19))
  this.bombs.push({x,s,t:1.2,from:r.s,owner:r.id,path:r.path,drop})
  r.item=0;if(!r.id)this.emit('throw',drop?'Fruta deixada atrás!':'Fruta lançada!')
@@ -54,6 +58,21 @@ export class Race{
  }
  fork(r){
  const right=r.x>=split
+ if(this.course.rain){
+  r.path=right?1:0
+  r.chain=0
+  if(!right){if(!r.id)this.emit('route','Rota segura');return}
+  if(this.course.id==='queda'){
+   if(r.jump&&r.airTime<=windowTime&&r.air<=.7){
+    r.air=1.12;r.jump=1;r.shortcuts++
+    this.boost(r,1.35,'Coluna de vento!')
+   }else{
+    r.path=2;r.clean=false
+    if(!r.id)this.emit('route','Areia • Salte no verde!')
+   }
+  }else if(!r.id)this.emit('route',this.course.id==='vila'?'Calha • Centralize na saída':'Raízes • Salte ou desvie!')
+  return
+ }
  if(this.course.id!=='feira'){
   r.path=right?1:0;r.chain=0
   if(right)this.crossing(r,0)
@@ -87,6 +106,8 @@ export class Race{
  }
  if(r.path)r.target=a<575?2.3:4
  else if(a>=gate&&a<merge)r.target=a<548?-1.65:-3.1
+ if(this.course.id==='vila'&&r.path)r.target=3.5
+ if(this.course.id==='mangue'&&r.path)r.target=a<514?5.1:a<556?2.3:5.2
  if(this.course.id==='porto'&&r.path){
   const next=crossings.findIndex(d=>d>a)
   if(next>0)r.target=targets[next]+Math.sin(n*3+a*.04)*(n>4?1.95:.6)
@@ -116,7 +137,7 @@ export class Race{
  if(r.recovery>0){r.recovery=Math.max(0,r.recovery-dt);if(!r.recovery)r.shield=1.5;continue}
  let k=r.id?this.ai(r,dt):key
  const wasAir=r.jump>0,stats=breeds[r.breed]
- for(let prop of ['jump','boost','shield','slow','land','skidLock'])r[prop]=Math.max(0,r[prop]-dt)
+ for(let prop of ['jump','boost','armor','slip','shield','slow','land','skidLock'])r[prop]=Math.max(0,r[prop]-dt)
  if(wasAir&&!r.jump){r.land=.2;if(!r.id&&r.v>8)this.emit('land')}
  if(r.jump)r.airTime+=dt
  if(k.jump)r.buffer=.10
@@ -130,37 +151,57 @@ export class Race{
  else {if(r.drift>.55){r.energy+=15;r.skidLock=.4;if(!r.id)this.emit('charge','Curva perfeita  +15')}r.drift=0}
  r.energy=clamp(r.energy+dt*(r.boost?0:4),0,100)
  let side=steer*stats.turn*(r.drift?10.8:8.6)*Math.min(1,r.v/6)-turn*(r.v/20)**2*(r.id?.85:2.5)
+ const chute=this.course.id==='vila'&&r.path
+ if(chute)side*=.54
  if(this.practice&&!steer&&r.s<gate)side=clamp((3.5-r.x)*2,-2,2)
- r.dx+=(side-r.dx)*Math.min(1,dt*(r.jump?3:9))
+ r.dx+=(side-r.dx)*Math.min(1,dt*(r.slip?1.6:r.jump?3:9))
  r.x+=r.dx*dt
  const [lo,hi]=lane(r.path,mod(r.s))
  if(r.x>hi||r.x<lo){r.x=clamp(r.x,lo,hi);r.dx=-r.dx*.2}
  r.off=Math.abs(r.x)>5.4&&!r.jump&&(mod(r.s)<459||mod(r.s)>=merge)
  if(r.off)r.clean=false
  let speed=stats.speed*(r.id?20.05-r.id*.24+.4*Math.sin(r.id+r.s*.033):20)
- let goal=k.brake?0:k.gas?speed*(r.boost?1.28:1)*(r.off?.66:1)*(r.slow?.67:1):0
+ let goal=k.brake?0:k.gas?speed*(r.boost?1.28:chute?1.16:1)*(r.off?.66:1)*(r.slow?.67:1):0
  r.v+=clamp(goal-r.v,-dt*(k.brake?25:k.gas?14:9),dt*stats.accel*(r.boost?21:8))
  const prev=r.s
  const forward=advance(mod(prev),r.path,this.course.id)*r.v*(1+r.x*turn*.005)
  r.s+=dt*forward
  let s=mod(r.s)
  if(mod(prev)<gate&&s>=gate&&s<merge){this.fork(r);r.x=clamp(r.x,...lane(r.path,s))}
- if(r.path&&this.course.id!=='feira')for(let i=1;i<crossings.length;i++){
+ if(r.path&&!this.course.rain&&this.course.id!=='feira')for(let i=1;i<crossings.length;i++){
   if(mod(prev)<crossings[i]&&s>=crossings[i])this.crossing(r,i)
  }
- if(mod(prev)<merge&&s>=merge)r.path=0
+ if(mod(prev)<merge&&s>=merge){
+  if(r.path&&this.course.id==='vila'){
+   if(Math.abs(r.x-3.65)>1.5){
+    r.slip=1.2;r.dx=r.x<3.65?-9:9;r.clean=false
+    if(!r.id)this.emit('route','Escorregou na saída!')
+   }else{r.shortcuts++;this.boost(r,.75,'Saída perfeita!')}
+  }
+  r.path=0
+ }
  if(this.practice&&s>=merge){r.done=this.time;this.finishers.push(r)}
  if(!r.path)for(let [d,x] of this.course.pads)if(s>=d&&s<d+4&&Math.abs(x-r.x)<1.65&&r.h<.6&&r.pad!==d+Math.floor(r.s/L)*L){r.pad=d+Math.floor(r.s/L)*L;this.boost(r,1.28,'Faixa turbo!')}
- for(let b of this.boxes)if(!r.path&&!b.cd&&!r.item&&Math.abs(b.s-s)<1&&Math.abs(b.x-r.x)<1.5&&r.h<1.9){r.item=1;b.cd=3;if(!r.id)this.emit('pick','Fruta-pavio pronta!')}
+ for(let b of this.boxes)if(!r.path&&!b.cd&&!r.item&&Math.abs(b.s-s)<1&&Math.abs(b.x-r.x)<1.5&&r.h<1.9){
+  this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0
+  r.item=drawItem(r.rank,this.seed%100);b.cd=3
+  if(!r.id)this.emit('pick',items[r.item]+'!')
+ }
+ if(this.trial&&mod(prev)<226&&s>=226)this.bombs.push({from:r.s+24,s:r.s+24,x:0,t:1.2,drop:false,path:0})
+ if(r.path&&this.course.id==='mangue')for(const [d,x,path] of this.course.obstacles){
+  if(path===1&&mod(prev)<d+1&&s>=d+1&&!r.slow){r.cleared++;r.chain++;if(r.chain===3)this.boost(r,.85,'Três raízes!')}
+ }
  for(let [d,x,path=0] of this.course.obstacles)if(path===r.path&&Math.abs(d-s)<1&&Math.abs(x-r.x)<1.38)this.hit(r)
  if(Math.floor(prev/L)!==Math.floor(r.s/L)){
  let t=this.time-(r.s-Math.floor(r.s/L)*L)/(forward||1)
+ if(this.trial)this.trial.step(this,t-this.last)
  if(r.clean)r.cleanLaps++
  r.clean=true
  if(!r.id){this.laps.push(t-this.last);this.last=t;if(r.s<end)this.emit('lap',this.laps.length===2?'Última volta!':'Volta 2 de 3')}
  if(r.s>=end){r.done=t;this.finishers.push(r)}
+ }else if(this.trial)this.trial.step(this)
  }
- }
+ stepSprings(this,dt)
  for(let i=0;i<this.racers.length;i++){
  let a=this.racers[i];if(a.done||a.recovery)continue
  for(let b of this.racers.slice(i+1)){

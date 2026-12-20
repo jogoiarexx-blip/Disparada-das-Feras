@@ -145,9 +145,30 @@ function lighthouse(p){
  cyl(p,0xffeb67,0,16,0,1.8,2,1.8)
  shape(p,coneG,0xe44436,0,18,0,3,2.5,3)
 }
+function mangrove(p){
+ const h=5+random()*3
+ for(let i=0;i<5;i++){
+  const root=group(p);root.rotation.y=i*PI*.4
+  shape(root,poleG,0x633a33,1.45,-.65,0,.45,8,.42,0,0,.47)
+  shape(root,coneG,0x8df4da,2,.9,0,.3,2,.35)
+ }
+ shape(p,poleG,wood,0,h*.5,0,.66,h,.64)
+ rock(p,pick([0x0e866e,0x318e63,0x17a482]),0,h,0,3.85,2.1,3.44)
+ for(let j=-1;j<=1;j++)box(p,0x96d454,j*1.5,h-2,1,.14,4,.16)
+}
+function cascade(p){
+ rock(p,0x36527d,0,-7,0,6,12,6)
+ for(let i=-2;i<=2;i++){
+  const h=20+random()*9
+  box(p,i%2?0x57d9ff:0x2db7e3,i*1.36,h*.5-4,0,1.39,h,2.4)
+  box(p,0xb9f6ff,i*1.36,h*.5,1.22,.29,h*.57,.2)
+  rock(p,0xcaf8ff,i*1.36,h-4,0,2.1,1.6,2)
+ }
+}
 function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  const {pads,obstacles,id}=course,port=id==='porto',orchard=id==='pomar'
- const trim=port?0x098baf:orchard?0x2e964e:0xe85736
+ const village=id==='vila',swamp=id==='mangue',falls=id==='queda',rain=course.rain
+ const trim=village?0x129dda:swamp?0x037f71:falls?0x8a4ef9:port?0x098baf:orchard?0x2e964e:0xe85736
  const deck=port?0xad693b:0xd78e4b
  for(let start=0;start<L;start+=30){
  let g=new T.Group(),pos=[],col=[]
@@ -180,7 +201,24 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
   else boat(local(s,dx+15,-3.24-frame(s).p.y))
  }
  }
- if(bridge&&!port&&!orchard){
+ if(bridge&&rain){
+  const [off,y]=road(s,1,id)
+  const shade=village?(s%5?0x209ddc:0x74f4ff):swamp?(s%2?0x92674a:0x977749):(s%3?0x7361b5:0x9d88fa)
+  quad(s,s+1,split,7.5,0,shade,0,1)
+  if(falls)quad(s,s+1,split,7.5,-.04,0xf1bb75,0,2)
+  for(const x of [split,7.22])quad(s,s+1,x,x+.28,.035,cream,0,1)
+  if(village&&s>615)quad(s,s+1,2.15,5.15,.06,s%4?0x16ca96:0xafffcf,0,1)
+  if(s%5===0){
+   for(const x of [split,7.4]){
+    const post=local(s,off+x,y)
+    box(post,swamp?wood:trim,0,-1,0,.22,3.2,.22)
+    box(post,cream,0,.65,0,.28,.18,.28)
+   }
+  }
+  if(swamp&&s%10===0)mangrove(local(s,off+12,-1))
+  if(falls&&s%30===0)cascade(local(s,off+23,-4))
+ }
+ if(bridge&&!port&&!orchard&&!rain){
  // Two separate ribbons connect the upper market and the lower dock.
  quad(s,s+1,split,7.5,0,s%2?0xad6441:0xb9754f,0,2)
  for(let x of [split,7.2])quad(s,s+1,x,x+.3,.025,0xffce6a,0,2)
@@ -223,9 +261,12 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
    for(const a of [-1,1])quad(s,s+1,x+a*tolerance-.1,x+a*tolerance+.1,.07,cream,0,branch)
   }
  }
- if(!port&&(orchard?crossings.some(d=>s>=d-17&&s<d):s>=459&&s<gate)){
+ if((village||swamp)&&s>=465&&s<gate){
+  quad(s,s+1,split,6.55,.05,s%4?trim:cream)
+ }
+ if(!port&&!village&&!swamp&&(orchard?crossings.some(d=>s>=d-17&&s<d):s>=459&&s<gate)){
  const branch=s>gate?1:0
- quad(s,s+1,split,6.55,.045,s%4<2?0xfe8e29:0xff9934,0,branch)
+ quad(s,s+1,split,6.55,.045,falls?(s%4<2?0x8058d1:0xa96fef):s%4<2?0xfe8e29:0xff9934,0,branch)
  quad(s,s+1,split-.25,split,.06,cream,0,branch)
  if(s%6<2){
  let j=s%6
@@ -235,9 +276,9 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  }
  }
  }
- quad(s,s+1,-7.5,bridge?split:7.5,0,bridge||port?(s%2?deck:0xe39e5e):orchard?(s%2?0xe8b875:0xeab975):pick([0xf5b75f,0xf4b762,0xf4b761]))
+ quad(s,s+1,-7.5,bridge?split:7.5,0,rain?(swamp?(s%2?0x9d7651:0xa07a58):village?(s%3?0x7793ac:0x849fb9):(s%2?0x92adc1:0x97b1c8)):bridge||port?(s%2?deck:0xe39e5e):orchard?(s%2?0xe8b875:0xeab975):pick([0xf5b75f,0xf4b762,0xf4b761]))
  if(!bridge){
- if(!port)quad(s,s+1,orchard?-16:-29,orchard?16:29,-.105,orchard?0x66bb50:0x87c846)
+ if(!port&&!swamp)quad(s,s+1,rain?-14:orchard?-16:-29,rain?14:orchard?16:29,-.105,rain?0x358e81:orchard?0x66bb50:0x87c846)
  let a=random()*12-6;quad(s,s+.16,a,a+.38,.017,0xe8a555)
  }
  if(s%5===0&&!bridge){
@@ -255,7 +296,7 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  box(p,0xffcf70,0,1.35,0,.37,.16,.37)
  for(let h of [.43,1.02])box(p,bridge?0xfabd51:0xffdfa3,0,h,0,.21,.22,4.35)
  }
- if(!port&&!bridge&&s%3===0){
+ if(!rain&&!port&&!bridge&&s%3===0){
  let p=local(s,sign*(8.5+random()*1.5))
  rock(p,pick([0x76ba25,0x4aab3b,0x90d734]),0,.19,0,.88,.63,.91)
  if(s%2)rock(p,pick(accents),0,.75,0,.27,.26,.28)
@@ -276,7 +317,28 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
   fruitTree(group(island,0,3,0))
  }
  }
- if(!orchard&&!port&&s%10===0&&!bridge){
+ if(rain&&s%10===0&&!bridge){
+  let p=local(s,sign*12,swamp?-1:0)
+  p.rotation.y-=sign*PI/2
+  if(swamp)mangrove(p)
+  if(village){
+   if(s%30===0)tree(p)
+   else{
+    house(p)
+    box(p,0x2377a2,0,3.6,3.65,6,.25,1.55,.16)
+    for(let j of [-1,1])box(p,0x78d4ef,j*2.8,1.73,4,.15,3.5,.19)
+    box(p,0x59c6f2,0,.1,4,6,.14,.6)
+   }
+  }
+  if(falls){
+   if(s%40===0)cascade(local(s,sign*19,-2))
+   else{
+    rock(p,0x3e6e87,0,-1,0,4,3.7,4)
+    shape(p,coneG,0x178574,0,4,0,2.7,8,2.7)
+   }
+  }
+ }
+ if(!rain&&!orchard&&!port&&s%10===0&&!bridge){
  let p=local(s,sign*(11.8+random()*2));p.rotation.y-=sign*PI/2
  if((s<120||s>765||s>=315&&s<440)&&random()>.26)stand(p)
  else tree(p)
@@ -284,8 +346,8 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  if(s<155||s>705||s>280&&s<455)house(back);else tree(back)
  }
  }
- if(!bridge&&(s%75===15||s===890))flags(local(s,0))
- if(!port&&!orchard&&[55,190,345,489,637,830].includes(s)){
+ if(!bridge&&(s%75===15&&s!==465||s===890))flags(local(s,0))
+ if(!rain&&!port&&!orchard&&[55,190,345,489,637,830].includes(s)){
  let p=local(s, s%2?-19:19)
  p.rotation.y+=s%2?.8:-.8
  shape(p,poleG,cream,0,4,0,3.4,13,3.4)
@@ -294,7 +356,7 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  let pivot=group(scene);hub.getWorldPosition(pivot.position);pivot.rotation.y=p.rotation.y
  let fan=new T.Group();blades(fan,5.5);rotors.push(bake(pivot,fan))
  }
- if(!port&&s%60===0){
+ if(!port&&!swamp&&s%60===0){
  let q=local(s,s%120?-36:36,-9)
  rock(q,pick([0x319d7c,0x58af76,0x51a691]),0,0,0,14,19+random()*14,15)
  }
@@ -307,6 +369,11 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  }}
  for(let [s,x,path=0] of obstacles)if(s>=start&&s<start+30){
  let p=local(s,x);p.position.copy(routeAt(s,x,0,path))
+ if(swamp){
+  for(let a of [-1,1])box(p,0x5f372f,a*.48,.55,0,.51,1.65,1.1,0,0,a*.67)
+  box(p,0xffb943,0,1.18,0,.72,.24,1.14)
+  continue
+ }
  box(p,0xad5527,0,.57,0,1.45,1.15,1.32)
  for(let i of [-1,1]){
  box(p,0xffba53,0,.57,.67,1.64,.16,.07,0,0,i*.63)
@@ -327,7 +394,7 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  chunks.push([start+15,bake(scene,g),meshData(scene,pos,col)])
  }
  let canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256
- let ctx=canvas.getContext('2d');ctx.fillStyle='#ffde35';ctx.font='175px Lilita';ctx.textAlign='center';ctx.fillText(port?'JANGADAS':orchard?'POMAR':'VENTANIA',512,188)
+ let ctx=canvas.getContext('2d');ctx.fillStyle='#ffde35';ctx.font='175px Lilita';ctx.textAlign='center';ctx.fillText(swamp?'MANGUE':falls?'CASCATA':village?'VILA':port?'JANGADAS':orchard?'POMAR':'VENTANIA',512,188)
  let tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
  let sign=new T.Mesh(new T.PlaneGeometry(8.4,2.1),new T.MeshBasicMaterial({map:tex,transparent:true}));sign.position.copy(at(0,0,7));sign.rotation.y=frame(0).yaw;sign.translateZ(.38);scene.add(sign)
 }
@@ -335,6 +402,7 @@ function mount(scene,id,breed=id%3){
  const root=group(scene),body=group(root),g=new T.Group(),coat=colors[id],brown=0x4a241e,gold=0xffba32
  let fur=[0xd58238,0x99604b,0xf1a34e,0x985137,0xe9bd7d,0xab6036,0xc38152,0xdf9252][id]
  if(breed===1)fur=0xb8571e
+ if(breed===4)fur=0xd45224
  if(breed===3)fur=0x61c997
  if(breed===2)fur=0x926a51
  orb(g,fur,0,.85,.08,.79,.76,1.18)
@@ -373,6 +441,14 @@ function mount(scene,id,breed=id%3){
  for(let j=0;j<3;j++)orb(g,0xffdd6a,a*(.225+j*.165),.94,1.164-j*.131,.068,.385,.068,.09,0,-a*.2)
  }
  for(let j=0;j<4;j++)rock(skull,0xffbf23,0,2.18,-1.5+j*.22,.137,.312,.21,.58)
+ }else if(breed===4){
+  for(let a of [-1,1]){
+   shape(skull,coneG,0x491f24,a*.51,2.32,-.88,.31,1,.34,0,0,-a*.18)
+   shape(skull,coneG,0xffaf51,a*.51,2.34,-1.02,.17,.7,.17,0,0,-a*.18)
+   for(let j=0;j<4;j++)shape(g,coneG,j%2?0xff8239:0xffc52b,a*.69,1.29,-.64+j*.36,.26,.95,.26,-.46,0,-a*.4)
+  }
+  orb(g,0x9f321f,0,.84,1.28,.28,.3,.72,-.25)
+  orb(g,cream,0,1.02,1.8,.21,.22,.35,-.25)
  }else if(breed===3){
   orb(g,0x553996,0,1.17,.92,.94,.92,.67)
   for(let i=0;i<26;i++){
@@ -493,6 +569,8 @@ export function createWorld(container){
   chunks.length=rotors.length=0
   seed=199
   course=next
+  scene.fog.color.set(course.rain?0x8bc1dc:0xb5edff)
+  scene.fog.density=course.rain?.0105:.008
   geometry=course===circuits[0]?first:layout(course)
   scenery=group(scene)
   track(scenery,rotors,chunks,course,geometry)
@@ -500,7 +578,7 @@ export function createWorld(container){
  }
  setCourse(circuits[0])
  let drivers=colors.map((_,i)=>mount(scene,i))
- const choices=[drivers[0],mount(scene,0,1),mount(scene,0,2),mount(scene,0,3)]
+ const choices=[drivers[0],mount(scene,0,1),mount(scene,0,2),mount(scene,0,3),mount(scene,0,4)]
  function select(id){for(let m of choices)m.root.visible=false;drivers[0]=choices[id];choices[id].root.visible=true}
  function show(id,t){
  const {at,frame}=geometry
@@ -508,11 +586,11 @@ export function createWorld(container){
  for(let m of drivers.slice(1))m.root.visible=false
  const m=drivers[0],s=41
  m.root.position.copy(at(s));m.root.rotation.set(0,frame(s).yaw,0)
- m.body.position.set(0,.046*sin(t*3),0);m.body.rotation.set(0,0,0)
+ m.body.scale.setScalar(1);m.body.position.set(0,.046*sin(t*3),0);m.body.rotation.set(0,0,0)
  m.rider.rotation.set(-.033*sin(t*3),0,0)
  m.face.rotation.set(.04*sin(t*3),.14*sin(t*2),0)
  m.ribbon.rotation.x=.17*sin(t*7)
- for(let leg of m.feet){leg.rotation.x=0;leg.position.y=.665}
+ for(let leg of m.feet){leg.rotation.set(0,0,0);leg.position.y=.665}
  camera.aspect=innerWidth/innerHeight
  const tiny=camera.aspect<=1
  camera.fov=tiny?52:43
@@ -528,14 +606,47 @@ export function createWorld(container){
  renderer.render(scene,camera)
  camera.clearViewOffset()
  }
+ // Réplica visual sem colisões. A mesma malha serve para todas as voltas.
+ const phantom=mount(scene,0,0)
+ const tint=new T.MeshBasicMaterial({color:0x61ffff,transparent:true,opacity:.36,depthWrite:false})
+ phantom.root.traverse(o=>{if(o.isMesh)o.material=tint})
+ phantom.root.visible=false
+ const armor=drivers.map(()=>{const obj=new T.Group()
+  for(let i=0;i<9;i++)box(obj,0x66f5ff,1.35*cos(i*.698),0,1.35*sin(i*.698),.65,.16,.13,0,-i*.698+PI/2)
+  const ring=bake(scene,obj);ring.visible=false;return ring
+ })
+ const vines=Array.from({length:12},()=>{
+  const obj=new T.Group()
+  for(let j=0;j<4;j++)cyl(obj,j%2?0xa9f540:0x398b3b,0,j*.16,0,.75-j*.09,.1,.75-j*.09)
+  const spring=bake(scene,obj);spring.visible=false;return spring
+ })
+ const spray=new T.Group()
+ for(let i=0;i<200;i++){
+  const x=random()*38-19,y=random()*14,z=random()*38-19
+  for(let d of [0,14])box(spray,0xc7f5ff,x,y+d,z,.025,.5,.025,.16,0,.12)
+ }
+ const drops=bake(scene,spray);drops.visible=false
  let fruit=new T.Group()
  orb(fruit,0xfc2630,0,0,0,.51,.55,.51)
  orb(fruit,0xfffaaf,.16,.22,.393,.105,.132,.085)
  orb(fruit,0x85da1e,.22,.62,0,.32,.136,.16,0,0,.46)
  box(fruit,wood,0,.53,0,.08,.37,.08)
  let model=bake(scene,fruit);model.visible=false
+ const basket=new T.Group()
+ cyl(basket,0x224773,0,0,0,.72,.36,.72,PI/2)
+ cyl(basket,0x237ab9,0,0,.19,.63,.04,.63,PI/2)
+ for(const [x,y,w,h] of [[0,.41,.42,.13],[-.2,.3,.13,.19],[.2,.24,.13,.34],[.1,.08,.25,.14],[0,-.04,.14,.22],[0,-.34,.16,.16]]){
+  box(basket,0xffef8c,x,y,.24,w,h,.05)
+ }
+ const prize=bake(scene,basket);prize.visible=false
+ const vortex=new T.Group()
+ for(let j=0;j<45;j++){
+  const a=j*PI*.17
+  box(vortex,j%3?0xaaf9ff:0xf1faff,2.8*cos(a),j*.18,2.8*sin(a),1.2,.08,.14,0,-a+PI/2,.14)
+ }
+ const wind=bake(scene,vortex);wind.visible=false
  let items=Array.from({length:15},()=>{
- let o=group(scene);let m=model.clone();m.visible=true;o.add(m)
+ let o=group(scene);let m=prize.clone();m.visible=true;o.add(m)
  let ring=new T.Mesh(new T.TorusGeometry(.84,.056,6,24),new T.MeshBasicMaterial({color:0xffed58}));o.add(ring);return o})
  const marker=group(scene)
  marker.position.copy(first.at(gate,3.68,.16))
@@ -602,27 +713,59 @@ export function createWorld(container){
  floor.visible=Math.abs(d)<204
  }
  for(let fan of rotors)fan.rotation.z=t*.8
+ drops.visible=!!course.rain
+ if(drops.visible){
+  drops.position.copy(at(s+7,x,0))
+  drops.position.y-=5+(t*15)%14
+ }
+ for(const ring of armor)ring.visible=false
+ for(let i=0;i<vines.length;i++){
+  const v=vines[i],c=race.springs[i]
+  v.visible=!!c&&Math.abs(c.s-s)<80
+  if(v.visible){v.position.copy(routeAt(c.s,c.x,.1,c.path));v.scale.y=1+.32*sin(t*16)}
+ }
+ const ghost=race.trial?.pose(race.time-race.last)
+ phantom.root.visible=!!ghost&&Math.abs(ghost.s-mod(s))<100&&Math.hypot(ghost.x-x,ghost.s-mod(s))>1.5
+ if(phantom.root.visible){
+  phantom.root.position.copy(routeAt(ghost.s,ghost.x,ghost.h,ghost.path))
+  phantom.root.rotation.y=frame(ghost.s).yaw-ghost.dx*.033
+  phantom.feet.forEach((foot,i)=>foot.rotation.x=sin(ghost.s+(i<2?PI:0)+i*.25)*.83)
+  phantom.body.position.y=.1*Math.abs(sin(ghost.s))
+ }
  for(let r of race.racers){
  const {root,body,ribbon,feet,shadow,face,rider}=drivers[r.id]
  root.visible=!r.id||Math.abs(r.s-s)<115
  if(!root.visible)continue
  root.position.copy(routeAt(r.s,r.x,r.recovery?-1.8*sin(PI*r.recovery/1.2):0,r.path))
- if(r.shield>0)root.visible=Math.floor(t*12)%4!==0
+ if(r.armor||r.shield&&Math.sin(t*12)>0){
+  const ring=armor[r.id];ring.visible=true;ring.position.copy(root.position)
+  ring.position.y+=1+r.h+.32*sin(t*5);ring.rotation.y=t*3
+ }
  let f=frame(r.s)
  root.rotation.order='YXZ';root.rotation.y=f.yaw-r.dx*.033;root.rotation.x=f.d.y
- let run=r.s*(r.breed===1?1.13:r.breed===2?.87:.99)+r.id,amp=clamp(r.v/10,0,1)
+ const cadence=[.99,1.13,.87,.68,1.04][r.breed]
+ const run=r.s*cadence+r.id,amp=clamp(r.v/10,0,1)
+ const ready=clamp(1-count,0,1)*Number(count>0)
+ const lean=clamp(r.dx/9,-1,1)*(r.drift?.39:.24)
+ const crouch=.1*ready+.15*sin(PI*r.land/.2)
+ const stride=r.breed===3?.3:r.boost?1.05:.91
  const squash=sin(PI*r.land/.2),impact=r.slow?sin(PI*r.slow/.53):0
  face.rotation.x=-.12*squash+.068*sin(run)*amp+.025*sin(t*3)
- face.rotation.y=-r.dx*.027+.038*sin(t*3)
+ face.rotation.y=-r.dx*.027+.038*sin(t*3)+.11*ready*sin(t*7+r.id)
  rider.rotation.x=-.20*(r.boost?1:0)+.24*impact+.12*squash+.05*sin(run+.5)*amp
- rider.rotation.z=-.012*r.dx+.07*impact*sin(t*29)
- body.position.y=.065*sin(t*4+r.id)+r.h+Math.abs(sin(run))*.125*amp-.12*squash
- body.rotation.z=-r.dx*.023
+ rider.rotation.z=-.65*lean+.07*impact*sin(t*29)
+ rider.rotation.x-=.14*ready+.12*Number(!!r.drift)
+ body.position.y=.065*sin(t*4+r.id)+r.h+Math.abs(sin(run))*(r.breed===3?.035:.13)*amp-crouch
+ body.rotation.z=-lean
+ body.scale.set(1+crouch*.25,1-crouch*.38,1+crouch*.18)
  body.rotation.x=.05*cos(run)*amp+(r.jump?.2*cos((r.air-r.jump)/r.air*PI):0)
  ribbon.rotation.y=.24*sin(t*12)*(.25+amp)
  ribbon.rotation.x=.15*sin(t*17)*amp
  for(let [i,leg] of feet.entries()){
- leg.position.y=.68+r.h+amp*.1;leg.rotation.x=r.jump?(i<2?-.78:.65):sin(run+(i%2)*.8+(i<2?PI:0))*amp*.94
+ const phase=run+(i%2)*.72+(i<2?PI:0)
+ leg.position.y=.66+r.h+amp*.22*Math.max(0,cos(phase))-.45*crouch
+ leg.rotation.x=r.jump?(i<2?-.78:.65)*Math.min(1,r.jump*7):sin(phase)*amp*stride
+ leg.rotation.z=(i%2?1:-1)*(r.jump?.22:.05)+lean*.35
  }
  shadow.scale.x=.91-r.h*.13
  }
@@ -642,6 +785,11 @@ export function createWorld(container){
  })
  for(let p of particles)if(p.visible){let d=p.userData;d.t-=dt;p.position.addScaledVector(d.v,dt);d.v.y-=16*dt;p.rotation.x+=dt*7;p.scale.setScalar(.34*d.t);p.visible=d.t>0}
  const left=gate-mod(s)
+ wind.visible=course.id==='queda'&&left<115&&left>-13
+ if(wind.visible){
+  wind.position.copy(at(gate,3.72,.15))
+  wind.rotation.y=t*2
+ }
  marker.visible=course===circuits[0]&&left<105&&left>0
  dashed.rotation.y=t*1.1
  hot.scale.setScalar(2.64*clamp(left/24,.05,1))
@@ -657,6 +805,8 @@ export function createWorld(container){
  renderer.render(scene,camera)
  }
  function clean(){
+ phantom.root.visible=drops.visible=wind.visible=false
+ for(const o of [...armor,...vines])o.visible=false
  marker.visible=false
  for(let item of items)item.visible=false
  for(let w of waves){w.life=0;w.obj.visible=false}

@@ -4,13 +4,17 @@ export const breeds=[
  {name:'Pingo',kind:'Capivara',note:'Equilíbrio em toda a pista',speed:1,accel:1,turn:1,lost:.30},
  {name:'Faísca',kind:'Cutia',note:'Arrancada forte e curvas ágeis',speed:.98,accel:1.12,turn:1.05,lost:.33},
  {name:'Mandacaru',kind:'Tatu',note:'Velocidade e resistência a impactos',speed:1.02,accel:.94,turn:.95,lost:.24},
- {name:'Aruá',kind:'Caracol',note:'Casco ágil nas curvas fechadas',speed:.98,accel:.94,turn:1.10,lost:.27}
+ {name:'Aruá',kind:'Caracol',note:'Casco ágil nas curvas fechadas',speed:.98,accel:.94,turn:1.10,lost:.27},
+ {name:'Braseiro',kind:'Lobo-guará',note:'Veloz nas retas longas',speed:1.04,accel:.94,turn:.95,lost:.30}
 ]
 const smooth=v=>{let t=Math.min(1,Math.max(0,v));return t*t*(3-2*t)}
 export function road(d,path,id){
  d=(d%900+900)%900
  if(!path||d<gate||d>merge)return [0,0]
  let lateral=smooth((d-gate)/31)*smooth((merge-d)/31)
+ if(id==='vila')return [4*lateral,-.65*lateral]
+ if(id==='mangue')return [3.5*lateral,.6*lateral]
+ if(id==='queda')return path===1?[4*lateral,7*lateral]:[10*lateral,-1.2*lateral]
  if(id==='pomar')return [3*lateral,4.2*lateral]
  if(id==='porto')return [5*lateral,-1.15*lateral]
  return path===1?[2*lateral,3.3*smooth((d-gate)/19)*smooth((merge-d)/26)]:[12*lateral,-1.6*lateral]
@@ -18,6 +22,9 @@ export function road(d,path,id){
 export function advance(d,path,id){
  // 120 m de referência equivalem a 95 m nos toldos e 155 m na rua de baixo.
  if(!path||d<500||d>=620)return 1
+ if(id==='vila')return 1.14
+ if(id==='mangue')return 1.18
+ if(id==='queda')return path===1?1.26:.8
  if(id==='pomar')return 1
  if(id==='porto')return 120/99
  return path===1?120/95:120/155
