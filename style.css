@@ -40,7 +40,7 @@ p{font-size:clamp(14px,2vh,17px);margin:0;line-height:1.32}
 .lap,#clock{display:flex;align-items:center;gap:.35em;background:#10284cdb;padding:.2em .65em;border-radius:1em;border:2px solid #fff9}
 .lap{left:calc(var(--edge) + 5.2em);top:4vh}
 #clock{top:3.8vh;left:50%;transform:translateX(-50%);font-size:.9em;font-variant-numeric:tabular-nums}
-#inventory{top:calc(4vh + 2.6em);right:var(--edge);display:grid;place-items:center;font-size:1.05em;opacity:.55}
+
 #inventory.ready,#touch .ready{opacity:1;background:#ee4142;border-color:#ffeb75}
 kbd{font:400 .63em Lilita;border-radius:.25em;background:#10284c;padding:.08em .38em;border:1px solid white}
 #inventory kbd{position:absolute;bottom:-.4em;right:-.1em}
@@ -56,7 +56,7 @@ kbd{font:400 .63em Lilita;border-radius:.25em;background:#10284c;padding:.08em .
 .gauge{height:.62em;width:9em;border-radius:6px;background:#071633;margin:.18em 0 .25em;overflow:hidden}
 #power{height:100%;background:#15e1d0}
 @media(pointer:coarse),(max-width:760px){
-.touchInfo{display:block}.gamepad,.grid,#inventory,kbd{display:none!important}
+.touchInfo{display:block}.gamepad,.grid,kbd{display:none!important}
 #touch{display:block}
 #touch>div{position:absolute;bottom:5vh;display:flex;gap:1.3vw;align-items:end}
 .left{left:var(--edge)}.right{right:var(--edge)}
@@ -152,7 +152,7 @@ kbd{font:400 .63em Lilita;border-radius:.25em;background:#10284c;padding:.08em .
 .tourActions{gap:2vw;justify-content:center}
 .tourActions button{width:min(39vw,345px);font-size:clamp(16px,min(2.25vw,4vh),30px)}
 #cupInfo{color:#89eadf;font-size:clamp(12px,1.8vh,17px)}
-#raceName{position:absolute;left:50%;transform:translateX(-50%);top:12vh;color:#ffea88;font-size:.82em;white-space:nowrap}
+
 #league{width:100%}#leagueTitle{margin:0 0 .32em;color:#ffde50;font:clamp(20px,3.2vh,30px) Lilita}
 #table{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,auto);grid-auto-flow:column;gap:.26em .75em;font-size:clamp(13px,1.85vh,18px)}
 #table div{display:flex;justify-content:space-between;padding:.25em .5em;background:#0a213d;border-radius:.4em}
@@ -203,7 +203,7 @@ kbd{font:400 .63em Lilita;border-radius:.25em;background:#10284c;padding:.08em .
 #rainCup[aria-pressed=true]{background:#77ecff!important}
 .tourActions button{width:min(29vw,300px);font-size:clamp(14px,min(2vw,3.65vh),28px)}
 .tourActions button:disabled{background:#334966;color:#c7d9ea;box-shadow:0 .12em #0b2344;cursor:default;transform:none}
-#heldName{position:absolute;right:var(--edge);top:calc(4vh + 5.9em);background:#11284cea;color:#ffed99;border-radius:1.5em;padding:.3em .65em;font-size:.85em}
+
 #heldName:empty,.trial .standing,.trial #inventory,.trial [data-key=item]{display:none!important}
 .trial .lap{left:var(--edge)}
 @media(pointer:coarse),(max-width:760px){#heldName{top:18vh;font-size:clamp(12px,2vw,18px)}}
@@ -245,3 +245,118 @@ kbd{font:400 .63em Lilita;border-radius:.25em;background:#10284c;padding:.08em .
  .stableTop .kicker{font-size:min(3.4vw,1.65vh)}
  #purse{font-size:min(4.4vw,2.3vh)}
 }
+
+/* Corrida */
+#hud{--card:clamp(48px,min(7.6vw,13vh),124px);--rim:#092142;--top:max(2.8vh,env(safe-area-inset-top))}
+#hud .lap,#hud #clock{left:var(--edge);transform:skew(-5deg);font-size:clamp(16px,min(2.45vw,4.65vh),50px);border:0;line-height:1.05}
+#hud .lap{top:var(--top);height:1.62em;padding:0 .58em 0 0;gap:.3em;overflow:hidden;background:linear-gradient(110deg,#182346,#132956e8);border-radius:.28em;box-shadow:0 .09em #0a122e}
+.lap i{width:.72em;height:100%;background:repeating-conic-gradient(#fff 0 25%,#0c1d40 0 50%) 0 0/.5em .5em;border-right:.06em solid white}
+.lap small{font-size:.51em;letter-spacing:.08em;color:#83f6ff}
+#lap{color:#ffe055}
+#hud #clock{top:calc(var(--top) + 2.05em);font-size:clamp(14px,min(2.05vw,3.85vh),40px);background:transparent;padding:0 .1em;letter-spacing:.035em;-webkit-text-stroke:.19em var(--rim);paint-order:stroke fill;text-shadow:0 .15em #091432}
+#hud .standing{top:calc(var(--top) + max(50px,13.3vh));font-size:clamp(16px,min(2.6vw,4.4vh),52px);line-height:1.05;gap:.15em;filter:drop-shadow(0 .13em #061937)}
+#hud .standing b{font-size:2.48em;color:#b1ff44;-webkit-text-stroke:.115em var(--rim)}
+#hud .standing span{font-size:.79em}
+#raceName{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);padding:.24em .85em;border-radius:.5em;text-align:center;font-size:clamp(13px,min(1.6vw,3.15vh),30px);background:#071d43de;color:#ffe890;max-width:45vw}
+#raceName:empty{display:none}
+#hud #cue{top:26%;font-size:min(9vw,15vh);text-shadow:0 .065em #e26b13,0 .12em #162241}
+#hud #tip{top:21vh;font-size:clamp(13px,min(2vw,3.5vh),32px)}
+#pilotCard{display:flex;position:absolute;align-items:center;gap:calc(var(--card)*.085);right:var(--edge);top:var(--top);height:var(--card)}
+#faceArt,#hud #inventory{position:relative;display:grid;place-items:center;width:var(--card);height:var(--card);border-radius:20%;border:solid max(2px,.27vw) #fff;box-shadow:0 0 0 max(2px,.23vw) var(--rim),0 .18em .06em #0c183b99;background:radial-gradient(circle at 30% 20%,#fff6a5,#ffbb18 65%,#ff7a1c)}
+#faceArt{overflow:hidden}
+#faceArt>svg,#itemArt>svg,#rack button svg{display:block;width:100%;height:100%;stroke:none;fill:none;overflow:visible;filter:drop-shadow(0 2px 1px #08245655)}
+#faceArt .headArt{transform-origin:50% 76%}
+#faceArt .ouch,#faceArt .happyEyes,.happy #faceArt .roundEyes,.hurt #faceArt .smile,.hurt #faceArt .roundEyes{display:none}
+.happy:not(.hurt) #faceArt .happyEyes,.hurt #faceArt .ouch,.hurt #faceArt .happyEyes{display:block}
+.happy #faceArt{background:#73ffe3}
+.happy #faceArt .headArt{transform:rotate(-8deg) scale(1.05)}
+.hurt #faceArt{background:#ff5e61}
+.hurt #faceArt .headArt{transform:rotate(12deg) translateY(4%)}
+.breath{position:relative;height:96%;width:calc(var(--card)*.17);background:#152142;border:2px solid #fff;border-radius:5px;overflow:hidden;box-shadow:0 0 0 2px var(--rim)}
+#breathFill{position:absolute;bottom:0;left:0;width:100%;background:#ff7354}
+.charged #breathFill{background:linear-gradient(to right,#14efc6,#91fff5)}
+.breath:after{content:"";position:absolute;inset:0;background:linear-gradient(to top,transparent 34%,#0b254ecf 34% 37%,transparent 37% 69%,#0b254ecf 69% 72%,transparent 72%)}
+#hud #inventory{top:auto;right:auto;width:calc(var(--card)*.84);height:calc(var(--card)*.84);background:#142a4cde;opacity:1;border-color:#89a6cb}
+#itemArt{width:90%;height:90%;opacity:.57}
+#hud #inventory.ready{background:radial-gradient(#78eaaa,#08796e);border-color:#ffe555}
+#inventory.ready #itemArt{opacity:1}
+#heldName{position:absolute;top:112%;right:0;background:#0a224bec;border-radius:.45em;padding:.21em .6em;font-size:clamp(11px,min(1.52vw,3vh),27px);white-space:nowrap;color:#fff4b3}
+#hud #map{left:auto;right:var(--edge);bottom:auto;top:calc(var(--top) + var(--card)*1.62);width:clamp(108px,min(18.6vw,30vh),320px);filter:drop-shadow(0 2px 3px #102346be);min-width:0}
+body:has(#hud:not([hidden])) .tools{top:auto;bottom:3.5vh;right:var(--edge)}
+#hud .meter{left:var(--edge);right:auto;transform:skew(-5deg);text-align:left}
+#hud .meter span{justify-content:start}
+@media(pointer:coarse),(max-width:760px){
+ #hud .meter{left:50%;transform:translateX(-50%);text-align:center;font-size:11px}
+ #hud .meter .gauge{width:min(20vw,9em)}
+ #hud #map{width:min(17vw,25vh);top:calc(var(--top) + var(--card)*1.52)}
+ body:has(#hud:not([hidden])) .tools{top:var(--top,2.8vh);bottom:auto;flex-direction:column;gap:5px}
+ body:has(#hud:not([hidden])) .round{font-size:clamp(15px,3.9vh,22px)}
+ #hud #map,#pilotCard{right:calc(var(--edge) + clamp(40px,10vh,58px))}
+ #hud .standing{top:calc(var(--top) + max(50px,13.9vh))}
+ #hud #tip{top:22%;max-width:48vw;white-space:normal}
+ #hud #approach{top:14%;min-width:0;width:48vw;padding:.35em .5em}
+}
+@media(max-aspect-ratio:1/1){
+ #hud{--card:min(13.5vw,8.5vh)}
+ #hud #map{right:var(--edge);width:26vw;top:19vh}
+ #hud #raceName{top:13vh;max-width:61vw}
+ #hud #cue{top:33%}
+ #hud #tip{top:28%;max-width:60vw;font-size:3.5vw}
+ #hud #approach{top:28%;width:70vw}
+ #hud .standing{top:calc(var(--top) + 52px);font-size:4vw}
+ #pilotCard{right:calc(var(--edge) + 49px)}
+ body:has(#hud:not([hidden])) .tools{top:2vh}
+ body:has(#hud:not([hidden])) .round{font-size:18px}
+ #hud .meter{bottom:15vh}
+}
+@media(orientation:landscape) and (max-height:420px){
+ #hud{--card:clamp(38px,11.8vh,49px)}
+ #hud #raceName{max-width:42vw;font-size:3.25vh}
+ #hud #heldName{font-size:3vh}
+ #hud #approach{font-size:3.8vh}
+ #hud .meter{bottom:1.6vh}
+}
+
+/* Banca de itens da corrida livre */
+.tourActions{gap:min(1.3vw,18px)}
+.tourActions button{width:min(22vw,255px);font-size:clamp(13px,min(1.89vw,3.75vh),26px);padding:0 .36em}
+#kitOpen{color:#0e3457;background:linear-gradient(#c2fff3,#62e6cb);box-shadow:inset 0 -.17em #23adac,0 .15em #10284c}
+#kit{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;z-index:4;background:radial-gradient(ellipse at 50% 0,#2870a2ad,#0e174af7 85%),url(capa.webp) center/cover;touch-action:pan-y}
+#kit *{touch-action:pan-y}
+.kitBoard{width:min(900px,92vw);color:white;display:flex;flex-direction:column;align-items:center;gap:min(2.7vh,24px);padding:min(4vh,40px) 4vw;text-align:center;border-radius:26px;background:linear-gradient(150deg,#193f75f5,#121e4dfa 72%);border:3px solid #90d9ff;box-shadow:0 .5em #061430,0 1em 3em #0615329c}
+.kitHeader,.kitFoot,#rack{width:100%;display:flex;align-items:center;justify-content:space-between;gap:1vw}
+.kitHeader .kicker{font-size:clamp(11px,1.23vw,18px);text-align:left}
+#kitMoney{color:#202953;font:clamp(14px,1.7vw,23px) Lilita;background:#ffda40;border-radius:1.4em;padding:.25em .7em;white-space:nowrap}
+#kitTitle{transform:skew(-6deg);font-size:min(6.8vw,9.5vh,82px);text-transform:uppercase;letter-spacing:.01em;color:#ffe970;text-shadow:0 .06em #f38621,0 .13em #071e44}
+#rack{justify-content:center;padding:.8em 0;gap:min(1.25vw,18px)}
+#rack button{width:min(11.8vw,16vh,105px);flex-direction:column;padding:.15em .18em .42em;gap:.12em;border-radius:.7em;color:white;font-size:clamp(14px,min(2vw,3vh),23px);background:linear-gradient(155deg,#276993,#14336a);border:solid 2px #8bc7ff91;box-shadow:inset 0 -.2em #142853,0 .22em #030f32}
+#rack button[aria-pressed=true]{transform:translateY(-.3em) scale(1.08);border-color:#fff58b;background:linear-gradient(155deg,#2fc7b4,#008572);box-shadow:0 0 0 .13em #ffbb32,0 .38em #c56b17,0 .5em 1em #080d31}
+#rack button svg{width:86%;height:auto;aspect-ratio:1}
+#kitInfo{min-height:4.1em}
+#kitName{font:400 clamp(22px,3.3vw,43px) Lilita;color:#71fbe0;margin:0 0 .13em}
+#kitHelp{color:#f5faff}
+#kitNote{color:#bddbf7;font-size:clamp(12px,1.2vw,16px)}
+.kitFoot{justify-content:center;gap:2vw}
+.kitFoot button{font-size:clamp(15px,min(2.2vw,4.1vh),27px)}
+#kitGo{min-width:52%}
+#kitGo:disabled{opacity:.65;cursor:default;transform:none}
+@media(max-aspect-ratio:1/1){
+ .tourActions{display:grid;grid-template-columns:1fr 1fr;gap:1.3vh 3vw}
+ .tourActions button{width:100%;font-size:min(4.28vw,2.5vh);min-height:2.12em}
+ #tour{gap:1.45vh}
+ #courses button{min-height:11.8vh}
+ #rack{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4vh 3vw;justify-items:center}
+ #rack button{width:min(20vw,12.5vh)}
+ .kitBoard{gap:1.5vh}
+ #kitTitle{font-size:8.1vw}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .kitBoard{gap:1.5vh;padding:2.2vh 4vw}
+ #rack{padding:1.2vh 0}
+ #kitName{font-size:6.1vh}
+ #kitHelp,#kitNote{font-size:3.5vh}
+ #kitInfo{min-height:0}
+ #kitTitle{font-size:7.6vh}
+ .kitFoot button{font-size:4.5vh}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}

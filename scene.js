@@ -165,6 +165,42 @@ function cascade(p){
   rock(p,0xcaf8ff,i*1.36,h-4,0,2.1,1.6,2)
  }
 }
+// Módulos de oito metros, integrados ao lote de geometria de cada setor.
+function paddock(g,side,i,accent){
+ const blue=0x1551a5,night=0x172c50,white=0xfffbed
+ const paint=[accent,blue,0x009b9b,0xf13e53,0xffb427][(i+5)%5]
+ if(side<0){
+  box(g,white,0,1,0,5,8,8.08)
+  box(g,night,2.53,1.85,0,.13,4.1,6.8)
+  for(let j=0;j<9;j++)box(g,j%2?0x205db5:0x1c51a1,2.63,1.8,j*.7-2.8,.16,3.7,.69)
+  box(g,paint,2.85,4.35,0,.92,1.12,8.12)
+  for(let j=-2;j<=2;j++)box(g,white,3.34,4.36,j*.99,.055,.78,.46,.52)
+  box(g,night,0,5.88,0,4,1.9,7.88)
+  for(let j=-2;j<=2;j++)box(g,0x4fa5cc,2.03,5.88,j*1.5,.09,1.37,1.36)
+  box(g,blue,.45,7.05,0,6,.4,8.2)
+  box(g,0xffcc34,3.5,7,0,.15,.19,8.25)
+ }else{
+  for(let j=0;j<5;j++){
+   const x=j*.91-1.9,y=1.12+j*.63
+   box(g,night,x,y-2.63,0,1,5.3,8.16)
+   box(g,0x91a4c4,x-.44,y-.13,0,.18,.19,8.1)
+   for(let k=0;k<9;k++){
+    const z=(k-4)*.85+.08*sin(j+k),h=.42+.15*sin(k*2+j*4+i)
+    const shirt=accents[(i+2*j+3*k+5)%5]
+    box(g,shirt,x,y+h*.5,z,.38,h,.46)
+    box(g,(k+j)%3?0xffc58a:0x854a38,x,y+h+.17,z,.36,.38,.37)
+    if((j+k)%2)box(g,shirt,x-.06,y+h+.38,z,.51,.12,.43)
+    if((j+k)%4===0)box(g,shirt,x-.15,y+h,z+.31,.12,.69,.13,0,0,.28)
+   }
+  }
+  box(g,blue,.3,6.72,0,7.25,.34,8.12,0,0,-.09)
+  box(g,paint,-3.3,6.95,0,.21,.43,8.08)
+  box(g,night,2.7,2,3.5,.17,9,.18)
+ }
+ box(g,night,0,7.82,0,.082,2.6,.082)
+ box(g,paint,0,8.47,1.03,.09,1.04,2.12)
+ box(g,white,0,8.47,.52,.1,1.04,.27)
+}
 function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  const {pads,obstacles,id}=course,port=id==='porto',orchard=id==='pomar'
  const village=id==='vila',swamp=id==='mangue',falls=id==='queda',rain=course.rain
@@ -178,6 +214,7 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  for(let idx of [0,1,2,0,2,3]){pos.push(...v[idx].toArray());col.push(cl.r,cl.g,cl.b)}
  }
  for(let s=start;s<start+30;s++){
+ const grid=s<40||s>=884
  let bridge=s>=gate&&s<merge
  if(bridge&&(port||orchard)){
  const index=crossings.findIndex(d=>s>=d&&s<d+3)
@@ -276,20 +313,38 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  }
  }
  }
- quad(s,s+1,-7.5,bridge?split:7.5,0,rain?(swamp?(s%2?0x9d7651:0xa07a58):village?(s%3?0x7793ac:0x849fb9):(s%2?0x92adc1:0x97b1c8)):bridge||port?(s%2?deck:0xe39e5e):orchard?(s%2?0xe8b875:0xeab975):pick([0xf5b75f,0xf4b762,0xf4b761]))
+ quad(s,s+1,-7.5,bridge?split:7.5,0,grid?(s%2?0x344464:0x364767):rain?(swamp?(s%2?0x9d7651:0xa07a58):village?(s%3?0x7793ac:0x849fb9):(s%2?0x92adc1:0x97b1c8)):bridge||port?(s%2?deck:0xe39e5e):orchard?(s%2?0xe8b875:0xeab975):pick([0xf5b75f,0xf4b762,0xf4b761]))
  if(!bridge){
  if(!port&&!swamp)quad(s,s+1,rain?-14:orchard?-16:-29,rain?14:orchard?16:29,-.105,rain?0x358e81:orchard?0x66bb50:0x87c846)
+ if(grid){
+  for(const sign of [-1,1]){
+   quad(s,s+1,sign*7.48,sign*12.7,-.06,0xba6b63)
+   quad(s,s+1,sign*5.32,sign*5.47,.03,cream)
+   if(s%4===0)quad(s,s+1,sign*5.64,sign*5.81,.03,cream)
+  }
+  if(s>4&&s<16&&s%4===2)for(let x of [-3.5,3.5]){
+   quad(s,s+.14,x-1.32,x+1.32,.03,cream)
+   for(let a of [-1,1])quad(s-1,s+.12,x+1.32*a,x+1.16*a,.03,cream)
+  }
+ }else{
  let a=random()*12-6;quad(s,s+.16,a,a+.38,.017,0xe8a555)
- }
- if(s%5===0&&!bridge){
+ }}
+ if(s%5===0&&!bridge&&!grid){
  let a=random()*8-4
  for(let j of [-1,1])quad(s,s+.42,a+j*.26,a+j*.26+.17,.02,0xfbd083)
  }
  for(let sign of [-1,1]){
  if(bridge&&sign>0)continue
  let x=sign*7
- quad(s,s+1,x-.44,x+.44,.035,Math.floor(s/3)%2?cream:trim)
- quad(s,s+1,sign*5.38,sign*6.56,.014,bridge?0xba754a:0xe39b4a)
+ quad(s,s+1,x-.44,x+.44,.035,Math.floor(s/(grid?2:3))%2?cream:grid?0xef354a:trim)
+ quad(s,s+1,sign*5.38,sign*6.56,.014,grid?0x465777:bridge?0xba754a:0xe39b4a)
+ if(grid){
+  if(s%8===4)paddock(local(s,sign*12.05),sign,Math.floor(s/8)%5,trim)
+  const barrier=local(s+.5,sign*7.81)
+  for(let row=0;row<2;row++)box(barrier,(s+row)%2?cream:0xee3a46,0,.32+row*.52,0,.54,.53,1.04)
+  box(barrier,ink,0,1.17,0,.54,.12,1.05)
+  continue
+ }
  if(s%4===0){
  let p=local(s,sign*7.65)
  box(p,bridge?0x894028:wood,0,.55,0,.31,1.65,.31)
@@ -346,7 +401,7 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  if(s<155||s>705||s>280&&s<455)house(back);else tree(back)
  }
  }
- if(!bridge&&(s%75===15&&s!==465||s===890))flags(local(s,0))
+ if(!grid&&!bridge&&(s%75===15&&s!==465||s===890))flags(local(s,0))
  if(!rain&&!port&&!orchard&&[55,190,345,489,637,830].includes(s)){
  let p=local(s, s%2?-19:19)
  p.rotation.y+=s%2?.8:-.8
@@ -381,7 +436,7 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  }}
  if(start===0){
  for(let j=0;j<3;j++)for(let i=-10;i<10;i++)quad(j*.7,(j+1)*.7,i*.7,(i+1)*.7,.045,(j+i)%2?0x212b43:0xfff8df)
- let gate=local(0,0)
+ let gate=local(15,0)
  for(let sign of [-1,1]){
  box(gate,0xf54030,sign*7.2,3.8,0,.68,7.8,.7)
  for(let j=0;j<7;j++)box(gate,cream,sign*7.2,j+1,0,.71,.4,.72)
@@ -396,7 +451,7 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  let canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256
  let ctx=canvas.getContext('2d');ctx.fillStyle='#ffde35';ctx.font='175px Lilita';ctx.textAlign='center';ctx.fillText(swamp?'MANGUE':falls?'CASCATA':village?'VILA':port?'JANGADAS':orchard?'POMAR':'VENTANIA',512,188)
  let tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
- let sign=new T.Mesh(new T.PlaneGeometry(8.4,2.1),new T.MeshBasicMaterial({map:tex,transparent:true}));sign.position.copy(at(0,0,7));sign.rotation.y=frame(0).yaw;sign.translateZ(.38);scene.add(sign)
+ let sign=new T.Mesh(new T.PlaneGeometry(8.4,2.1),new T.MeshBasicMaterial({map:tex,transparent:true}));sign.position.copy(at(15,0,7));sign.rotation.y=frame(15).yaw;sign.translateZ(.38);scene.add(sign)
 }
 // A cauda contrabalança o corpo e as duas patas traseiras impulsionam juntas.
 function kangaroo(body,g,face){
@@ -467,6 +522,7 @@ function mount(scene,id,breed=id%3){
  if(breed===4)fur=0xd45224
  if(breed===3)fur=0x61c997
  if(breed===2)fur=0x926a51
+ if(id)fur=[0,0xf4813a,0x9161cb,0xeba832,0x55b678,0xe684a4,0x588ad7,0xd76133][id]
  const face=group(body,0,1.25,-.8)
  const hop=breed===5?kangaroo(body,g,face):null
  if(!hop){
@@ -541,12 +597,12 @@ function mount(scene,id,breed=id%3){
  // Pilot pivots at the saddle during accelerations, landings and impacts.
  let skin=0xb95e36,scarf=id===1?0x2ac8ce:0xed3632
  orb(torso,0x364675,0,1.69,.15,.49,.26,.4)
- orb(torso,0xffbd23,0,2,.005,.43,.52,.34,-.25)
+ orb(torso,id?coat:0xffbd23,0,2,.005,.43,.52,.34,-.25)
  for(let a of [-1,1]){
  orb(torso,0x364675,a*.52,1.54,-.03,.24,.22,.44,.18)
  orb(torso,brown,a*.67,1.23,.03,.194,.38,.193,-.36)
  orb(torso,0x8b4627,a*.68,.98,-.09,.22,.2,.32)
- orb(torso,0xffbf25,a*.39,2,-.22,.2,.23,.31,-.42)
+ orb(torso,id?coat:0xffbf25,a*.39,2,-.22,.2,.23,.31,-.42)
  orb(torso,skin,a*.47,1.87,-.5,.138,.14,.3,-.54)
  orb(torso,brown,a*.48,1.76,-.69,.18,.18,.19)
  }
@@ -649,7 +705,7 @@ export function createWorld(container){
  const {at,frame}=geometry
  select(id)
  for(let m of drivers.slice(1))m.root.visible=false
- const m=drivers[0],s=41
+ const m=drivers[0],s=71
  m.root.position.copy(at(s));m.root.rotation.set(0,frame(s).yaw,0)
  m.body.scale.setScalar(1);m.body.position.set(0,.046*sin(t*3),0);m.body.rotation.set(0,0,0)
  m.rider.rotation.set(-.033*sin(t*3),0,0)
@@ -759,23 +815,55 @@ export function createWorld(container){
  renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()
  }
  size();window.addEventListener('resize',size)
+ // Semáforo suspenso. As lâmpadas e os confetes são reutilizados.
+ const signal=group(scene),housing=new T.Group(),lights=[]
+ box(housing,0x101e42,0,0,0,4.52,1.54,.69)
+ for(const a of [-1,1]){
+  box(housing,0xffbf29,0,a*.78,0,4.52,.14,.7)
+  box(housing,0x12b8bd,a*2.38,0,0,.28,1.72,.8)
+  for(let j=0;j<3;j++)box(housing,j===1?0xffbc28:cream,a*(2.93-.14*j),.41-j*.39,0,1.35-.32*j,.28,.21,0,0,a*.22)
+ }
+ for(let j=-1;j<=1;j++){
+  cyl(housing,0x677699,j*1.45,0,.4,.65,.14,.65,PI/2)
+  const bulb=orb(signal,new T.MeshBasicMaterial({color:0x301f3b}),j*1.45,0,.51,.55,.55,.23)
+  orb(housing,0xfffbce,j*1.45-.13,.17,.73,.112,.102,.04)
+  lights.push(bulb)
+ }
+ bake(signal,housing)
+ const scraps=new T.Group()
+ for(let i=0;i<94;i++)box(scraps,accents[i%5],sin(i*8)*7.2,(i%13)*.72,cos(i*11)*7,.13,.25,.026,i*.25,i*.41,i)
+ const confetti=bake(scene,scraps)
+ let zoom=0
  function draw(race,t,count,dt){
  const {frame,at,routeAt}=geometry
  let player=race.p,s=player.s,x=player.x
  select(player.breed)
  for(let m of drivers)m.root.visible=false
- let camDist=innerHeight>innerWidth?9.8:player.breed===5?9.25:8.15,shift=clamp((count-1.2)/1.8,0,1)
- let angle=shift*shift*2.18
- camera.position.copy(routeAt(s-camDist*cos(angle),x*.9+sin(angle)*camDist,5.55+.36*player.h-2.5*shift,player.path))
- if(player.path===2)camera.position.y-=.75
- let target=routeAt(s+8-8*shift,x*.78,1.72+.23*player.h,player.path)
+ const portrait=innerHeight>innerWidth,compact=race.closeView!==false
+ const camDist=portrait?9.8:(compact?6.55:8.15)+(player.breed===5?1.46:0)
+ zoom+=((player.boost?1:0)-zoom)*Math.min(1,dt*7)
+ const y=portrait||!compact?5.55:3.95
+ camera.position.copy(routeAt(s-camDist,x*.91,y+.47*player.h,player.path))
+ const target=routeAt(s+9,x*.76,(compact&&!portrait?(player.breed===5?1.15:1.52):1.72)+.22*player.h,player.path)
  camera.lookAt(target)
- camera.fov=61+(camera.aspect<1?12:0)+(player.boost?5:0)
+ camera.fov=(portrait?73:compact?64:61)+zoom*6
  camera.updateProjectionMatrix()
+ const launch=!race.practice&&race.time<1.15
+ signal.visible=launch
+ if(launch){
+  signal.position.copy(at(5,0,5.63+.06*sin(t*4)+Math.pow(Math.max(0,race.time-.35),2)*13))
+  signal.rotation.y=frame(5).yaw
+  for(let i=0;i<3;i++)lights[i].material.color.setHex(count<=0?0x2eff96:i<4-Math.ceil(count)?0xff2847:0x382038)
+ }
+ confetti.visible=!race.practice&&(count>0||race.time<2.3)
+ if(confetti.visible){
+  confetti.position.copy(at(9,0,count>0?6.5+.4*sin(t*2):6.5-6.8*race.time))
+  confetti.rotation.y=.46*t
+ }
  skybox.position.copy(camera.position)
  for(let [mid,props,floor] of chunks){
  const d=mod(mid-s+L/2)-L/2
- props.visible=d>(shift>0?-165:-75)&&d<185
+ props.visible=d>-75&&d<185
  floor.visible=Math.abs(d)<204
  }
  for(let fan of rotors)fan.rotation.z=t*.8
@@ -879,6 +967,7 @@ export function createWorld(container){
  renderer.render(scene,camera)
  }
  function clean(){
+ signal.visible=confetti.visible=false;zoom=0
  phantom.root.visible=drops.visible=wind.visible=false
  for(const o of [...armor,...vines])o.visible=false
  marker.visible=false

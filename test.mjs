@@ -1,3 +1,4 @@
+import {payForStart,pricesStart,portrait,badge} from './badges.mjs'
 import {readGhost} from './trial.mjs'
 import {drawItem} from './items.mjs'
 import {circuits,crossings,targets} from './circuits.mjs'
@@ -261,3 +262,29 @@ for(let i=0;i<6;i++){
  else assert.equal(saveK[key],null)
 }
 console.log('Estrebaria • Fichas, compras, proteção contra duplicatas, salto, seis provas e retomada com Quica OK.')
+
+const account=profile(JSON.stringify({version:1,coins:40,purchased:[5],records:[142]}))
+let payments=0,checkout
+const writeStart=raw=>{checkout=profile(raw);payments++}
+assert.ok(payForStart(account,0,writeStart))
+assert.equal(payments,0)
+for(const id of [1.5,-1,6,'1'])assert.equal(payForStart(account,id,writeStart),false)
+assert.equal(payForStart(account,2,()=>{throw Error('sem espaço')}),false)
+assert.equal(account.coins,40)
+for(let id=0;id<6;id++){
+ assert.ok(portrait(id).includes('<svg')&&!portrait(id).includes('undefined'))
+ assert.ok(badge(id).includes('<svg'))
+ const data=profile(JSON.stringify({version:1,coins:pricesStart[id],purchased:[5]}))
+ assert.ok(payForStart(data,id,writeStart))
+ assert.equal(data.coins,0)
+ if(id){
+  assert.ok(owns(checkout,5))
+  assert.equal(checkout.coins,0)
+  assert.equal(payForStart(data,id,writeStart),false)
+ }
+}
+assert.equal(payments,5)
+const grid=new Race().racers
+assert.equal(new Set(grid.map(q=>q.x+','+q.s)).size,8)
+for(const a of grid)for(const b of grid)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.s-b.s)>2.6)
+console.log('Grade de largada, retratos, itens e fichas OK.')

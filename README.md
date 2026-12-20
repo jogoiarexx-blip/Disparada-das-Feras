@@ -1,10 +1,33 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.5.0 · Quica e a estrebaria**
+**v0.6.0 · Largada no festival**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
+
+## Largada no festival
+
+![Lina e Quica diante do semáforo da Feira dos Cataventos](docs/largada-quica.png)
+
+As três luzes vermelhas acendem em sequência. Acelere quando aparecer **ACELERE AGORA** e saia com impulso no verde. Durante a corrida, use **V** para alternar entre as câmeras próxima e ampla. Na pausa, use o botão da câmera ou Y no controle. A preferência fica salva no navegador.
+
+À esquerda, acompanhe volta, tempo e posição. À direita, o retrato da montaria reage a saltos, disparadas e impactos. Ao lado dele ficam a barra vertical de fôlego e o item. O minimapa mostra a bifurcação e destaca seu marcador com uma borda branca.
+
+### Itens de largada
+
+Na seleção de pista, abra **Itens de largada** com o botão na tela, a tecla **I** ou **RB** no controle. Escolha uma opção com as setas, o direcional ou o toque. Confirme em **Comprar e correr**, com Enter ou com A. A banca é exclusiva da corrida livre. A corrida livre comum continua gratuita.
+
+| Item | Fichas por prova |
+|---|---:|
+| Sem item | 0 |
+| Fruta-pavio | 10 |
+| Casca de jatobá | 12 |
+| Mel de vento | 8 |
+| Cipó de mola | 6 |
+| Rajada de penas | 8 |
+
+A confirmação desconta as fichas e inicia a corrida. Reiniciar pela pausa mantém o item de largada sem nova cobrança. Encerrar ou abandonar a prova encerra o benefício. Correr de novo pela tela de resultado inicia uma nova corrida gratuita.
 
 ## Estrebaria
 

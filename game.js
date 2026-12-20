@@ -1,3 +1,4 @@
+import {portrait,badge,pricesStart,hints,payForStart} from './badges.mjs'
 import {items} from './items.mjs'
 import {readGhost,ghostKey} from './trial.mjs'
 import {circuits,crossings,targets,tolerance} from './circuits.mjs'
@@ -6,10 +7,12 @@ import {breeds,stableOrder,ratings,prices,gate,split,windowTime} from './route.m
 import {Race,L,mod,fmt,colors} from './race.mjs'
 import {layout,createWorld} from './scene.js'
 const $=id=>document.getElementById(id),ctx=$('map').getContext('2d')
+let kitChoice=0,initialItem=0,lastItem=-1,closeView=true
 let selected=0,practice=false,heldItem=-1,stableFrame=0
 let status='home',race,world,clock=0,count=0,elapsed=0,tipTime=0,muted=false,sound
 let solo=false,index=0,cup=null,data=profile(),mini,route,branch,launch=false,gasLast=false
 try{
+ closeView=localStorage.getItem('ferasView')!=='wide'
  data=profile(localStorage.getItem(profileKey),localStorage.getItem('ferasBest1'))
  muted=localStorage.getItem('ferasSound')==='off'
 }catch{}
@@ -162,15 +165,63 @@ function pickTrack(i){
  $('trackTip').textContent=circuits[index].tip
  fx('click')
 }
+function openKit(){
+ if(status!=='tour')return
+ status='kit';reset()
+ $('tour').hidden=true;$('kit').hidden=false
+ $('kitCourse').textContent='CORRIDA LIVRE • '+circuits[index].name
+ $('kitMoney').textContent=data.coins+' fichas'
+ $('rack').innerHTML=items.map((name,i)=>'<button aria-label="'+(name||'Sem item')+'">'+badge(i)+'<span>'+(pricesStart[i]||'Grátis')+'</span></button>').join('')
+ Array.from($('rack').children).forEach((button,i)=>button.onclick=()=>pickItem(i))
+ pickItem(0)
+}
+function pickItem(i){
+ kitChoice=(i+items.length)%items.length
+ const cost=pricesStart[kitChoice],missing=cost-data.coins
+ Array.from($('rack').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===kitChoice)))
+ $('kitName').textContent=items[kitChoice]||'Sem item'
+ $('kitHelp').textContent=hints[kitChoice]
+ $('kitGo').disabled=missing>0
+ $('kitGo').textContent=missing>0?'Saldo insuficiente':cost?'Comprar e correr • '+cost:'Correr grátis'
+ $('kitNote').textContent=missing>0?'Faltam '+missing+' fichas. Escolha outro item.':cost?'Vale por uma prova. Saldo após a compra de '+(data.coins-cost)+' fichas.':'Use ← → para escolher e Enter para correr.'
+ fx('click')
+}
+function kitStart(){
+ if(status!=='kit'||$('kitGo').disabled)return
+ if(!payForStart(data,kitChoice,raw=>localStorage.setItem(profileKey,raw))){
+  $('kitNote').textContent='Compra não salva. Seu saldo foi mantido.'
+  return
+ }
+ $('kit').hidden=true
+ free(false,false,kitChoice)
+}
+function kitBack(){
+ $('kit').hidden=true;browse()
+}
+$('kitOpen').onclick=openKit
+$('kitGo').onclick=kitStart
+$('kitBack').onclick=kitBack
+function viewLabel(){
+ $('cameraMode').textContent=closeView?'Usar câmera ampla':'Usar câmera próxima'
+}
+function changeView(){
+ closeView=!closeView
+ if(race)race.closeView=closeView
+ try{localStorage.setItem('ferasView',closeView?'close':'wide')}catch{}
+ viewLabel()
+ if(status==='run')message(closeView?'Câmera próxima':'Câmera ampla',.8)
+}
+$('cameraMode').onclick=changeView
 function enterCup(){
  if(!canRace())return
- solo=false
+ initialItem=0;solo=false
  cup=currentSave()||{mount:selected,results:[]}
  selected=cup.mount;index=cupOffset()+cup.results.length
  start()
 }
-function free(train=false,trial=false){
+function free(train=false,trial=false,item=0){
  if(status==='buy')return
+ initialItem=train||trial?0:item
  solo=trial
  cup=null
  if(train)index=0
@@ -180,7 +231,10 @@ function again(){
  if(status==='result'&&cup){
   if(currentSave())enterCup()
   else browse()
- }else start(practice)
+ }else{
+  if(status==='result')initialItem=0
+  start(practice)
+ }
 }
 $('free').onclick=()=>free()
 $('trial').onclick=()=>free(false,true)
@@ -202,6 +256,11 @@ function start(train=false){
  if(solo)try{ghost=readGhost(localStorage.getItem(ghostKey(course)))}catch{}
  $('hud').classList.toggle('trial',solo)
  race=new Race(shape.curve,emit,selected,train,course,solo,ghost);clock=0;count=train?1:3;elapsed=0;last=performance.now()
+ race.closeView=closeView;viewLabel()
+ race.p.item=initialItem
+ $('faceArt').innerHTML=portrait(selected)
+ $('faceArt').setAttribute('aria-label',breeds[selected].name)
+ lastItem=-1
  $('stable').hidden=true;$('home').hidden=true;$('hud').hidden=$('pause').hidden=false;status='run'
  $('hud').classList.toggle('training',train)
  message('',0);fx('tick');world.draw(race,clock,count,0);hud()
@@ -279,7 +338,15 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();confirmDeal()}
   return
  }
+ if(status==='kit'){
+  if(e.code==='Escape')kitBack()
+  if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();pickItem(kitChoice+(e.code==='ArrowRight'?1:-1))}
+  if(e.code==='Enter'&&(document.activeElement.tagName!=='BUTTON'||$('rack').contains(document.activeElement))){e.preventDefault();kitStart()}
+  return
+ }
+ if(status==='run'&&e.code==='KeyV'){changeView();return}
  if(status==='tour'){
+  if(e.code==='KeyI')openKit()
   if(e.code==='Escape')stable()
   if(e.code==='KeyC')enterCup()
   if(e.code==='KeyT')free(false,true)
@@ -328,7 +395,15 @@ function pollPad(){
   else if(pad.jump&&!old.jump)confirmDeal()
   old=next;return
  }
+ if(status==='kit'){
+  if(Math.abs(pad.steer)>.55&&!(Math.abs(old.steer)>.55))pickItem(kitChoice+Math.sign(pad.steer))
+  if(pad.boost&&!old.boost)kitBack()
+  else if(pad.jump&&!old.jump)kitStart()
+  old=next;return
+ }
+ if(status==='paused'&&pad.trial&&!old.trial)changeView()
  if(status==='tour'){
+  if(pad.drift&&!old.drift){openKit();old=next;return}
   if(Math.abs(pad.steer)>.55&&!(Math.abs(old.steer)>.55))pickTrack(index+Math.sign(pad.steer))
   if(pad.boost&&!old.boost)stable()
   else if(pad.item&&!old.item)enterCup()
@@ -379,15 +454,21 @@ function hud(){
  const heldName=items[r.item]
  const symbol='#'+['fruit','fruit','shell','honey','vine','gust'][r.item]
  $('heldName').textContent=heldName+(r.armor?(heldName?' • ':'')+'Casca '+Math.ceil(r.armor)+' s':'')
- $('inventory').querySelector('use').setAttribute('href',symbol)
+ $('breathFill').style.height=r.energy+'%'
+ $('pilotCard').classList.toggle('charged',r.energy>=35)
+ $('pilotCard').classList.toggle('happy',!!(r.boost||r.jump))
+ $('pilotCard').classList.toggle('hurt',!!(r.slow||r.recovery))
+ if(lastItem!==r.item){$('itemArt').innerHTML=badge(r.item);lastItem=r.item}
  const mobileItem=document.querySelector('[data-key=item]')
  mobileItem.querySelector('use').setAttribute('href',symbol)
  mobileItem.setAttribute('aria-label',heldName||'Usar item')
  $('inventory').classList.toggle('ready',!!r.item);document.querySelector('[data-key=item]').classList.toggle('ready',!!r.item)
- $('cue').textContent=count>0?Math.ceil(count):race.time<.7?'VAI!':''
+ $('cue').textContent=count>0?(practice?'1':''):race.time<.62?'VAI!':''
+ if(count>0&&!practice)$('raceName').textContent=Math.ceil(count)+'  •  '+$('raceName').textContent
  ctx.clearRect(0,0,330,245);ctx.beginPath()
  for(let v of route)ctx.lineTo(...v)
- ctx.closePath();ctx.lineJoin='round';ctx.strokeStyle='#0a264fe0';ctx.lineWidth=24;ctx.stroke();ctx.strokeStyle='#fff6ce';ctx.lineWidth=10;ctx.stroke()
+ ctx.closePath();ctx.lineJoin='round';ctx.strokeStyle='#0a264fe0';ctx.lineWidth=24;ctx.stroke();ctx.strokeStyle='#4cbfff';ctx.lineWidth=17;ctx.stroke()
+ ctx.strokeStyle='#ffffff';ctx.lineWidth=10;ctx.stroke()
  ctx.beginPath()
  for(let v of branch)ctx.lineTo(...v)
  ctx.strokeStyle=circuits[index].color;ctx.lineWidth=7;ctx.stroke()
@@ -395,7 +476,7 @@ function hud(){
  const ghost=race.trial?.pose(race.time-race.last)
  if(ghost){ctx.beginPath();ctx.arc(...mini(ghost.s,ghost.x,ghost.path),11,0,7);ctx.fillStyle='#8cfaff';ctx.fill();ctx.strokeStyle='#14598a';ctx.stroke()}
  for(let i=race.racers.length-1;i>=0;i--){
- let q=race.racers[i];ctx.beginPath();ctx.arc(...mini(q.s,q.x,q.path),i?8:13,0,7);ctx.fillStyle=colors[i];ctx.fill();ctx.strokeStyle=i?'#14233d':'white';ctx.lineWidth=i?3:5;ctx.stroke()
+ let q=race.racers[i];ctx.beginPath();ctx.arc(...mini(q.s,q.x,q.path),i?8:15,0,7);ctx.fillStyle=colors[i];ctx.fill();ctx.strokeStyle=i?'#14233d':'white';ctx.lineWidth=i?3:5;ctx.stroke()
  }
 }
 function tick(){

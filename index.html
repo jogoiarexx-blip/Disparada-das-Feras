@@ -75,8 +75,18 @@
  <div class="tourHead"><button id="returnStable" class="round" aria-label="Voltar às feras">‹</button><div><span class="kicker" id="riderName"></span><div id="cups"><button id="sunCup">Copa Brisa</button><button id="rainCup">Copa Chuva</button></div></div><span id="wallet"></span></div>
  <div id="courses" aria-label="Pistas da copa"></div>
  <p id="trackTip" aria-live="polite"></p>
- <div class="tourActions"><button class="primary" id="free">Corrida livre</button><button id="trial">Contra-relógio</button><button id="championship"></button></div>
+ <div class="tourActions"><button class="primary" id="free">Corrida livre</button><button id="kitOpen">Itens de largada</button><button id="trial">Contra-relógio</button><button id="championship"></button></div>
  <p id="cupInfo"></p>
+</section>
+<section id="kit" hidden aria-labelledby="kitTitle">
+ <div class="kitBoard">
+  <div class="kitHeader"><span class="kicker" id="kitCourse"></span><b id="kitMoney"></b></div>
+  <h2 id="kitTitle">Itens de largada</h2>
+  <div id="rack" aria-label="Escolha um item"></div>
+  <div id="kitInfo" aria-live="polite"><h3 id="kitName"></h3><p id="kitHelp"></p></div>
+  <div class="kitFoot"><button id="kitBack">Voltar</button><button class="primary" id="kitGo"></button></div>
+  <p id="kitNote"></p>
+ </div>
 </section>
 <div class="tools">
 <button id="audio" class="round" aria-label="Alternar som"><svg><use href="#speaker"/></svg></button>
@@ -85,13 +95,18 @@
 </div>
 <div id="hud" hidden>
  <div class="standing"><b id="pos">8º</b><span>/ 8</span></div>
- <div class="lap"><svg><use href="#flag"/></svg><span id="lap">1/3</span></div>
+ <div class="lap"><i></i><small>VOLTA</small><span id="lap">1/3</span></div>
  <div id="clock"></div><div id="raceName"></div>
  <canvas id="map" width="330" height="245"></canvas>
  <div id="approach" hidden><span id="where"></span><div class="trackLine"><div id="remaining"></div></div></div>
 <div id="cue"></div><div id="tip"></div>
  <div class="meter"><div><b id="km">0</b> km/h</div><div class="gauge"><div id="power"></div></div><span><svg><use href="#bolt"/></svg> TURBO <kbd>Q</kbd></span></div>
- <div id="heldName"></div><div id="inventory"><svg><use href="#fruit"/></svg><kbd>E</kbd></div>
+ <div id="pilotCard">
+  <div class="breath" aria-label="Fôlego"><div id="breathFill"></div></div>
+  <div id="faceArt"></div>
+  <div id="inventory"><div id="itemArt"></div><kbd>E</kbd></div>
+  <div id="heldName"></div>
+ </div>
  <div id="touch">
  <div class="left"><button data-key="left" aria-label="Esquerda">❮</button><button data-key="right" aria-label="Direita">❯</button><button class="small" data-key="brake">Frear</button></div>
  <div class="right"><button data-key="item" aria-label="Usar item"><svg><use href="#fruit"/></svg></button><button data-key="boost" aria-label="Turbo"><svg><use href="#bolt"/></svg></button><button data-key="jump" aria-label="Pular">↑</button></div>
@@ -111,13 +126,14 @@
 </div>
 <p class="touchInfo">Aceleração automática. Use as setas para virar, o raio para acelerar e ↑ para saltar. Segure uma curva fechada para derrapar.</p>
 <p class="gamepad">Controle · RT / LT para correr e frear, A para pular, B para turbo, X para item e RB para derrapar.</p>
+<p>Na seleção de pistas, abra Itens de largada com I no teclado ou RB no controle. Escolha um poder para a corrida livre. Use V ou o menu de pausa para trocar de câmera.</p>
 <p>Casca bloqueia um impacto, mel recupera fôlego, cipó arma uma mola e rajada empurra rivais à frente.</p>
 <p>No contra-relógio, complete uma volta sem impactos, quedas ou saídas de pista para gravar seu fantasma.</p>
 <p>Toque para lançar a fruta ou segure por 0,35 s e solte para deixá-la atrás. Salte no estouro para ganhar turbo.</p>
 <p>Salte no verde para pegar os toldos e as rampas. Nas balsas, siga as faixas verdes. Acelere nos últimos 0,35 s da contagem para largar com turbo.</p>
 <button class="primary" id="back">Entendi</button>
 </div>
-<div class="panel" id="paused" hidden><h2>Pausa</h2><button class="primary" id="resume">Continuar</button><button class="again">Reiniciar</button><button class="menu">Menu inicial</button></div>
+<div class="panel" id="paused" hidden><h2>Pausa</h2><button class="primary" id="resume">Continuar</button><button class="again">Reiniciar</button><button id="cameraMode">Câmera próxima</button><button class="menu">Menu inicial</button></div>
 <div class="panel" id="result" hidden><h2 id="place"></h2><p id="total"></p><div id="splits"></div><p id="summary"></p><p id="prize"></p><p id="feedback"></p>
 <div id="league" hidden><h3 id="leagueTitle"></h3><div id="table"></div></div>
 <button class="primary again" id="advance">Correr de novo</button><button id="change">Escolher pista</button><button class="menu">Menu inicial</button></div>
