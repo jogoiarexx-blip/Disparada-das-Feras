@@ -52,7 +52,7 @@ export function software(){
  function draw(o){
  if(!o.isMesh||o.material.isShaderMaterial||(o.material.map&&!o.geometry.attributes.color)||o.scale.x>500||!fr.intersectsObject(o))return
  const geo=o.geometry,attr=geo.attributes.position.array,idx=geo.index?.array,colors=geo.attributes.color?.array
- let list=colors&&colorCache.get(geo)
+ let cached=colors&&colorCache.get(geo),list=cached&&cached.version===geo.attributes.color.version?cached.list:null
  let fixed=0
  if(colors&&!list){
  list=new Uint32Array(colors.length/9)
@@ -60,7 +60,7 @@ export function software(){
  let j=9*i
  list[i]=encode((colors[j]+colors[j+3]+colors[j+6])/3)|encode((colors[j+1]+colors[j+4]+colors[j+7])/3)<<8|encode((colors[j+2]+colors[j+5]+colors[j+8])/3)<<16
  }
- colorCache.set(geo,list)
+ colorCache.set(geo,{list,version:geo.attributes.color.version})
  }else if(!colors)fixed=o.material.color.getHex()
  fixed=(fixed&255)<<16|(fixed&65280)|fixed>>16
  mvp.multiplyMatrices(vp,o.matrixWorld)

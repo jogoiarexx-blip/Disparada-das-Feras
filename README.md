@@ -1,6 +1,6 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.8.0 · Copa Vendaval, 12 circuitos e modo espelhado**
+**v0.9.0 · Copa Vendaval, 12 circuitos e modo espelhado**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
@@ -143,3 +143,13 @@ O progresso usa armazenamento local com recordes independentes e importa o recor
 - [Three.js r160](three-license.txt)
 - [Lilita One](lilita-one-license.txt)
 - [Nunito](nunito-license.txt)
+
+
+## CP10 — v0.9.0 · Identidade, oficina e menu
+- Acesso direto a campeonato, corrida livre, contra-relógio, estrebaria, personalização, treinamento, recordes e opções.
+- 12 circuitos com marcos arquitetônicos próprios, acabamento de pista, paletas e clima definidos por dados.
+- 24 cosméticos (8 lenços, 8 selas, 8 rastros), prévia 3D, coleção permanente e equipamento por fera; preço 60/120/180 fichas. Atributos e física inalterados.
+- Novos ciclos de passada por espécie, orelhas de Pingo, leque de Biruta, poses de largada, pouso, impacto e resultado.
+- LOD de silhueta de rivais distantes, partículas instanciadas na GPU, marcas agrupadas, filtragem anisotrópica por perfil e shader de clima compartilhado.
+- Perfis Auto/Econômico/Alto, efeitos reduzidos, som, câmera e aceleração automática persistentes.
+- Testes físicos, migração do save, compra atômica e smoke CPU das 12 pistas. Sem medição real da GTX 1050.

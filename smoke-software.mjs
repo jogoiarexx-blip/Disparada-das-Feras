@@ -16,13 +16,18 @@ globalThis.document={createElement(type){
  }}
 }}
 const world=createWorld({appendChild(){}})
-world.show(6,0);world.show(7,0);world.show(8,0)
-for(const [i,mirror] of [[0,false],[6,false],[7,false],[8,false],[9,false],[10,false],[11,false],[11,true],[10,true],[0,true],[0,false]]){
+world.show(6,0,[1,3,4]);world.show(7,0);world.show(8,0)
+world.show(0,0,[2,1,3]);assert.ok(world.stats().trailVisible)
+world.show(0,.2,[-1,-1,-1]);assert.ok(!world.stats().trailVisible)
+world.configure({quality:'low',reduced:false})
+assert.equal(world.stats().scale,.73)
+for(const [i,mirror] of [...circuits.map((_,i)=>[i,false]),[11,true],[10,true],[0,true],[0,false]]){
  const c=circuits[i],shape=world.setCourse(c,mirror),r=new Race(shape.curve,()=>{},i===9?7:i===10||i===11?8:0,false,c)
  r.p.s=510;r.p.x=3.75;r.p.path=1;r.p.v=20;r.time=3.25
- for(let j=1;j<r.racers.length;j++){Object.assign(r.racers[j],{s:510+j*3,x:3.5,path:1,v:20})}
- world.clean();world.draw(r,3.25,0,1/60)
- const stats=world.stats();assert.equal(stats.mirrored,mirror);assert.ok(stats.coreTriangles>0&&stats.detailTriangles>0&&stats.visibleDetailSectors>0&&stats.visibleDetailSectors<30)
+ for(let j=1;j<r.racers.length;j++){Object.assign(r.racers[j],{s:510+j*8,x:3.5,path:1,v:20})}
+ r.look=[2,4,5];world.clean();world.draw(r,3.25,0,1/60)
+ const stats=world.stats();assert.equal(stats.mirrored,mirror);assert.ok(stats.visibleProxies>0&&stats.trailVisible);assert.ok(stats.coreTriangles>0&&stats.detailTriangles>0&&stats.visibleDetailSectors>0&&stats.visibleDetailSectors<30)
 }
-assert.equal(frames,14)
-console.log('Smoke CPU: 14 quadros, novas feras, rotas Vendaval, LOD e espelhamento projetados sem exceções.')
+world.configure({quality:'auto',reduced:true});world.show(0,0,[1,2,3]);assert.ok(!world.stats().trailVisible)
+assert.equal(frames,22)
+console.log('Smoke CPU: 22 quadros, 12 cenários, cosméticos, perfis, LOD de feras e espelhamento projetados sem exceções.')

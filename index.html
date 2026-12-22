@@ -53,7 +53,15 @@
  </svg>
  <div class="actions">
  <button class="primary" id="start"><svg><use href="#play"/></svg>JOGAR</button>
- <button id="how"><svg><use href="#pad"/></svg>Como jogar</button>
+ <div class="homeModes">
+ <button id="homeCup"><span>Campeonato</span><small>4 copas</small></button>
+ <button id="homeFree"><span>Corrida livre</span><small>12 pistas</small></button>
+ <button id="homeTrial"><span>Contra-relógio</span><small>Fantasmas</small></button>
+ <button id="homeStable"><span>Estrebaria</span><small>9 feras</small></button>
+ <button id="homeStyle"><span>Personalizar</span><small>Lenços e selas</small></button>
+ <button id="homeTrain"><span>Treinamento</span><small>Praticar salto</small></button>
+ </div>
+ <div class="homeUtility"><button id="homeRecords">Recordes</button><button id="homeSettings">Opções</button><button id="how">Como jogar</button></div>
  </div>
  </div>
  <div id="course"><svg><use href="#flag"/></svg>4 copas <i></i> 12 pistas</div>
@@ -68,7 +76,9 @@
  <div id="ownership" aria-live="polite"></div>
  <button id="raceNow" class="primary"><svg><use href="#flag"/></svg>Escolher pista</button>
  <button id="buy" class="primary" hidden></button>
- <button id="learn">Treinar salto</button>
+ <div class="stableActions"><button id="learn">Treinar salto</button><button id="customize">Personalizar</button></div>
+ <div id="wardrobe" hidden><div class="wardHead"><b>Personalização</b><button id="wardBack" aria-label="Fechar personalização">×</button></div>
+ <div id="wardTabs"></div><div id="wardColors"></div><p id="wardInfo" aria-live="polite"></p><button id="wardBuy" class="primary"></button></div>
 </div>
 </section>
 <section id="tour" hidden>
@@ -117,6 +127,15 @@
  <h2 id="dealTitle"></h2><p id="dealCost"></p><p id="dealResult" aria-live="polite"></p>
  <button id="pay" class="primary">Confirmar compra</button><button id="cancelDeal">Cancelar</button>
 </div>
+<div class="panel" id="recordsPanel" hidden><h2>Recordes</h2><p id="recordsSummary"></p><div id="allRecords"></div><button class="primary menu">Voltar</button></div>
+<div class="panel" id="settingsPanel" hidden><h2>Opções</h2>
+ <div class="settingsRows">
+ <label for="quality">Qualidade gráfica</label><select id="quality"><option value="auto">Automática</option><option value="low">Econômica</option><option value="high">Alta</option></select>
+ <label for="effects">Efeitos reduzidos</label><input id="effects" type="checkbox">
+ <label for="autoGas">Aceleração automática</label><input id="autoGas" type="checkbox">
+ <label for="settingsSound">Som</label><input id="settingsSound" type="checkbox">
+ <label for="settingsCamera">Câmera ampla</label><input id="settingsCamera" type="checkbox">
+ </div><p id="settingsNotice" aria-live="polite"></p><button class="primary menu">Voltar</button></div>
 <div class="panel" id="guide" hidden>
 <h2>Como jogar</h2>
 <p>Ganhe fichas nas corridas e compre novas montarias na estrebaria. Você pode testar o salto de cada fera antes de comprar.</p>

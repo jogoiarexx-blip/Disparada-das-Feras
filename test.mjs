@@ -415,3 +415,31 @@ let lastResult
 for(let i=9;i<12;i++)lastResult=award(finalProfile,{p:{rank:1,done:139,cleanLaps:3},order:Array.from({length:8},(_,id)=>({id}))},i,finalCup)
 assert.ok(lastResult.final&&lastResult.unlock&&lastResult.mirrorUnlock&&mirrorAvailable(finalProfile)&&owns(finalProfile,8))
 assert.equal(profile(JSON.stringify({...finalProfile,version:1})).windPlace,1)
+
+import {categories,costs,collection,fit,costumes,preferences,colorOf} from './cosmetics.mjs'
+import {identity,atmospheres} from './identity.mjs'
+import {pose,footPose} from './poses.mjs'
+assert.deepEqual(costs,[60,120,180]);assert.equal(categories.length*collection.length,24)
+const oldProfile=profile('{"version":1,"coins":400,"records":[135],"bestPlace":1}')
+assert.deepEqual(oldProfile.costumes.equipped[0],[-1,-1,-1]);let rawLook
+const saveLook=raw=>{rawLook=raw}
+assert.ok(fit(oldProfile,0,0,2,saveLook));assert.equal(oldProfile.coins,340)
+assert.ok(fit(oldProfile,1,0,2,saveLook));assert.equal(oldProfile.coins,340)
+assert.ok(fit(oldProfile,1,1,5,saveLook));assert.equal(oldProfile.coins,220)
+assert.ok(fit(oldProfile,0,2,1,saveLook));assert.equal(oldProfile.coins,40)
+assert.ok(!fit(oldProfile,0,2,2,saveLook));assert.ok(!fit(oldProfile,0,1,1,()=>{throw Error('disk')}))
+assert.ok(!fit(oldProfile,999,1,1,saveLook));assert.ok(!fit(oldProfile,0,7,1,saveLook));assert.ok(!fit(oldProfile,0,0,8,saveLook))
+let loadedLook=profile(rawLook);assert.deepEqual(loadedLook.costumes.equipped[0],[2,-1,1]);assert.deepEqual(loadedLook.costumes.equipped[1],[2,5,-1])
+assert.equal(loadedLook.records[0],135);assert.equal(loadedLook.bestPlace,1)
+assert.ok(fit(loadedLook,0,0,-1,saveLook));assert.ok(loadedLook.costumes.owned[0].includes(2));assert.equal(loadedLook.coins,40)
+assert.deepEqual(costumes({owned:[{includes:'x'}],equipped:[[2]]},9).equipped[0],[-1,-1,-1]);assert.equal(colorOf(-1),null)
+assert.deepEqual(preferences({quality:'wat',reduced:1,autoGas:true}),{quality:'auto',reduced:false,autoGas:true})
+assert.equal(Object.keys(identity).length,12);assert.equal(new Set(circuits.map(c=>identity[c.id].landmark)).size,12)
+for(const c of circuits){assert.ok(atmospheres[identity[c.id].weather]);assert.equal(identity[c.id].sections.length,4)}
+for(let breed=0;breed<9;breed++){
+ const r={breed,id:0,s:52.1,v:20,dx:5,land:.12,slow:.2,jump:.17,air:.6,h:.7,boost:1,drift:.5}
+ const p=pose(r,2,1)
+ assert.ok(p.amp===1&&p.lean>0&&p.air>0&&p.squash>0)
+ for(let j=0;j<(breed===7?2:4);j++)assert.ok(Object.values(footPose(p,j,r)).every(Number.isFinite))
+}
+console.log('CP10: 24 cosméticos, migração, compra/equipamento compartilhados, opções, identidade e ciclos de nove feras OK.')

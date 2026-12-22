@@ -373,3 +373,65 @@ body:has(#hud:not([hidden])) .tools{top:auto;bottom:3.5vh;right:var(--edge)}
 #mirrorMode[aria-pressed=true]{background:#9cebe2;color:#142e48}
 #mirrorMode:disabled{opacity:.65}
 @media(max-width:750px){#cups{gap:.25em}#cups button{font-size:clamp(12px,3.2vw,21px)}.cupFooter #cupInfo{max-width:100%}}
+
+/* CP10: menu de navegação e oficina. Capa original, sem novo download. */
+#brand{left:25%;width:min(44vw,590px);top:48%}
+#home{background-image:linear-gradient(90deg,#0a2448e8 0%,#0b2841bf 29%,#0b203831 49%,transparent 70%),linear-gradient(0deg,#071d42bc,transparent 24%),url(capa.webp)}
+#brand .logo{width:82%;margin:0 auto 2vh}
+#brand .actions{gap:1.35vh}
+#brand #start{width:100%;font-size:clamp(22px,3.7vh,42px);min-height:1.8em;border-radius:.7em}
+.homeModes{display:grid;grid-template-columns:1fr 1fr;gap:.75vh .7vw;width:100%}
+#brand .homeModes button{width:100%;min-height:0;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left;align-items:flex-start;padding:.42em .62em;font-size:clamp(14px,2.6vh,26px);border:1px solid #83c5e391;border-radius:.52em;background:linear-gradient(150deg,#275783,#122e50);color:white;box-shadow:0 3px #081a35}
+.homeModes small{font:900 .56em Nunito;color:#9fe8e9}
+.homeUtility{display:flex;width:100%;gap:.45em}
+#brand .homeUtility button{width:auto;flex:1;white-space:nowrap;font-size:clamp(12px,2vh,19px);min-height:2.2em;border:1px solid #c0e7ff80;border-radius:.65em;background:#10294ce8;color:#d4edff;box-shadow:none}
+#record{display:flex;max-width:50%;text-align:right}
+.stableActions{display:flex;align-items:center;justify-content:center;width:100%;gap:.6em}
+#choose .stableActions button{font-size:clamp(12px,2.4vh,21px);min-height:2.2em;width:47%;padding:0 .35em}
+#wardrobe{width:100%;background:#0c234bea;border:2px solid #79d8df;border-radius:18px;padding:.65em;display:flex;flex-direction:column;gap:.6em;text-align:center}
+.wardHead{display:flex;align-items:center;justify-content:space-between;color:#ffe477}
+#wardBack{width:1.7em;height:1.7em;min-height:0;font-size:18px;padding:0}
+#wardTabs,#wardColors{display:flex;gap:5px;justify-content:center}
+#wardTabs button{font-size:clamp(13px,2.2vh,20px);flex:1;min-height:2em;border-radius:.5em}
+#wardTabs [aria-pressed=true]{background:#64e8d9}
+#wardColors{display:grid;grid-template-columns:repeat(3,1fr)}
+#wardColors button{font:900 clamp(10px,1.65vh,14px) Nunito;flex-direction:column;padding:.3em .1em;min-height:0;border:1px solid #b9dbec75;box-shadow:none;background:#163960;color:white;border-radius:8px}
+#wardColors i{display:block;width:1.8em;height:1.8em;border-radius:50%;background:var(--sw);border:2px solid #fff9}
+#wardColors [aria-pressed=true]{border-color:#ffe064;background:#326b80}
+#wardBuy{width:100%;font-size:clamp(14px,2.6vh,22px);min-height:1.95em}
+#wardBuy:disabled,#customize:disabled{opacity:.58;cursor:default;transform:none}
+#wardInfo{color:#d4f4ff;font-size:clamp(12px,1.8vh,16px)}
+#choose.wardOpen #stats,#choose.wardOpen #ownership,#choose.wardOpen #raceNow,#choose.wardOpen .stableActions{display:none}
+#allRecords{width:100%;display:grid;gap:5px;text-align:left}
+#allRecords div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:#091d3d;padding:8px 10px;border-radius:7px;font-size:13px}
+#allRecords b{color:#ffe276}#allRecords small{color:#8bcbe6;grid-column:1/-1}
+#recordsPanel{width:min(570px,94vw)}#recordsSummary{font-size:13px;color:#aee8e6}
+.settingsRows{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px 10px;width:100%;text-align:left;font-size:14px}
+.settingsRows select{background:#0d294d;color:#fff;border:1px solid #b1eafa;border-radius:6px;padding:7px;font:inherit}
+.settingsRows input{height:22px;width:22px;accent-color:#40d6c2;justify-self:end}
+#settingsNotice{color:#a2dfd9;min-height:2em;font-size:13px}
+@media(max-aspect-ratio:1/1){
+ #home{background-image:linear-gradient(0deg,#091c39 0%,#0f3158c9 50%,transparent 75%),url(capa.webp);background-size:cover,auto 70%;background-position:center,80% 30%}
+ #home:after{display:none}
+ #brand{width:100%;left:0;top:0;transform:none;display:flex;align-items:center;flex-direction:column;justify-content:space-between;padding:5vh 5vw 8vh}
+ #brand .logo{width:min(72vw,35vh);margin:0}
+ #brand .actions{position:static;width:100%;max-width:480px;gap:1vh}
+ #brand #start{font-size:clamp(20px,5.2vw,32px)}
+ #brand .homeModes button{font-size:clamp(14px,3.8vw,22px)}
+ #brand .homeUtility button{font-size:clamp(12px,3.1vw,17px)}
+ #record{display:none}
+ #course{bottom:2vh}
+ #choose.wardOpen{background:#10284cee;border-radius:16px;padding:10px;max-height:64vh;overflow:auto;touch-action:pan-y}
+ #choose.wardOpen *{touch-action:pan-y}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #brand{width:44vw;top:50%}#brand .logo{width:63%;margin-bottom:.6vh}
+ #brand .actions{gap:1vh}#brand .homeModes button{font-size:3.6vh;padding:.22em .5em}
+ #brand .homeUtility button{font-size:2.9vh}
+ #brand #start{font-size:4.8vh}
+ #choose.wardOpen{gap:.5vh}
+ #wardrobe{gap:4px;padding:5px}
+ #wardColors{grid-template-columns:repeat(5,1fr)}
+}
+
+#brand button:focus-visible,#wardrobe button:focus-visible{outline:2px solid #ffe572;outline-offset:2px}

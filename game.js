@@ -1,3 +1,5 @@
+import {categories,costs,collection,fit,preferences,defaultLook} from './cosmetics.mjs'
+import {identity} from './identity.mjs'
 import {portrait,badge,pricesStart,hints,payForStart} from './badges.mjs'
 import {items} from './items.mjs'
 import {readGhost,ghostKey} from './trial.mjs'
@@ -9,6 +11,7 @@ import {breeds,stableOrder,ratings,prices,gate,split,windowTime} from './route.m
 import {Race,L,mod,fmt,colors} from './race.mjs'
 import {layout,createWorld} from './scene.js'
 const $=id=>document.getElementById(id),ctx=$('map').getContext('2d')
+let settings=preferences(),intent='',wardCat=0,wardChoice=-1,preview=null
 let kitChoice=0,initialItem=0,lastItem=-1,closeView=true,mirror=false
 let selected=0,practice=false,heldItem=-1,stableFrame=0
 let status='home',race,world,clock=0,count=0,elapsed=0,tipTime=0,muted=false,sound
@@ -17,7 +20,10 @@ try{
  closeView=localStorage.getItem('ferasView')!=='wide'
  data=profile(localStorage.getItem(profileKey),localStorage.getItem('ferasBest1'))
  muted=localStorage.getItem('ferasSound')==='off'
+ settings=preferences(JSON.parse(localStorage.getItem('ferasOptions')||'null'))
+ const lastMount=Number(localStorage.getItem('ferasMount'));if(owns(data,lastMount))selected=lastMount
 }catch{}
+let resultAt=0,resultFrame=0
 let held={},push={},pad={},old={},last=performance.now(),step=1/60
 function drawSound(){
  $('audio').querySelector('use').setAttribute('href',muted?'#silent':'#speaker')
@@ -49,15 +55,17 @@ function modal(id){
 }
 function reset(){heldItem=-1;held={};push={};pad={};for(let e of document.querySelectorAll('.held'))e.classList.remove('held')}
 function menu(){
- status='home';modal();reset();$('tour').hidden=true;$('stable').hidden=true
+ status='home';intent='';preview=null;modal();reset();$('wardrobe').hidden=true;$('tour').hidden=true;$('stable').hidden=true
  $('home').hidden=false;$('hud').hidden=$('pause').hidden=true
  $('record').hidden=!data.coins
  $('record').textContent=data.coins+' fichas'+(data.cup||data.rainCup||data.fireCup||data.windCup?' • Copa em andamento':'')
 }
+function look(){return preview||data.costumes.equipped[selected]||defaultLook()}
 function choose(dir){
  if(status==='buy')return
  const count=stableOrder.length,pos=(stableOrder.indexOf(selected)+dir+count)%count
  selected=stableOrder[pos]
+ preview=null
  const owned=owns(data,selected),cost=prices[selected],missing=cost-data.coins
  $('number').textContent='ESTREBARIA  '+(pos+1)+' / '+count
  $('purse').textContent=data.coins+' fichas'
@@ -66,10 +74,13 @@ function choose(dir){
    selected===3?'ou conclua a Brisa':selected===4?'ou conclua a Chuva':selected===6?'ou conclua a Brasa':selected===7?'ou acerte o treino de salto':selected===8?'ou conclua a Vendaval':''
  ].join(' ')
  $('raceNow').hidden=!owned
+ $('raceNow').lastChild.textContent=intent==='train'?'Iniciar treino':'Escolher pista'
  $('buy').hidden=owned
  $('buy').disabled=missing>0
  $('buy').textContent='Comprar • '+cost+' fichas'
  $('learn').textContent=owned?'Treinar salto':'Testar grátis'
+ $('customize').disabled=!owned
+ if(!$('wardrobe').hidden){if(owned){wardChoice=data.costumes.equipped[selected][wardCat];wardRender()}else closeWardrobe()}
  const info=breeds[selected]
  $('breed').textContent=info.name
  $('species').textContent=info.kind+' • '+info.note
@@ -94,7 +105,7 @@ function confirmDeal(){
 }
 function selectMount(){
  if(status!=='stable')return
- if(owns(data,selected))return browse()
+ if(owns(data,selected)){try{localStorage.setItem('ferasMount',selected)}catch{};if(intent==='train')return free(true);return browse()}
  const cost=prices[selected]
  if(data.coins<cost)return
  $('dealTitle').textContent='Comprar '+breeds[selected].name+'?'
@@ -105,16 +116,23 @@ function selectMount(){
 $('buy').onclick=selectMount
 $('pay').onclick=confirmDeal
 $('cancelDeal').onclick=closeDeal
-function stable(){
+function stable(mode=''){
+ if(typeof mode!=='string')mode=''
+ if(mode)intent=mode
+ else if(intent==='train')intent='play'
+ $('wardrobe').hidden=true;$('choose').classList.remove('wardOpen');preview=null
  if(status==='loading')return
  initAudio();fx('click');status='loading';reset();modal()
  $('start').lastChild.textContent='ABRINDO…'
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
  try{
  if(!world)world=createWorld($('world'))
+ world.configure(settings)
  world.setCourse(circuits[0])
- $('hud').hidden=$('pause').hidden=$('tour').hidden=true;world.clean();choose(0);world.show(selected,0)
+ $('hud').hidden=$('pause').hidden=$('tour').hidden=true;world.clean();choose(0);world.show(selected,0,look())
  $('home').hidden=true;$('stable').hidden=false;status='stable'
+ if(intent==='style'&&owns(data,selected)){openWardrobe();intent='stable'}
+ else if(['free','trial','cup'].includes(intent)&&owns(data,selected)&&mode)browse()
  }catch(e){console.error(e);status='failed';modal('failed')}
  $('start').lastChild.textContent='JOGAR'
  }))
@@ -136,7 +154,8 @@ $('fireCup').onclick=()=>changeCup(6)
 $('windCup').onclick=()=>changeCup(9)
 $('mirrorMode').onclick=()=>{if(mirrorAvailable(data)){mirror=!mirror;browse()}}
 function browse(){
- status='tour';reset();modal()
+ status='tour';reset();modal();preview=null;$('wardrobe').hidden=true
+ ;['free','trial','championship'].forEach(id=>$(id).classList.toggle('primary',id===(intent==='trial'?'trial':intent==='cup'?'championship':'free')))
  $('home').hidden=$('stable').hidden=$('hud').hidden=$('pause').hidden=true
  $('tour').hidden=false
  $('riderName').textContent='LINA + '+breeds[selected].name.toUpperCase()
@@ -158,7 +177,7 @@ function browse(){
   return '<button style="--accent:'+c.color+'"><small>0'+(j+1)+' • '+c.difficulty+'</small>'+
    '<svg viewBox="0 0 330 245" aria-hidden="true"><path d="'+line+'" stroke="#071d3b" stroke-width="31"/>'+
    '<path d="'+line+'" stroke="'+c.color+'" stroke-width="16"/><circle cx="'+x+'" cy="'+y+'" r="12" fill="white" stroke="#11294b" stroke-width="6"/></svg>'+
-   c.name+'<span>'+(best?'Recorde '+fmt(best):'3 voltas • ≈ 2min15')+'</span></button>'
+   c.name+'<span>'+identity[c.id].landmark+'</span><span>'+(best?'Recorde '+fmt(best):'3 voltas • ≈ 2min15')+'</span></button>'
  }).join('')
  Array.from($('courses').children).forEach((btn,i)=>btn.onclick=()=>pickTrack(i+offset))
  const ci=offset/3,def=cups[ci],saved=currentSave(),best=data[def.place]
@@ -268,7 +287,7 @@ function start(train=false){
  if(solo)try{ghost=readGhost(localStorage.getItem(ghostKey(course,mirror)))}catch{}
  $('hud').classList.toggle('trial',solo)
  race=new Race(shape.curve,emit,selected,train,course,solo,ghost);clock=0;count=train?1:3;elapsed=0;last=performance.now()
- race.closeView=closeView;viewLabel()
+ race.closeView=closeView;race.look=data.costumes.equipped[selected]||defaultLook();viewLabel()
  race.p.item=initialItem
  $('faceArt').innerHTML=portrait(selected)
  $('faceArt').setAttribute('aria-label',breeds[selected].name)
@@ -288,7 +307,7 @@ function pause(){
  else if(status==='paused'){reset();status='run';modal();last=performance.now()}
 }
 function finish(){
- status='result';fx('lap');reset()
+ status='result';resultAt=performance.now();resultFrame=0;fx('lap');reset()
  if(practice){
  $('afterTrain').textContent=owns(data,selected)?'Ir para a corrida':'Voltar à estrebaria'
  const ok=race.p.shortcuts>0
@@ -337,11 +356,42 @@ function finish(){
  $('change').hidden=!!result.final
  modal('result');$('result').scrollTop=0
 }
-$('start').onclick=stable;$('how').onclick=()=>{status='guide';modal('guide')};$('back').onclick=menu
+function wardRender(){
+ const owned=data.costumes.owned[wardCat],equipped=data.costumes.equipped[selected][wardCat]
+ $('wardTabs').innerHTML=categories.map((c,i)=>'<button aria-pressed="'+(i===wardCat)+'">'+c+'</button>').join('')
+ Array.from($('wardTabs').children).forEach((btn,i)=>btn.onclick=()=>{wardCat=i;wardChoice=data.costumes.equipped[selected][i];wardRender()})
+ const swatches=[['Original',0xc9a97e],...collection]
+ $('wardColors').innerHTML=swatches.map(([n,c],i)=>'<button title="'+n+'" aria-label="'+n+(i&& !owned.includes(i-1)?' (bloqueado)':'')+'" aria-pressed="'+(wardChoice===i-1)+'" style="--sw:#'+c.toString(16).padStart(6,'0')+'"><i></i><small>'+n+'</small></button>').join('')
+ Array.from($('wardColors').children).forEach((btn,i)=>btn.onclick=()=>{wardChoice=i-1;wardRender()})
+ preview=[...data.costumes.equipped[selected]];preview[wardCat]=wardChoice
+ const price=wardChoice<0||owned.includes(wardChoice)?0:costs[wardCat]
+ $('wardInfo').textContent=(wardChoice<0?'Original':collection[wardChoice][0])+' • '+(equipped===wardChoice?'Equipado':price?price+' fichas':'Na coleção')+' • '+data.coins+' fichas'
+ $('wardBuy').disabled=equipped===wardChoice||data.coins<price
+ $('wardBuy').textContent=equipped===wardChoice?'Equipado':price?'Comprar e equipar':'Equipar'
+ $('purse').textContent=data.coins+' fichas';stableFrame=0
+}
+function openWardrobe(){if(!owns(data,selected))return;$('wardrobe').hidden=false;$('choose').classList.add('wardOpen');wardChoice=data.costumes.equipped[selected][wardCat];wardRender()}
+function closeWardrobe(){preview=null;$('wardrobe').hidden=true;$('choose').classList.remove('wardOpen');stableFrame=0}
+$('customize').onclick=openWardrobe;$('wardBack').onclick=closeWardrobe
+$('wardBuy').onclick=()=>{if(!owns(data,selected))return;const ok=fit(data,selected,wardCat,wardChoice,raw=>localStorage.setItem(profileKey,raw));wardRender();if(ok)fx('lap');else $('wardInfo').textContent='Não foi possível salvar a compra. Saldo mantido.'}
+function recordsPanel(){
+ status='records';$('recordsSummary').textContent=cups.map(c=>data[c.place]?c.name+' '+data[c.place]+'º':c.name+' —').join(' • ')
+ $('allRecords').innerHTML=circuits.map((c,i)=>'<div><span>'+c.name+'</span><b>'+(data.records[i]?fmt(data.records[i]):'—')+'</b><small>Espelhado '+(data.mirrorRecords[i]?fmt(data.mirrorRecords[i]):'—')+'</small></div>').join('')
+ modal('recordsPanel')
+}
+function showSettings(){status='settings';$('quality').value=settings.quality;$('effects').checked=settings.reduced;$('autoGas').checked=settings.autoGas;$('settingsSound').checked=!muted;$('settingsCamera').checked=!closeView;$('settingsNotice').textContent='Automática ajusta resolução e detalhes durante a corrida.';modal('settingsPanel')}
+function saveSettings(){
+ settings=preferences({quality:$('quality').value,reduced:$('effects').checked,autoGas:$('autoGas').checked});muted=!$('settingsSound').checked;closeView=!$('settingsCamera').checked;drawSound();world?.configure(settings)
+ try{localStorage.setItem('ferasOptions',JSON.stringify(settings));localStorage.setItem('ferasSound',muted?'off':'on');localStorage.setItem('ferasView',closeView?'close':'wide');$('settingsNotice').textContent='Opções salvas.'}catch{$('settingsNotice').textContent='Opções aplicadas nesta sessão.'}
+}
+for(const id of ['quality','effects','autoGas','settingsSound','settingsCamera'])$(id).onchange=saveSettings
+$('homeRecords').onclick=recordsPanel;$('homeSettings').onclick=showSettings
+for(const [id,mode] of [['homeCup','cup'],['homeFree','free'],['homeTrial','trial'],['homeStable','stable'],['homeStyle','style'],['homeTrain','train']])$(id).onclick=()=>stable(mode)
+$('start').onclick=()=>stable('play');$('how').onclick=()=>{status='guide';modal('guide')};$('back').onclick=menu
 $('pause').onclick=$('resume').onclick=pause
 for(let e of document.querySelectorAll('.again'))e.onclick=again
 for(let e of document.querySelectorAll('.menu'))e.onclick=menu
-$('audio').onclick=()=>{muted=!muted;initAudio();fx('click');drawSound();try{localStorage.setItem('ferasSound',muted?'off':'on')}catch{}}
+$('audio').onclick=()=>{muted=!muted;initAudio();fx('click');drawSound();$('settingsSound').checked=!muted;try{localStorage.setItem('ferasSound',muted?'off':'on')}catch{}}
 if(!document.fullscreenEnabled)$('expand').hidden=true
 $('expand').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}}
 const mapKeys={KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake',Space:'jump',KeyQ:'boost',KeyE:'item',ShiftLeft:'drift',ShiftRight:'drift'}
@@ -372,13 +422,18 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(status==='stable'){
+ if(!$('wardrobe').hidden){
+  if(e.code==='Escape')closeWardrobe()
+  if(['ArrowLeft','ArrowRight'].includes(e.code)&&document.activeElement.tagName!=='BUTTON'){wardChoice=(wardChoice+1+(e.code==='ArrowRight'?1:8))%9-1;wardRender()}
+  return
+ }
  if(e.code==='ArrowLeft'||e.code==='KeyA')choose(-1)
  if(e.code==='ArrowRight'||e.code==='KeyD')choose(1)
- if(e.code==='Escape')menu()
+ if(e.code==='Escape'){if(!$('wardrobe').hidden)closeWardrobe();else menu()}
  if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')selectMount()
  return
  }
- if(e.code==='Escape'||e.code==='KeyP'){if(status==='guide')menu();else pause();return}
+ if(e.code==='Escape'||e.code==='KeyP'){if(['guide','records','settings'].includes(status))menu();else pause();return}
  if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON'){accept();return}
  if(!mapKeys[e.code]||status!=='run')return
  e.preventDefault();setKey(mapKeys[e.code],true)
@@ -396,7 +451,7 @@ function accept(){
  else if(status==='stable')selectMount()
  else if(status==='buy')confirmDeal()
  else if(status==='tour')free()
- else if(status==='guide')menu()
+ else if(['guide','records','settings'].includes(status))menu()
  else if(status==='paused')pause()
 }
 function pollPad(){
@@ -426,6 +481,13 @@ function pollPad(){
   else if(pad.trial&&!old.trial)free(false,true)
   else if(pad.jump&&!old.jump)free()
   old=next;return
+ }
+ if(status==='stable'&&!$('wardrobe').hidden){
+ if(Math.abs(pad.steer)>.55&&!(Math.abs(old.steer)>.55)){wardChoice=(wardChoice+1+Math.sign(pad.steer)+9)%9-1;wardRender()}
+ if(pad.item&&!old.item){wardCat=(wardCat+1)%3;wardChoice=data.costumes.equipped[selected][wardCat];wardRender()}
+ if(pad.boost&&!old.boost)closeWardrobe()
+ else if(pad.jump&&!old.jump&&!$('wardBuy').disabled)$('wardBuy').click()
+ old=next;return
  }
  if(status==='stable'&&Math.abs(pad.steer)>.55&&!(Math.abs(old.steer)>.55))choose(Math.sign(pad.steer))
  if(status==='stable'&&pad.boost&&!old.boost)menu()
@@ -511,7 +573,7 @@ function tick(){
  if(!count){push={};if(launch&&(held.gas||pad.gas))race.boost(race.p,.7,'Boa largada!')}
  return
  }
- let p=race.p,prev=p.s,auto=matchMedia('(pointer:coarse),(max-width:760px)').matches
+ let p=race.p,prev=p.s,auto=settings.autoGas||matchMedia('(pointer:coarse),(max-width:760px)').matches
  let steer=held.left?-1:held.right?1:pad.steer||0
  if(push.item&&p.item)heldItem=0
  if(heldItem>=0)heldItem+=step
@@ -529,7 +591,8 @@ function tick(){
 function animate(now){
  requestAnimationFrame(animate)
  pollPad()
- if(status==='stable'&&now-stableFrame>33){world.show(selected,now/1000);stableFrame=now}
+ if(status==='stable'&&now-stableFrame>33){world.show(selected,now/1000,look());stableFrame=now}
+ if(status==='result'&&now-resultAt<1600&&!settings.reduced&&now-resultFrame>80){world.draw(race,clock+(now-resultAt)/1000,0,0);resultFrame=now}
  if(status!=='run')return
  let dt=Math.min(.25,(now-last)*.001);last=now;const trainingSlow=practice&&race.p.s>482&&race.p.s<gate&&!race.p.jump
  elapsed+=Math.max(0,dt)*(trainingSlow?.34:1)
