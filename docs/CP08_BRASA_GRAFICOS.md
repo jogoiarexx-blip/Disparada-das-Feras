@@ -21,3 +21,6 @@
 
 ## Próximos checkpoints
 Copa Vendaval (Observatório Azul, Escada da Lua e Coroa de Ventania), pistas espelhadas, Trovão/Biruta, cosméticos, escola completa, tela dividida e validação de desempenho nos dispositivos do GDD. As três pistas novas ainda precisam de teste humano para calibrar vantagens, telegráficos e dificuldade.
+
+## Verificação publicada
+O GitHub Pages concluiu a publicação inicial. No navegador remoto, a estrebaria mostrou sete animais, o seletor exibiu a Copa Brasa com as três pistas e o bloqueio de campanha correto. Serra dos Fornos abriu em corrida livre, exibiu a largada com oito competidores e a aceleração respondeu (67 km/h no teste). Sem erros de console originados do jogo durante esse percurso curto. A contagem antiga da capa foi detectada no smoke e corrigida para 3 copas e 9 pistas. A inspeção visual foi limitada à largada e início da Serra; não confirma os efeitos WebGL em GPU dedicada.
