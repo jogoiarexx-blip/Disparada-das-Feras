@@ -2,10 +2,16 @@ import {circuits} from './circuits.mjs'
 import {breeds,prices} from './route.mjs'
 
 export const points=[12,9,7,5,4,3,2,1]
+export const cups=[
+ {name:'Copa Brisa',key:'cup',place:'bestPlace',mount:3},
+ {name:'Copa Chuva',key:'rainCup',place:'rainPlace',mount:4},
+ {name:'Copa Brasa',key:'fireCup',place:'firePlace',mount:6}
+]
+export function cupAvailable(data,i){return i===0||data[cups[i-1].place]>0&&data[cups[i-1].place]<=3}
 export const profileKey='ferasBrisa1'
 export function owns(data,id){
  if(!Number.isInteger(id)||id<0||id>=breeds.length)return false
- return !prices[id]||data.purchased.includes(id)||!!(id===3&&data.bestPlace||id===4&&data.rainPlace)
+ return !prices[id]||data.purchased.includes(id)||!!(id===3&&data.bestPlace||id===4&&data.rainPlace||id===6&&data.firePlace)
 }
 // Só efetiva a compra depois de gravar o saldo e a montaria na mesma operação.
 export function purchase(data,id,save){
@@ -17,7 +23,7 @@ export function purchase(data,id,save){
  return true
 }
 export function profile(raw,legacy){
- const data={records:[Number(legacy)>0&&Number.isFinite(+legacy)?+legacy:0,0,0,0,0,0],coins:0,cup:null,rainCup:null,bestPlace:0,rainPlace:0,purchased:[]}
+ const data={records:[Number(legacy)>0&&Number.isFinite(+legacy)?+legacy:0,...Array(circuits.length-1).fill(0)],coins:0,cup:null,rainCup:null,fireCup:null,bestPlace:0,rainPlace:0,firePlace:0,purchased:[]}
  let save
  try{save=JSON.parse(raw)}catch{return data}
  if(!save||save.version!==1)return data
@@ -29,8 +35,9 @@ export function profile(raw,legacy){
   return Number.isFinite(time)&&time>0?time:old
  })
  if(Number.isInteger(save.rainPlace)&&save.rainPlace>=1&&save.rainPlace<=8&&data.bestPlace&&data.bestPlace<=3)data.rainPlace=save.rainPlace
- for(const key of ['cup','rainCup']){
- if(key==='rainCup'&&(!data.bestPlace||data.bestPlace>3))continue
+ if(Number.isInteger(save.firePlace)&&save.firePlace>=1&&save.firePlace<=8&&cupAvailable(data,2))data.firePlace=save.firePlace
+ for(const [i,{key}] of cups.entries()){
+ if(!cupAvailable(data,i))continue
  const cup=save[key]
  if(cup&&owns(data,cup.mount)&&Array.isArray(cup.results)&&cup.results.length>0&&cup.results.length<3&&
     cup.results.every(row=>Array.isArray(row)&&row.length===8&&new Set(row).size===8&&row.every(id=>Number.isInteger(id)&&id>=0&&id<8)))data[key]={mount:cup.mount,results:cup.results}
@@ -58,14 +65,15 @@ export function award(data,race,index,cup){
   cup.results.push(race.order.map(r=>r.id))
   result.rows=standings(cup.results)
   result.place=result.rows.findIndex(r=>!r.id)+1
-  const rain=circuits[index].rain,placeKey=rain?'rainPlace':'bestPlace'
+  const ci=Math.floor(index/3),def=cups[ci],placeKey=def.place
   result.final=cup.results.length===3
   if(result.final){
-   result.unlock=!owns(data,rain?4:3)
-   result.rainUnlock=!rain&&result.place<=3&&(!data.bestPlace||data.bestPlace>3)
+   result.unlock=!owns(data,def.mount)
+   result.nextUnlock=cups[ci+1]&&result.place<=3&&!cupAvailable(data,ci+1)?cups[ci+1].name:null
+   result.rainUnlock=ci===0&&!!result.nextUnlock
    data[placeKey]=Math.min(data[placeKey]||8,result.place)
   }
-  data[rain?'rainCup':'cup']=result.final?null:cup
+  data[def.key]=result.final?null:cup
  }
  return result
 }

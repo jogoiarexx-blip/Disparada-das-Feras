@@ -6,17 +6,21 @@ export const breeds=[
  {name:'Mandacaru',kind:'Tatu',note:'Velocidade e resistência a impactos',speed:1.02,accel:.94,turn:.95,lost:.24},
  {name:'Aruá',kind:'Caracol',note:'Casco ágil nas curvas fechadas',speed:.98,accel:.94,turn:1.10,lost:.27},
  {name:'Braseiro',kind:'Lobo-guará',note:'Veloz nas retas longas',speed:1.04,accel:.94,turn:.95,lost:.30},
- {name:'Quica',kind:'Canguru',note:'Salto alto e arrancada rápida',speed:.98,accel:1.06,turn:.95,lost:.33,height:1.12}
+ {name:'Quica',kind:'Canguru',note:'Salto alto e arrancada rápida',speed:.98,accel:1.06,turn:.95,lost:.33,height:1.12},
+ {name:'Jurema',kind:'Perereca',note:'Patas de folha e saltos altos',speed:.98,accel:1.06,turn:1,lost:.36,height:1.12}
 ]
 // IDs das montarias fazem parte das copas salvas.
-export const stableOrder=[0,1,2,5,3,4]
-export const prices=[0,0,0,160,220,120]
-export const ratings=[[3,3,3,3,3],[2,5,4,2,2],[4,2,2,2,5],[2,2,5,2,4],[5,2,2,3,3],[2,4,2,5,2]]
+export const stableOrder=[0,1,2,5,3,4,6]
+export const prices=[0,0,0,160,220,120,260]
+export const ratings=[[3,3,3,3,3],[2,5,4,2,2],[4,2,2,2,5],[2,2,5,2,4],[5,2,2,3,3],[2,4,2,5,2],[2,4,3,5,1]]
 const smooth=v=>{let t=Math.min(1,Math.max(0,v));return t*t*(3-2*t)}
 export function road(d,path,id){
  d=(d%900+900)%900
  if(!path||d<gate||d>merge)return [0,0]
  let lateral=smooth((d-gate)/31)*smooth((merge-d)/31)
+ if(id==='fornos')return [5*lateral,1.5*lateral]
+ if(id==='mina')return [4.8*lateral,-1.25*lateral]
+ if(id==='carnaval')return [6*lateral,4.2*lateral]
  if(id==='vila')return [4*lateral,-.65*lateral]
  if(id==='mangue')return [3.5*lateral,.6*lateral]
  if(id==='queda')return path===1?[4*lateral,7*lateral]:[10*lateral,-1.2*lateral]
@@ -27,6 +31,9 @@ export function road(d,path,id){
 export function advance(d,path,id){
  // 120 m de referência equivalem a 95 m nos toldos e 155 m na rua de baixo.
  if(!path||d<500||d>=620)return 1
+ if(id==='fornos')return 1.15
+ if(id==='mina')return 1.17
+ if(id==='carnaval')return 1.20
  if(id==='vila')return 1.14
  if(id==='mangue')return 1.18
  if(id==='queda')return path===1?1.26:.8

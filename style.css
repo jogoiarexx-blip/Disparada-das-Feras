@@ -360,3 +360,6 @@ body:has(#hud:not([hidden])) .tools{top:auto;bottom:3.5vh;right:var(--edge)}
  .kitFoot button{font-size:4.5vh}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+
+#tour.fire{background:radial-gradient(ellipse at 55% 5%,#ad554bea,#53294ffa 65%,#1e162c),url(capa.webp) center/cover}
+#cups{flex-wrap:wrap;justify-content:center} @media(max-width:800px){#cups button{font-size:clamp(14px,3.4vw,23px)}}

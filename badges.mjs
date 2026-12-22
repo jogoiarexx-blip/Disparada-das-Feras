@@ -1,5 +1,5 @@
 // Ilustrações em SVG para o painel e a banca de itens.
-const skins=['#d89044','#e5712d','#a07c62','#5dd69d','#eb6935','#d98747']
+const skins=['#d89044','#e5712d','#a07c62','#5dd69d','#eb6935','#d98747','#72d96a']
 const ears=[
  '<circle cx="22" cy="37" r="11"/><circle cx="22" cy="37" r="5" fill="#7b4229" stroke="none"/>',
  '<path d="M33 37Q11 41 11 11Q32 10 33 37Z"/><path fill="#ffb38c" stroke="none" d="M26 31Q17 28 17 17Q24 18 26 31"/>',
@@ -17,6 +17,7 @@ const tufts=[
  '<path fill="#fff2ce" d="M42 33Q50 19 58 33L50 44Z"/>'
 ]
 export function portrait(id){
+ if(id===6)return '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#183343" stroke-width="4"><ellipse cx="50" cy="64" rx="39" ry="29" fill="#67ca6a"/><circle cx="24" cy="32" r="17" fill="#9cf17f"/><circle cx="76" cy="32" r="17" fill="#9cf17f"/><circle cx="25" cy="33" r="8" fill="#19243e"/><circle cx="75" cy="33" r="8" fill="#19243e"/><path d="M24 63 Q50 84 76 63" fill="none"/><path d="M43 20L52 8 59 20 51 34Z" fill="#fada55"/></g></svg>'
  const ear=ears[id],long=id===5
  return '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#152341" stroke-linejoin="round" stroke-linecap="round" stroke-width="4" fill="'+skins[id]+'">'+
  '<g class="headArt">'+ear+'<g transform="translate(100 0) scale(-1 1)">'+ear+'</g>'+

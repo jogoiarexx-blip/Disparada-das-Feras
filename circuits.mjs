@@ -47,6 +47,30 @@ export const circuits=[
   pads:[[62,-3],[136,2],[245,-3],[297,3],[390,-2],[442,3],[538,-3],[658,3],[718,-3],[806,2]],
   obstacles:[[97,1],[180,-3],[271,0],[353,3],[415,0],[590,-2],[674,0],[771,3],[832,-2],[867,1]],
   baskets:[120,238,320,460,745]
+ },
+ {
+  id:'fornos',cup:'brasa',name:'Serra dos Fornos',color:'#ff9b50',difficulty:'Difícil',feature:'Foles',
+  tip:'A rota segura contorna os fornos. À direita, observe os três foles: amarelo anuncia a rajada, vermelho exige salto.',
+  points:[[0,0,0],[5,3,-96],[-55,14,-166],[-151,18,-155],[-214,7,-103],[-184,2,-35],[-236,6,31],[-194,19,106],[-125,23,143],[-48,9,104],[19,2,58]],
+  pads:[[55,-3],[136,3],[245,-3],[325,2.8],[422,-3],[680,3],[762,-3],[849,2.8]],
+  obstacles:[[102,2],[201,-3],[290,0],[372,3],[455,-3],[675,-2],[733,3],[813,-3],[869,0]],
+  baskets:[90,228,369,460,745]
+ },
+ {
+  id:'mina',cup:'brasa',name:'Mina do Sol',color:'#ffcf62',difficulty:'Difícil',feature:'Vagonetes',
+  tip:'A galeria externa é segura. Pela direita, desvie dos vagonetes móveis nos trilhos ou salte sobre eles.',
+  points:[[0,0,0],[0,-3,-72],[-74,-8,-98],[-125,-10,-170],[-204,-7,-128],[-233,-4,-60],[-175,1,7],[-216,5,72],[-156,7,120],[-96,3,93],[-13,1,136],[31,0,57]],
+  pads:[[49,3],[147,-3],[232,3],[318,-3],[393,2],[453,-3],[685,-3],[760,3],[842,-3]],
+  obstacles:[[100,0],[178,3],[267,-3],[356,2],[435,0],[674,3],[713,-3],[796,0],[859,2]],
+  baskets:[81,211,338,459,770]
+ },
+ {
+  id:'carnaval',cup:'brasa',name:'Carnaval das Cinzas',color:'#ff79cb',difficulty:'Difícil',feature:'Alegorias',
+  tip:'Corra pela avenida externa ou salte no ritmo das três alegorias flutuantes. Um salto perdido custa velocidade.',
+  points:[[0,0,0],[-5,2,-101],[-72,6,-151],[-133,3,-107],[-202,2,-158],[-247,5,-79],[-190,7,-8],[-234,12,68],[-166,10,141],[-95,5,106],[-32,0,152],[35,2,80]],
+  pads:[[56,3],[138,-3],[224,0],[306,3],[390,-3],[454,2],[685,-3],[745,3],[826,-3]],
+  obstacles:[[106,3],[176,0],[287,-3],[358,3],[430,-2],[678,-3],[725,3],[798,0],[867,-3]],
+  baskets:[93,238,365,462,768]
  }
 ]
 export const crossings=[490,540,590]

@@ -70,7 +70,7 @@ console.log('CP02 • 24 treinos, seis feras, retorno, dano, esquiva, onda, frut
 
 // Copa Brisa: oito chegadas por prova, mesmo quando o jogador chega primeiro.
 const routes=circuits.map(layout)
-assert.equal(new Set(routes.map(route=>route.mini(180).join())).size,6)
+assert.equal(new Set(routes.map(route=>route.mini(180).join())).size,9)
 for(let breed=0;breed<4;breed++){
  let save=profile(null,'145.50')
  assert.equal(save.records[0],145.5)
@@ -153,7 +153,7 @@ for(let breed=0;breed<5;breed++){
  assert.ok(!cup&&save.rainPlace&&save.bestPlace===2&&save.records[0]===101)
 }
 console.log('Copa Chuva • 15 provas, 120 chegadas, desbloqueios e retomada OK.')
-for(let i=0;i<6;i++){
+for(let i=0;i<circuits.length;i++){
  const solo=new Race(routes[i].curve,()=>{},0,false,circuits[i],true)
  assert.equal(solo.racers.length,1)
  assert.equal(solo.boxes.length,0)
@@ -185,7 +185,7 @@ Object.assign(other,{x:0,s:3})
 hero.item=5;battle.use(hero);assert.equal(other.x,1.5)
 Object.assign(hero,{s:5,x:1.5,item:4});battle.use(hero)
 battle.tick(step);assert.ok(other.jump>0&&!battle.springs.length)
-console.log('Seis contra-relógios, fantasmas a 15 Hz, probabilidades e efeitos de itens OK.')
+console.log('Nove contra-relógios, fantasmas a 15 Hz, probabilidades e efeitos de itens OK.')
 
 for(let i=3;i<6;i++){
  const test=new Race(routes[i].curve,()=>{},0,false,circuits[i])
@@ -225,7 +225,7 @@ assert.equal(stable.coins,0)
 stable=profile(raw)
 assert.ok(owns(stable,5)&&owns(stable,3)&&stable.records[0]===135)
 stable.coins=400
-for(const id of [0,3,5,-1,6,1.5])assert.equal(purchase(stable,id,persist),false)
+for(const id of [0,3,5,-1,7,1.5])assert.equal(purchase(stable,id,persist),false)
 assert.equal(writes,1)
 assert.equal(stable.coins,400)
 const bought=profile(JSON.stringify({version:1,coins:380}))
@@ -288,3 +288,62 @@ const grid=new Race().racers
 assert.equal(new Set(grid.map(q=>q.x+','+q.s)).size,8)
 for(const a of grid)for(const b of grid)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.s-b.s)>2.6)
 console.log('Grade de largada, retratos, itens e fichas OK.')
+
+// Copa Brasa – rotas e eventos usam o mesmo relógio da corrida.
+import {hazard,hotCrossings} from './hazards.mjs'
+import {cupAvailable} from './cup.mjs'
+import {breeds} from './route.mjs'
+import {RenderBudget,detailMaps,palette} from './graphics.js'
+assert.equal(circuits.length,9)
+assert.equal(Object.keys(palette).length,9)
+assert.equal(profile(null).records.length,9)
+assert.ok(!cupAvailable(profile(null),2))
+assert.ok(cupAvailable(profile('{"version":1,"bestPlace":2,"rainPlace":3}'),2))
+assert.ok(!cupAvailable(profile('{"version":1,"bestPlace":2,"rainPlace":4}'),2))
+assert.equal(hazard('fornos',0,2.6).warning,true)
+assert.equal(hazard('fornos',0,3.3).active,true)
+assert.notEqual(hazard('mina',0,0).x,hazard('mina',0,1).x)
+assert.ok(portrait(6).includes('<svg'))
+for(const [i,course] of circuits.entries()){
+ if(i<6)continue
+ for(const pass of [true,false]){
+  const r=new Race(routes[i].curve,()=>{},0,false,course)
+  r.racers.length=1;r.time=3.2
+  const h=hazard(course.id,0,r.time+step)
+  Object.assign(r.p,{s:hotCrossings[0]-.1,path:1,v:20,x:h.x,jump:pass?.45:0,air:.68,airTime:.23})
+  r.tick(step,{gas:true})
+  assert.equal(r.p.cleared,pass?1:0,course.id)
+  assert.equal(r.p.clean,pass,course.id)
+ }
+}
+for(let breed=0;breed<breeds.length;breed++){
+ let save=profile(JSON.stringify({version:1,bestPlace:2,rainPlace:2,coins:500,purchased:[5,6],records:[142]}))
+ let cup={mount:breed,results:[]}
+ for(let i=6;i<9;i++){
+  const r=new Race(routes[i].curve,()=>{},breed,false,circuits[i]),p=r.p
+  for(let n=0;n<15000&&!p.done;n++){
+   const d=p.s%900,target=d>449&&d<640?(breed%2?-3:3.75):Math.sin(n*.024)*2
+   const j=hotCrossings.findIndex(x=>x>d)
+   const jump=p.path&&j>=0&&(hotCrossings[j]-d)/Math.max(p.v*1.17,1)<.19
+   r.tick(step,{gas:true,steer:Math.min(1,Math.max(-1,(target-p.x)*.8)),jump,boost:p.v>18,item:true})
+  }
+  assert.ok(p.done, circuits[i].id)
+  r.settle()
+  assert.equal(r.finishers.length,8)
+  assert.equal(new Set(r.order.map(q=>q.rank)).size,8)
+  const out=award(save,r,i,cup)
+  assert.equal(out.final,i===8)
+  save=profile(JSON.stringify({...save,version:1}));cup=save.fireCup
+  if(i<8){assert.equal(cup.mount,breed);assert.equal(cup.results.length,i-5)}
+ }
+ assert.ok(save.firePlace&&owns(save,6)&&save.records[0]===142&&!save.fireCup)
+}
+const unlocked=profile('{"version":1,"bestPlace":1,"rainPlace":1,"firePlace":4}')
+assert.ok(owns(unlocked,6))
+for(const map of Object.values(detailMaps)){assert.equal(map.image.data.length,64*64*4);assert.equal(map.generateMipmaps,true)}
+const budget=new RenderBudget()
+for(let i=0;i<400;i++)budget.update(.033)
+assert.ok(budget.scale<=.76)
+for(let i=0;i<1400;i++)budget.update(.012)
+assert.equal(budget.scale,1)
+console.log('Brasa • 21 provas, 168 chegadas; eventos, sete feras, saves, Jurema, texturas e orçamento adaptativo OK.')

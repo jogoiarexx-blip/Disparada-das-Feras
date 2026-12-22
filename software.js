@@ -3,10 +3,10 @@ import {Matrix4,Frustum} from './three.js'
 export function software(){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false})
  const colorCache=new WeakMap(),vp=new Matrix4(),mvp=new Matrix4(),fr=new Frustum()
- let W,H,f,image,pixels,depth,sky
+ let W,H,f,image,pixels,depth,sky,themeKey,frgb=[181,237,255]
  function setSize(w,h){
  const k=Math.min(1,Math.sqrt(390000/(w*h)))
- canvas.width=W=Math.ceil(w*k);canvas.height=H=Math.ceil(h*k)
+ canvas.width=W=Math.ceil(w*k);canvas.height=H=Math.ceil(h*k);themeKey=null
  canvas.style.width=w+'px';canvas.style.height=h+'px'
  image=ctx.createImageData(W,H);pixels=new Uint32Array(image.data.buffer);depth=new Float32Array(W*H)
  sky=new Uint32Array(W*H)
@@ -50,7 +50,7 @@ export function software(){
  }
  const encode=x=>Math.min(255,Math.round(255*Math.pow(Math.max(x,0),.455)))
  function draw(o){
- if(!o.isMesh||o.material.isShaderMaterial||o.material.map||o.scale.x>500||!fr.intersectsObject(o))return
+ if(!o.isMesh||o.material.isShaderMaterial||(o.material.map&&!o.geometry.attributes.color)||o.scale.x>500||!fr.intersectsObject(o))return
  const geo=o.geometry,attr=geo.attributes.position.array,idx=geo.index?.array,colors=geo.attributes.color?.array
  let list=colors&&colorCache.get(geo)
  let fixed=0
@@ -79,7 +79,7 @@ export function software(){
  if(ay>H*.5*az&&by>H*.5*bz&&cy>H*.5*cz||ay<-H*.5*az&&by<-H*.5*bz&&cy<-H*.5*cz)continue
  let c=list?list[i/3]:fixed
  let fog=Math.min(.91,(az+bz+cz)**2*.000005)
- if(fog>.005)c=((c&255)*(1-fog)+181*fog)|(((c>>8&255)*(1-fog)+237*fog)<<8)|(((c>>16&255)*(1-fog)+255*fog)<<16)
+ if(fog>.005)c=((c&255)*(1-fog)+frgb[0]*fog)|(((c>>8&255)*(1-fog)+frgb[1]*fog)<<8)|(((c>>16&255)*(1-fog)+frgb[2]*fog)<<16)
  c|=0xff000000
  if(az<.15||bz<.15||cz<.15){clip(ax,ay,az,bx,by,bz,cx,cy,cz,c);continue}
  let A=1/az,B=1/bz,C=1/cz
@@ -88,6 +88,12 @@ export function software(){
  return {domElement:canvas,setSize,setPixelRatio(){},render(scene,camera){
  scene.updateMatrixWorld();camera.updateMatrixWorld()
  vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);fr.setFromProjectionMatrix(vp)
+ const theme=scene.userData.theme
+ if(theme&&themeKey!==theme){
+ themeKey=theme;const rgb=h=>[h>>16&255,h>>8&255,h&255];frgb=rgb(theme.fog)
+ const top=rgb(theme.top),bottom=rgb(theme.bottom)
+ for(let y=0;y<H;y++){const u=Math.min(1,y/(H*.5)),c=top.map((x,i)=>Math.round(x+(bottom[i]-x)*u));sky.fill(0xff000000|c[2]<<16|c[1]<<8|c[0],y*W,(y+1)*W)}
+ }
  pixels.set(sky);depth.fill(0)
  scene.traverseVisible(draw)
  ctx.putImageData(image,0,0)
