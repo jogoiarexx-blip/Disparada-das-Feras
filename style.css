@@ -363,3 +363,13 @@ body:has(#hud:not([hidden])) .tools{top:auto;bottom:3.5vh;right:var(--edge)}
 
 #tour.fire{background:radial-gradient(ellipse at 55% 5%,#ad554bea,#53294ffa 65%,#1e162c),url(capa.webp) center/cover}
 #cups{flex-wrap:wrap;justify-content:center} @media(max-width:800px){#cups button{font-size:clamp(14px,3.4vw,23px)}}
+
+#tour.wind{background:radial-gradient(ellipse at 50% 0%,#3b5297ee,#27325ff5 53%,#121632),url(capa.webp) center/cover}
+#windCup[aria-pressed=true]{background:#c9baff;color:#22305a;border-color:#f5edff}
+#cups button{font-size:clamp(15px,min(2.7vw,3.9vh),31px)}
+.cupFooter{display:flex;align-items:center;justify-content:center;gap:.7em;flex-wrap:wrap;width:100%}
+.cupFooter #cupInfo{margin:0;max-width:70%}
+#mirrorMode{font-size:clamp(11px,min(1.5vw,2.4vh),17px);min-height:2.1em;padding:0 .6em;border:1px solid #b6d5ff77;background:#182f56;color:#d7e9ff}
+#mirrorMode[aria-pressed=true]{background:#9cebe2;color:#142e48}
+#mirrorMode:disabled{opacity:.65}
+@media(max-width:750px){#cups{gap:.25em}#cups button{font-size:clamp(12px,3.2vw,21px)}.cupFooter #cupInfo{max-width:100%}}

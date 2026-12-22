@@ -15,7 +15,18 @@ function detail(seed,road){
  map.generateMipmaps=true;map.needsUpdate=true
  return map
 }
-export const detailMaps={props:detail(148,false),road:detail(771,true)}
+function shadowMap(){
+ const side=64,data=new Uint8Array(side*side*4)
+ for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+  const r=Math.hypot((x+.5)/32-1,(y+.5)/32-1),v=Math.round(255*Math.max(0,1-r)**.7),i=(y*side+x)*4
+  data.set([v,v,v,255],i)
+ }
+ const tex=new T.DataTexture(data,side,side,T.RGBAFormat)
+ tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true
+ return tex
+}
+export const detailMaps={props:detail(148,false),road:detail(771,true),shadow:shadowMap()}
+export const contactMaterial=new T.MeshBasicMaterial({color:0x582627,transparent:true,opacity:.55,alphaMap:detailMaps.shadow,depthWrite:false})
 export const propsMaterial=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map:detailMaps.props})
 export const floorMaterial=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map:detailMaps.road})
 export const palette={
@@ -27,7 +38,10 @@ export const palette={
  queda:{top:0x686dcc,bottom:0xc9e8fa,fog:0x9dc2e0,water:0x388fba,density:.0105},
  fornos:{top:0x682d48,bottom:0xffbd79,fog:0xe2a47b,water:0x873d38,density:.011},
  mina:{top:0x4d3659,bottom:0xe4bb87,fog:0xb49ba2,water:0x60516a,density:.012},
- carnaval:{top:0x41316e,bottom:0xf6b4b6,fog:0xc1a0c9,water:0x654b98,density:.010}
+ carnaval:{top:0x41316e,bottom:0xf6b4b6,fog:0xc1a0c9,water:0x654b98,density:.010},
+ observatorio:{top:0x192963,bottom:0x8ab9ed,fog:0x829fcf,water:0x4363a1,density:.009,night:.45},
+ lua:{top:0x1d2051,bottom:0x897fae,fog:0x8684bc,water:0x303869,density:.011,night:1},
+ coroa:{top:0x5251a4,bottom:0xffdaa5,fog:0xcab1bf,water:0x57799f,density:.009,night:.2}
 }
 // Média estável, com histerese, para reduzir pixel ratio sem mudar a física.
 export class RenderBudget{
@@ -42,4 +56,27 @@ export class RenderBudget{
   else if(this.avg<17.5)this.scale=Math.min(1,this.scale+.06)
   return prev!==this.scale
  }
+}
+
+// Uma variante leve de material para água. O shader usa iluminação/fog padrão
+// de Three; no fallback CPU a cor Lambert continua visível.
+export function animatedWater(){
+ const clock={value:0},mat=new T.MeshLambertMaterial({color:0x03b8d8})
+ mat.onBeforeCompile=shader=>{
+  shader.uniforms.waterTime=clock
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 waterUV;').replace('#include <begin_vertex>','#include <begin_vertex>\nwaterUV=(modelMatrix*vec4(transformed,1.0)).xz;')
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 waterUV;uniform float waterTime;').replace('#include <color_fragment>',`#include <color_fragment>
+  float waves=sin(waterUV.x*.19+waterUV.y*.11+waterTime*1.2)*.5+sin(waterUV.y*.24-waterUV.x*.13-waterTime*.8)*.5;
+  float foam=smoothstep(.78,.99,waves);
+  diffuseColor.rgb*=.94+.17*waves;
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.82,.94),foam*.27);`)
+ }
+ mat.customProgramCacheKey=()=> 'feras-water-v1'
+ return {mat,clock}
+}
+// Partição dos lotes: detalhes pequenos ficam em um segundo lote, sem duplicar
+// triângulos. O longe conserva o núcleo da silhueta.
+export function isDetailMesh(o){
+ const x=Math.abs(o.scale.x),y=Math.abs(o.scale.y),z=Math.abs(o.scale.z)
+ return Math.max(x,y,z)<1.35||Math.max(x,y,z)<2.2&&Math.min(x,y,z)<.18
 }

@@ -17,6 +17,9 @@ const tufts=[
  '<path fill="#fff2ce" d="M42 33Q50 19 58 33L50 44Z"/>'
 ]
 export function portrait(id){
+ if(id===7)return '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#27334b" stroke-width="4" stroke-linejoin="round"><path d="M25 74 Q23 52 40 40 L43 23 Q54 8 72 22 Q86 33 75 48 L60 62 76 92 28 91Z" fill="#b9ace8"/><path d="M70 37 L96 48 69 54Z" fill="#ffba42"/><circle cx="64" cy="33" r="6" fill="#27334b"/><path d="M45 23L35 8 51 16 58 3 65 19" fill="#f8cf69"/><path d="M25 75L8 60 18 86" fill="#79c7ea"/></g></svg>'
+ if(id===8)return '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#213c55" stroke-width="4" stroke-linejoin="round"><path d="M15 45 Q15 18 35 24 Q50 14 64 24 Q85 17 85 45 L78 82 Q50 98 22 82Z" fill="#7294aa"/><path d="M26 33L32 4 44 31M56 31L69 4 76 36" fill="#d5f4ff"/><ellipse cx="50" cy="73" rx="20" ry="16" fill="#466b83"/><circle cx="30" cy="50" r="6" fill="#213c55"/><circle cx="70" cy="50" r="6" fill="#213c55"/><path d="M43 76h14" stroke="#c3e4ee"/></g></svg>'
+
  if(id===6)return '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#183343" stroke-width="4"><ellipse cx="50" cy="64" rx="39" ry="29" fill="#67ca6a"/><circle cx="24" cy="32" r="17" fill="#9cf17f"/><circle cx="76" cy="32" r="17" fill="#9cf17f"/><circle cx="25" cy="33" r="8" fill="#19243e"/><circle cx="75" cy="33" r="8" fill="#19243e"/><path d="M24 63 Q50 84 76 63" fill="none"/><path d="M43 20L52 8 59 20 51 34Z" fill="#fada55"/></g></svg>'
  const ear=ears[id],long=id===5
  return '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#152341" stroke-linejoin="round" stroke-linecap="round" stroke-width="4" fill="'+skins[id]+'">'+

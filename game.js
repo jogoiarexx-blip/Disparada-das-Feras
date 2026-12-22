@@ -2,13 +2,14 @@ import {portrait,badge,pricesStart,hints,payForStart} from './badges.mjs'
 import {items} from './items.mjs'
 import {readGhost,ghostKey} from './trial.mjs'
 import {circuits,crossings,targets,tolerance} from './circuits.mjs'
-import {hazard,hazardMessage,hotCrossings} from './hazards.mjs'
-import {profile,profileKey,award,owns,purchase,cups,cupAvailable} from './cup.mjs'
+import {hazard,hazardMessage,hotCrossings,hazardPass} from './hazards.mjs'
+import {mirrorSteer,mirrorMini,mirrorText} from './mirror.mjs'
+import {profile,profileKey,award,owns,purchase,cups,cupAvailable,mirrorAvailable,recordBook} from './cup.mjs'
 import {breeds,stableOrder,ratings,prices,gate,split,windowTime} from './route.mjs'
 import {Race,L,mod,fmt,colors} from './race.mjs'
 import {layout,createWorld} from './scene.js'
 const $=id=>document.getElementById(id),ctx=$('map').getContext('2d')
-let kitChoice=0,initialItem=0,lastItem=-1,closeView=true
+let kitChoice=0,initialItem=0,lastItem=-1,closeView=true,mirror=false
 let selected=0,practice=false,heldItem=-1,stableFrame=0
 let status='home',race,world,clock=0,count=0,elapsed=0,tipTime=0,muted=false,sound
 let solo=false,index=0,cup=null,data=profile(),mini,route,branch,launch=false,gasLast=false
@@ -35,7 +36,7 @@ function fx(id){
  g.gain.value=id==='hoof'?.045:.095;g.gain.exponentialRampToValueAtTime(.0001,t+d)
  o.connect(g);g.connect(sound.destination);o.start();o.stop(t+d)
 }
-function message(m,time=1.2){$('tip').textContent=m;tipTime=time}
+function message(m,time=1.2){$('tip').textContent=mirrorText(m,mirror);tipTime=time}
 function emit(type,msg,b){
  if(type!=='route')fx(type)
  if(msg)message(msg)
@@ -51,7 +52,7 @@ function menu(){
  status='home';modal();reset();$('tour').hidden=true;$('stable').hidden=true
  $('home').hidden=false;$('hud').hidden=$('pause').hidden=true
  $('record').hidden=!data.coins
- $('record').textContent=data.coins+' fichas'+(data.cup||data.rainCup||data.fireCup?' • Copa em andamento':'')
+ $('record').textContent=data.coins+' fichas'+(data.cup||data.rainCup||data.fireCup||data.windCup?' • Copa em andamento':'')
 }
 function choose(dir){
  if(status==='buy')return
@@ -62,7 +63,7 @@ function choose(dir){
  $('purse').textContent=data.coins+' fichas'
  $('ownership').textContent=owned?(selected===5?'Salto 12% mais alto':'Disponível'):[
    missing>0?'Faltam '+missing+(missing===1?' ficha':' fichas'):'Compra permanente',
-   selected===3?'ou conclua a Brisa':selected===4?'ou conclua a Chuva':selected===6?'ou conclua a Brasa':''
+   selected===3?'ou conclua a Brisa':selected===4?'ou conclua a Chuva':selected===6?'ou conclua a Brasa':selected===7?'ou acerte o treino de salto':selected===8?'ou conclua a Vendaval':''
  ].join(' ')
  $('raceNow').hidden=!owned
  $('buy').hidden=owned
@@ -132,6 +133,8 @@ function changeCup(next){
 $('sunCup').onclick=()=>changeCup(0)
 $('rainCup').onclick=()=>changeCup(3)
 $('fireCup').onclick=()=>changeCup(6)
+$('windCup').onclick=()=>changeCup(9)
+$('mirrorMode').onclick=()=>{if(mirrorAvailable(data)){mirror=!mirror;browse()}}
 function browse(){
  status='tour';reset();modal()
  $('home').hidden=$('stable').hidden=$('hud').hidden=$('pause').hidden=true
@@ -141,11 +144,17 @@ function browse(){
  const offset=cupOffset()
  $('tour').classList.toggle('rain',offset===3)
  $('tour').classList.toggle('fire',offset===6)
- ;['sunCup','rainCup','fireCup'].forEach((id,i)=>$(id).setAttribute('aria-pressed',String(offset===i*3)))
+ $('tour').classList.toggle('wind',offset===9)
+ if(!mirrorAvailable(data))mirror=false
+ $('mirrorMode').disabled=!mirrorAvailable(data)
+ $('mirrorMode').textContent=mirror?'Espelhado: ligado':mirrorAvailable(data)?'Espelhado: desligado':'Espelhado • Vença as 4 copas'
+ $('mirrorMode').setAttribute('aria-pressed',String(mirror))
+ ;['sunCup','rainCup','fireCup','windCup'].forEach((id,i)=>$(id).setAttribute('aria-pressed',String(offset===i*3)))
  $('courses').innerHTML=circuits.slice(offset,offset+3).map((c,j)=>{
   const i=offset+j
-  const best=data.records[i],line='M'+maps[i].join(' L')+' Z'
-  const [x,y]=maps[i][0].split(',')
+  const coords=maps[i].map(p=>mirrorMini(p.split(',').map(Number),mirror).join(','))
+  const best=recordBook(data,mirror)[i],line='M'+coords.join(' L')+' Z'
+  const [x,y]=coords[0].split(',')
   return '<button style="--accent:'+c.color+'"><small>0'+(j+1)+' • '+c.difficulty+'</small>'+
    '<svg viewBox="0 0 330 245" aria-hidden="true"><path d="'+line+'" stroke="#071d3b" stroke-width="31"/>'+
    '<path d="'+line+'" stroke="'+c.color+'" stroke-width="16"/><circle cx="'+x+'" cy="'+y+'" r="12" fill="white" stroke="#11294b" stroke-width="6"/></svg>'+
@@ -153,9 +162,9 @@ function browse(){
  }).join('')
  Array.from($('courses').children).forEach((btn,i)=>btn.onclick=()=>pickTrack(i+offset))
  const ci=offset/3,def=cups[ci],saved=currentSave(),best=data[def.place]
- $('championship').disabled=!canRace()
- $('championship').textContent=!canRace()?'Copa bloqueada':saved?'Continuar copa':'Iniciar copa'
- $('cupInfo').textContent=!canRace()?'Chegue ao pódio da '+cups[ci-1].name+' para disputar a '+def.name+'. As pistas já estão livres para jogar.':
+ $('championship').disabled=mirror||!canRace()
+ $('championship').textContent=mirror?'Copa no modo normal':!canRace()?'Copa bloqueada':saved?'Continuar copa':'Iniciar copa'
+ $('cupInfo').textContent=mirror?'Modo espelhado • Corrida livre e contra-relógio, recordes independentes.':!canRace()?'Chegue ao pódio da '+cups[ci-1].name+' para disputar a '+def.name+'. As pistas já estão livres para jogar.':
   saved?'Prova '+(saved.results.length+1)+'/3 • '+circuits[offset+saved.results.length].name+' com '+breeds[saved.mount].name:
   best?'Melhor copa • '+best+'º lugar':'Conclua para liberar '+breeds[def.mount].name+'.'+(cups[ci+1]?' Chegue ao pódio para abrir '+cups[ci+1].name+'.':'')
  pickTrack(index)
@@ -165,7 +174,7 @@ function pickTrack(i){
  if(Math.floor(next/3)!==Math.floor(index/3))return changeCup(next)
  index=next
  Array.from($('courses').children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===index%3)))
- $('trackTip').textContent=circuits[index].tip
+ $('trackTip').textContent=mirrorText(circuits[index].tip,mirror)
  fx('click')
 }
 function openKit(){
@@ -216,7 +225,7 @@ function changeView(){
 }
 $('cameraMode').onclick=changeView
 function enterCup(){
- if(!canRace())return
+ if(mirror||!canRace())return
  initialItem=0;solo=false
  cup=currentSave()||{mount:selected,results:[]}
  selected=cup.mount;index=cupOffset()+cup.results.length
@@ -227,7 +236,7 @@ function free(train=false,trial=false,item=0){
  initialItem=train||trial?0:item
  solo=trial
  cup=null
- if(train)index=0
+ if(train){index=0;mirror=false}
  start(train)
 }
 function again(){
@@ -249,14 +258,14 @@ function start(train=false){
  launch=false;gasLast=false
  $('tour').hidden=true
  const course=circuits[index]
- const shape=world.setCourse(course)
- mini=shape.mini
+ const shape=world.setCourse(course,mirror)
+ mini=(...a)=>mirrorMini(shape.mini(...a),mirror)
  branch=Array.from({length:31},(_,i)=>mini(gate+i*5,4,1))
  route=Array.from({length:225},(_,i)=>mini(i*4))
  practice=train
  reset();modal();world.clean()
  let ghost=null
- if(solo)try{ghost=readGhost(localStorage.getItem(ghostKey(course)))}catch{}
+ if(solo)try{ghost=readGhost(localStorage.getItem(ghostKey(course,mirror)))}catch{}
  $('hud').classList.toggle('trial',solo)
  race=new Race(shape.curve,emit,selected,train,course,solo,ghost);clock=0;count=train?1:3;elapsed=0;last=performance.now()
  race.closeView=closeView;viewLabel()
@@ -283,18 +292,21 @@ function finish(){
  if(practice){
  $('afterTrain').textContent=owns(data,selected)?'Ir para a corrida':'Voltar à estrebaria'
  const ok=race.p.shortcuts>0
+ const unlock=ok&&!owns(data,7)
+ if(ok){data.trained=true;try{localStorage.setItem(profileKey,JSON.stringify({...data,version:1}))}catch{}}
+ $('afterTrain').textContent=owns(data,selected)?'Ir para a corrida':'Voltar à estrebaria'
  $('rating').textContent=ok?'Salto perfeito!':'Tente de novo'
- $('advice').textContent=ok?'Você surfou o estouro e cruzou os toldos em '+fmt(race.p.done)+'.':race.p.routeHint+'. Fique à direita e salte quando a barra entrar no verde.'
+ $('advice').textContent=ok?'Você surfou o estouro e cruzou os toldos em '+fmt(race.p.done)+'.'+(unlock?' Biruta liberada!':''):race.p.routeHint+'. Fique à direita e salte quando a barra entrar no verde.'
  modal('learned');return
  }
  const c=circuits[index],p=race.p,now=p.done
  if(solo){
   const {best,changed,clean}=race.trial
   let saved=true
-  if(changed)try{localStorage.setItem(ghostKey(c),JSON.stringify(best))}catch{saved=false}
+  if(changed)try{localStorage.setItem(ghostKey(c,mirror),JSON.stringify(best))}catch{saved=false}
   $('league').hidden=true
   $('place').textContent=changed?'Nova volta recorde!':'Contra-relógio'
-  $('total').textContent=c.name+' • '+fmt(p.done)
+  $('total').textContent=c.name+(mirror?' • Espelhado':'')+' • '+fmt(p.done)
   $('splits').innerHTML=race.laps.map((t,i)=>'<span>Volta '+(i+1)+(clean[i]?' • Limpa':' • Inválida')+'</span><b class="'+(clean[i]?'fastest':'')+'">'+fmt(t)+'</b>').join('')
   $('summary').textContent=best?'Melhor volta limpa • '+fmt(best.time):'Nenhuma volta limpa'
   $('prize').textContent=!saved?'Não foi possível salvar o fantasma.':changed?'Fantasma salvo neste navegador.':''
@@ -304,23 +316,23 @@ function finish(){
  }
  if(cup)race.settle()
  const before=data.coins
- const result=award(data,race,index,cup)
+ const result=award(data,race,index,cup,mirror)
  let saved=true
  try{localStorage.setItem(profileKey,JSON.stringify({...data,version:1}))}catch{saved=false}
  const feats=[0,3,5].includes(index)?p.shortcuts+'/3':p.cleared+'/9'
  $('summary').textContent=c.name+' • '+c.feature+' '+feats+' • '+p.surfs+' ondas'
  $('place').textContent=p.rank===1?'Vitória!':p.rank+'º lugar'
- $('total').textContent=fmt(now)+(result.record?'   •   Novo recorde!':'   •   Recorde '+fmt(data.records[index]))
+ $('total').textContent=fmt(now)+(result.record?'   •   Novo recorde!':'   •   Recorde '+fmt(recordBook(data,mirror)[index]))
  const fastest=Math.min(...race.laps)
  $('splits').innerHTML=race.laps.map((l,i)=>'<span>Volta '+(i+1)+(l===fastest?' • Melhor':'')+'</span><b class="'+(l===fastest?'fastest':'')+'">'+fmt(l)+'</b>').join('')
- $('prize').textContent='+'+result.reward+' fichas'+(p.cleanLaps?' • Volta limpa!':'')+(result.unlock?'\n'+breeds[cups[Math.floor(index/3)].mount].name+' liberada!':'')+(result.nextUnlock?'\n'+result.nextUnlock+' liberada!':'')+(!owns(data,5)&&before<prices[5]&&data.coins>=prices[5]?'\nVocê já pode comprar Quica!':'')+(saved?'':'\nSem espaço para salvar. Progresso só nesta sessão.')
+ $('prize').textContent='+'+result.reward+' fichas'+(p.cleanLaps?' • Volta limpa!':'')+(result.unlock?'\n'+breeds[cups[Math.floor(index/3)].mount].name+' liberada!':'')+(result.mirrorUnlock?'\nCampeão das quatro copas! Pistas espelhadas liberadas.':'')+(result.nextUnlock?'\n'+result.nextUnlock+' liberada!':'')+(!owns(data,5)&&before<prices[5]&&data.coins>=prices[5]?'\nVocê já pode comprar Quica!':'')+(saved?'':'\nSem espaço para salvar. Progresso só nesta sessão.')
  $('league').hidden=!cup
  if(cup){
   $('leagueTitle').textContent=(cups[Math.floor(index/3)].name+' • ')+(result.final?result.place+'º lugar final':'Prova '+(index%3+1)+'/3')
   $('table').innerHTML=result.rows.map((r,i)=>'<div class="'+(r.id?'':'me')+'"><span>'+(i+1)+'º '+race.racers[r.id].name+'</span><b>'+r.total+' pts</b></div>').join('')
  }
  $('feedback').textContent=p.cleanLaps===3?'Três voltas limpas!':
-  ([0,3,5].includes(index)?!p.shortcuts:p.cleared<3)?c.tip:p.cleanLaps?'Solte a derrapagem após as faíscas para recuperar fôlego.':'Evite as caixas e as bordas por uma volta para ganhar 5 fichas.'
+  ([0,3,5].includes(index)?!p.shortcuts:p.cleared<3)?mirrorText(c.tip,mirror):p.cleanLaps?'Solte a derrapagem após as faíscas para recuperar fôlego.':'Evite as caixas e as bordas por uma volta para ganhar 5 fichas.'
  $('advance').textContent=!cup?'Correr de novo':result.final?'Voltar às pistas':'Próxima prova'
  $('change').hidden=!!result.final
  modal('result');$('result').scrollTop=0
@@ -352,8 +364,9 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyI')openKit()
   if(e.code==='Escape')stable()
   if(e.code==='KeyC')enterCup()
+  if(e.code==='KeyM'&&mirrorAvailable(data)){mirror=!mirror;browse()}
   if(e.code==='KeyT')free(false,true)
-  if(e.code==='ArrowUp'||e.code==='ArrowDown')changeCup(((cupOffset()/3+(e.code==='ArrowDown'?1:2))%3)*3)
+  if(e.code==='ArrowUp'||e.code==='ArrowDown')changeCup(((cupOffset()/3+(e.code==='ArrowDown'?1:cups.length-1))%cups.length)*3)
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();pickTrack(index+(e.code==='ArrowLeft'?-1:1))}
   if(e.code==='Enter'&&(document.activeElement.tagName!=='BUTTON'||$('courses').contains(document.activeElement))){e.preventDefault();free()}
   return
@@ -434,7 +447,7 @@ function hud(){
  if(index>=6){
   const i=hotCrossings.findIndex(s=>s>d),h=i<0?null:hazard(circuits[index].id,i,race.time)
   prompt.hidden=!(d>=gate-47&&d<gate||r.path&&h&&h.d-d<55)
-  if(!prompt.hidden){$('where').textContent=d<gate?(right?'Atalho • Observe os avisos':'Rota segura • Atalho à direita →'):hazardMessage(circuits[index].id,h);prompt.classList.toggle('active',d>=gate&&(!h.active||r.jump>0));$('remaining').style.width=Math.max(0,Math.min(100,((d<gate?gate:h.d)-d)*100/55))+'%'}
+  if(!prompt.hidden){$('where').textContent=d<gate?(right?'Atalho • Observe os avisos':'Rota segura • Atalho à direita →'):hazardMessage(circuits[index].id,h);prompt.classList.toggle('active',d>=gate&&hazardPass(h,r));$('remaining').style.width=Math.max(0,Math.min(100,((d<gate?gate:h.d)-d)*100/55))+'%'}
  }else if(index===3&&r.path&&d>602){
   prompt.hidden=false
   const ok=Math.abs(r.x-3.65)<=1.5
@@ -454,7 +467,8 @@ function hud(){
    now?'SALTE AGORA!':index===5?'Coluna • Salte no verde':index===1?'Rampa '+(n+1)+'/3  •  Salte no verde':left>24?'Toldos  •  Salte no verde':'Prepare o salto!'
   $('remaining').style.width=Math.min(100,eta*18/windowTime)+'%'
  }
- $('raceName').textContent=count>0?(!practice&&count<=.35?'ACELERE AGORA!':(cup?'Prova '+(index%3+1)+'/3 • ':'')+circuits[index].name):''
+ if(!prompt.hidden)$('where').textContent=mirrorText($('where').textContent,mirror)
+ $('raceName').textContent=count>0?(!practice&&count<=.35?'ACELERE AGORA!':(cup?'Prova '+(index%3+1)+'/3 • ':'')+circuits[index].name+(mirror?' • Espelhado':'')):''
  if(solo&&count<=0)$('raceName').textContent=(r.clean?'Volta ':'Inválida ')+fmt(race.time-race.last)+(race.trial.best?'  •  Melhor '+fmt(race.trial.best.time):'')
  $('km').textContent=Math.round(r.v*3.6)
  $('power').style.width=r.energy+'%';$('power').style.background=r.energy>=35?'#2be9cf':'#f7794a'
@@ -503,7 +517,7 @@ function tick(){
  if(heldItem>=0)heldItem+=step
  const release=heldItem>=0&&(p.item!==1||!held.item&&!pad.item)
  if(heldItem>.35&&!release)message('Solte para deixar atrás',.18)
- race.tick(step,{...push,item:release,drop:heldItem>=.35,gas:held.gas||pad.gas||auto||practice,brake:held.brake||pad.brake,steer,drift:held.drift||pad.drift||(auto&&Math.abs(steer)>.75)})
+ race.tick(step,{...push,item:release,drop:heldItem>=.35,gas:held.gas||pad.gas||auto||practice,brake:held.brake||pad.brake,steer:mirrorSteer(steer,mirror),drift:held.drift||pad.drift||(auto&&Math.abs(steer)>.75)})
  if(release)heldItem=-1
  push={}
  if(Math.floor(p.s/4)!==Math.floor(prev/4)&&!p.jump)fx('hoof')

@@ -5,13 +5,16 @@ export const points=[12,9,7,5,4,3,2,1]
 export const cups=[
  {name:'Copa Brisa',key:'cup',place:'bestPlace',mount:3},
  {name:'Copa Chuva',key:'rainCup',place:'rainPlace',mount:4},
- {name:'Copa Brasa',key:'fireCup',place:'firePlace',mount:6}
+ {name:'Copa Brasa',key:'fireCup',place:'firePlace',mount:6},
+ {name:'Copa Vendaval',key:'windCup',place:'windPlace',mount:8}
 ]
 export function cupAvailable(data,i){return i===0||data[cups[i-1].place]>0&&data[cups[i-1].place]<=3}
+export const mirrorAvailable=data=>cups.every(c=>data[c.place]===1)
+export const recordBook=(data,mirror)=>mirror?data.mirrorRecords:data.records
 export const profileKey='ferasBrisa1'
 export function owns(data,id){
  if(!Number.isInteger(id)||id<0||id>=breeds.length)return false
- return !prices[id]||data.purchased.includes(id)||!!(id===3&&data.bestPlace||id===4&&data.rainPlace||id===6&&data.firePlace)
+ return !prices[id]||data.purchased.includes(id)||!!(id===3&&data.bestPlace||id===4&&data.rainPlace||id===6&&data.firePlace||id===7&&data.trained||id===8&&data.windPlace)
 }
 // Só efetiva a compra depois de gravar o saldo e a montaria na mesma operação.
 export function purchase(data,id,save){
@@ -23,7 +26,7 @@ export function purchase(data,id,save){
  return true
 }
 export function profile(raw,legacy){
- const data={records:[Number(legacy)>0&&Number.isFinite(+legacy)?+legacy:0,...Array(circuits.length-1).fill(0)],coins:0,cup:null,rainCup:null,fireCup:null,bestPlace:0,rainPlace:0,firePlace:0,purchased:[]}
+ const data={records:[Number(legacy)>0&&Number.isFinite(+legacy)?+legacy:0,...Array(circuits.length-1).fill(0)],mirrorRecords:Array(circuits.length).fill(0),coins:0,cup:null,rainCup:null,fireCup:null,windCup:null,bestPlace:0,rainPlace:0,firePlace:0,windPlace:0,trained:false,purchased:[]}
  let save
  try{save=JSON.parse(raw)}catch{return data}
  if(!save||save.version!==1)return data
@@ -36,6 +39,9 @@ export function profile(raw,legacy){
  })
  if(Number.isInteger(save.rainPlace)&&save.rainPlace>=1&&save.rainPlace<=8&&data.bestPlace&&data.bestPlace<=3)data.rainPlace=save.rainPlace
  if(Number.isInteger(save.firePlace)&&save.firePlace>=1&&save.firePlace<=8&&cupAvailable(data,2))data.firePlace=save.firePlace
+ if(Number.isInteger(save.windPlace)&&save.windPlace>=1&&save.windPlace<=8&&cupAvailable(data,3))data.windPlace=save.windPlace
+ data.trained=save.trained===true
+ if(mirrorAvailable(data))data.mirrorRecords=data.mirrorRecords.map((_,i)=>Number.isFinite(save.mirrorRecords?.[i])&&save.mirrorRecords[i]>0?save.mirrorRecords[i]:0)
  for(const [i,{key}] of cups.entries()){
  if(!cupAvailable(data,i))continue
  const cup=save[key]
@@ -54,12 +60,12 @@ export function standings(results){
  })
  return rows.sort((a,b)=>b.total-a.total||b.wins-a.wins||a.last-b.last)
 }
-export function award(data,race,index,cup){
+export function award(data,race,index,cup,mirrored=false){
  const {rank,done,cleanLaps}=race.p
  const reward=30+(rank===1?20:rank<=3?10:0)+(cleanLaps?5:0)
  data.coins+=reward
- const record=!data.records[index]||done<data.records[index]
- if(record)data.records[index]=done
+ const book=recordBook(data,mirrored&&mirrorAvailable(data)&&!cup),record=!book[index]||done<book[index]
+ if(record)book[index]=done
  const result={reward,record}
  if(cup){
   cup.results.push(race.order.map(r=>r.id))
@@ -71,7 +77,9 @@ export function award(data,race,index,cup){
    result.unlock=!owns(data,def.mount)
    result.nextUnlock=cups[ci+1]&&result.place<=3&&!cupAvailable(data,ci+1)?cups[ci+1].name:null
    result.rainUnlock=ci===0&&!!result.nextUnlock
+   const wasMirror=mirrorAvailable(data)
    data[placeKey]=Math.min(data[placeKey]||8,result.place)
+   result.mirrorUnlock=!wasMirror&&mirrorAvailable(data)
   }
   data[def.key]=result.final?null:cup
  }

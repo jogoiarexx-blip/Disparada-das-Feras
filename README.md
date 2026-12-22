@@ -1,10 +1,26 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.7.0 · Copa Brasa e identidade visual dos circuitos**
+**v0.8.0 · Copa Vendaval, 12 circuitos e modo espelhado**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
+
+## v0.8.0 — Copa Vendaval
+
+Completa as quatro copas e os doze traçados do GDD. A Vendaval é liberada pelo pódio da Brasa; na corrida livre todas as pistas ficam disponíveis desde o começo.
+
+| Circuito | Rota segura | Desafio do atalho |
+|---|---|---|
+| Observatório Azul | Caminho externo entre cúpulas | Alinhe com os anéis verdes e bandeiras contra três correntes de vento. |
+| Escada da Lua | Escadaria principal | Salte e alinhe o pouso nas três plataformas lunares. |
+| Coroa de Ventania | Avenida da coroa | Combine toldo, balsa móvel e fole numa única sequência. |
+
+Biruta (ema) pode ser liberada acertando o treino de salto existente ou comprada por 180 fichas. Trovão (anta) é liberado ao concluir Vendaval ou comprado por 320 fichas. As nove montarias incluem Quica e as oito previstas no GDD, com IDs anteriores intactos.
+
+**Espelhado:** vença as quatro copas para liberar o botão na seleção de pistas (ou M no teclado). A câmera, cenário, minimapa, avisos e direção do jogador são refletidos. O modo está disponível na corrida livre e no contra-relógio, com recordes e fantasmas separados da versão normal.
+
+**Gráficos:** céu noturno procedural, lua e estrelas no WebGL, água animada por shader Lambert com neblina, partículas de vento, sombra de contato usando textura radial compartilhada, partidas com arcos temáticos, modelos próprios de Biruta/Trovão e detalhes dos arreios e mochilas. A geometria de cada setor está dividida em núcleo e detalhe sem duplicar triângulos; os detalhes são descartados primeiro à distância. O modo CPU usa as cores baked e continua funcionando sem efeitos GPU.
 
 ## v0.7.0 — Copa Brasa
 
@@ -45,7 +61,7 @@ A confirmação desconta as fichas e inicia a corrida. Reiniciar pela pausa mant
 
 ## Estrebaria
 
-Em **Jogar**, use as setas para ver as sete montarias. Quica é a quarta, logo depois de Mandacaru. Suas patas traseiras impulsionam juntas e o salto é 12% mais alto que o de Pingo, com a mesma duração. Quica acelera rápido e exige mais cuidado nas curvas e nos impactos.
+Em **Jogar**, use as setas para ver as nove montarias. Quica é a quarta, logo depois de Mandacaru. Suas patas traseiras impulsionam juntas e o salto é 12% mais alto que o de Pingo, com a mesma duração. Quica acelera rápido e exige mais cuidado nas curvas e nos impactos.
 
 Use **Testar grátis** para experimentar o salto de uma fera bloqueada. O treino não gasta fichas. Para comprar, escolha a montaria e confirme o preço na tela seguinte. No controle, use A para selecionar e confirmar, B para voltar e X para treinar. A compra fica salva no navegador. As fichas são ganhas em corridas livres e copas.
 
@@ -56,6 +72,8 @@ Use **Testar grátis** para experimentar o salto de uma fera bloqueada. O treino
 | Aruá, caracol | 160 fichas | Concluir a Copa Brisa |
 | Braseiro, lobo-guará | 220 fichas | Concluir a Copa Chuva |
 | Jurema, perereca | 260 fichas | Concluir a Copa Brasa |
+| Biruta, ema | 180 fichas | Acertar o treino de salto |
+| Trovão, anta | 320 fichas | Concluir a Copa Vendaval |
 
 Comprar uma fera não libera copas. Ao retomar uma copa, a montaria escolhida no início continua na competição.
 
@@ -63,7 +81,7 @@ Comprar uma fera não libera copas. Ao retomar uma copa, a montaria escolhida no
 
 Em **Jogar**, escolha uma fera e abra **Escolher pista**. Pingo é equilibrada, Faísca recupera velocidade rápido e Mandacaru resiste melhor a impactos. Termine a Copa Brisa para liberar Aruá, o caracol especialista em curvas. Chegue entre os três primeiros na classificação geral da Brisa para disputar a Copa Chuva. Complete a Chuva em qualquer posição para liberar Braseiro, o lobo-guará veloz nas retas.
 
-- **Corrida livre** permite escolher qualquer uma das nove pistas, incluindo as da Brasa. Use as setas e Enter ou o direcional e A.
+- **Corrida livre** permite escolher qualquer uma das doze pistas, incluindo as da Vendaval. Use as setas e Enter ou o direcional e A.
 - **Iniciar copa** (C no teclado, X no controle) começa pela primeira pista da copa selecionada. São três voltas por pista contra sete rivais. Depois de cada prova, o resultado fica salvo neste navegador. Use **Continuar copa** para retomar com a mesma montaria. Cada copa tem seu próprio progresso.
 - **Contra-relógio** (T no teclado, Y no controle) oferece três voltas individuais. Uma fruta fixa é ativada antes dos 250 m de cada volta. Evite quedas, impactos e saídas de pista. O melhor tempo limpo por pista fica salvo ao terminar a prova, com o fantasma gravado a 15 Hz. O fantasma não tem colisão. Esse modo não altera a classificação, as fichas nem os recordes de corrida.
 - **Treinar salto** fica na tela das feras. O treino tem aceleração automática e câmera lenta na aproximação dos toldos. Não rende fichas nem altera recordes.

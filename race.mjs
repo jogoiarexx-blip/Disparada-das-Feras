@@ -1,4 +1,4 @@
-import {hazard,hotCrossings} from './hazards.mjs'
+import {hazard,hotCrossings,hasEvents,hazardPass,hazardTarget,hazardJump,hazardLoss} from './hazards.mjs'
 import {Trial} from './trial.mjs'
 import {items,drawItem,activate,defend,stepSprings} from './items.mjs'
 import {circuits,crossings,targets,tolerance} from './circuits.mjs'
@@ -60,7 +60,7 @@ export class Race{
  }
  fork(r){
  const right=r.x>=split
- if(this.course.cup==='brasa'){
+ if(hasEvents(this.course)){
   r.path=right?1:0;r.chain=0
   if(!r.id)this.emit('route',right?this.course.tip:'Rota segura')
   return
@@ -115,9 +115,9 @@ export class Race{
  else if(a>=gate&&a<merge)r.target=a<548?-1.65:-3.1
  if(this.course.id==='vila'&&r.path)r.target=3.5
  if(this.course.id==='mangue'&&r.path)r.target=a<514?5.1:a<556?2.3:5.2
- if(this.course.cup==='brasa'&&r.path){
+ if(hasEvents(this.course)&&r.path){
   const i=hotCrossings.findIndex(d=>d>a)
-  if(i>=0){const h=hazard(this.course.id,i,this.time+(horizon(hotCrossings[i]-a,r.v)));r.target=this.course.id==='mina'?(h.x<3.85?6.1:1.7):3.75}
+  if(i>=0){const h=hazard(this.course.id,i,this.time+(horizon(hotCrossings[i]-a,r.v)));r.target=hazardTarget(h)}
  }
  if(this.course.id==='porto'&&r.path){
   const next=crossings.findIndex(d=>d>a)
@@ -127,9 +127,9 @@ export class Race{
  if(r.energy>=35&&r.boost<=0&&r.v>17&&Math.cos(r.s*.08+n)>.6){r.energy-=35;this.boost(r)}
  }
  let d=mod(r.s),next=this.course.id==='pomar'&&r.path?crossings.find(x=>x>d):gate
- if(this.course.cup==='brasa'&&r.path){
+ if(hasEvents(this.course)&&r.path){
   const i=hotCrossings.findIndex(pos=>pos>d)
-  if(i>=0){const eta=(hotCrossings[i]-d)/Math.max(r.v*1.15,1),h=hazard(this.course.id,i,this.time+eta);if(eta<.16&&eta>0&&(this.course.id!=='fornos'||h.active))this.jump(r)}
+  if(i>=0){const eta=(hotCrossings[i]-d)/Math.max(r.v*1.15,1),h=hazard(this.course.id,i,this.time+eta);if(eta<.16&&eta>0&&hazardJump(h))this.jump(r)}
  }
  let left=next-d
  if(r.decision&&left>0&&left<r.v*(r.decision===1?.145:r.id%2?.29:.18)&&!r.jump)this.jump(r)
@@ -183,12 +183,12 @@ export class Race{
  r.s+=dt*forward
  let s=mod(r.s)
  if(mod(prev)<gate&&s>=gate&&s<merge){this.fork(r);r.x=clamp(r.x,...lane(r.path,s))}
- if(r.path&&this.course.cup==='brasa')for(const [i,d] of hotCrossings.entries()){
+ if(r.path&&hasEvents(this.course))for(const [i,d] of hotCrossings.entries()){
   if(mod(prev)<d&&s>=d){
-   const h=hazard(this.course.id,i,this.time),air=r.jump>0&&r.h>.25
-   const ok=this.course.id==='fornos'?(!h.active||air):this.course.id==='mina'?(Math.abs(r.x-h.x)>1.45||air):air
+   const h=hazard(this.course.id,i,this.time)
+   const ok=hazardPass(h,r)
    if(ok){r.chain++;r.cleared++;r.energy=Math.min(100,r.energy+8);this.boost(r,.65,'Travessia limpa! +8 de fôlego');if(r.chain===3)r.shortcuts++}
-   else if(!defend(this,r)){r.chain=0;r.clean=false;r.v*=this.course.id==='carnaval'?.60:.75;r.slow=.65;r.slip=this.course.id==='fornos'?.5:0;if(!r.id)this.emit('hit',this.course.id==='carnaval'?'Perdeu a alegoria!':this.course.id==='mina'?'Vagonete!':'Rajada do forno!')}
+   else if(!defend(this,r)){r.chain=0;r.clean=false;r.v*=['float','platform','roof'].includes(h.kind)?.60:.75;r.slow=.65;r.slip=['bellows','wind'].includes(h.kind)?.5:0;if(h.kind==='wind')r.dx=-h.side*6;if(['platform','ferry','roof'].includes(h.kind))r.recovery=.6;if(!r.id)this.emit('hit',hazardLoss(h))}
   }
  }
  if(r.path&&!this.course.cup&&!this.course.rain&&this.course.id!=='feira')for(let i=1;i<crossings.length;i++){

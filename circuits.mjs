@@ -71,6 +71,30 @@ export const circuits=[
   pads:[[56,3],[138,-3],[224,0],[306,3],[390,-3],[454,2],[685,-3],[745,3],[826,-3]],
   obstacles:[[106,3],[176,0],[287,-3],[358,3],[430,-2],[678,-3],[725,3],[798,0],[867,-3]],
   baskets:[93,238,365,462,768]
+ },
+ {
+  id:'observatorio',cup:'vendaval',name:'Observatório Azul',color:'#70eaff',difficulty:'Lenda',feature:'Ventos',
+  tip:'O caminho alto atravessa três correntes de ar. Siga os anéis verdes e as bandeiras para escolher o lado protegido.',
+  points:[[0,3,0],[9,8,-85],[-59,18,-137],[-127,28,-111],[-184,28,-157],[-232,16,-85],[-195,12,-10],[-239,23,63],[-163,32,138],[-86,19,113],[-20,9,142],[32,4,62]],
+  pads:[[53,-3],[145,3],[227,0],[313,-3],[398,3],[454,-2],[687,3],[755,-3],[831,3]],
+  obstacles:[[98,3],[184,0],[288,-3],[352,3],[426,-2],[675,3],[729,-3],[799,0],[868,-3]],
+  baskets:[91,220,371,455,764]
+ },
+ {
+  id:'lua',cup:'vendaval',name:'Escada da Lua',color:'#b8a5ff',difficulty:'Lenda',feature:'Plataformas',
+  tip:'A escadaria principal é segura. No caminho elevado, salte nas três fendas iluminadas para encadear plataformas.',
+  points:[[0,0,0],[0,5,-73],[-55,17,-128],[-124,30,-99],[-174,41,-143],[-232,32,-80],[-197,17,-3],[-241,12,58],[-179,25,126],[-104,30,101],[-33,15,144],[24,2,70]],
+  pads:[[48,3],[137,-3],[218,0],[311,3],[398,-3],[455,2],[687,-3],[754,3],[837,-3]],
+  obstacles:[[100,0],[178,3],[288,-3],[354,2],[432,0],[676,3],[727,-3],[797,0],[863,2]],
+  baskets:[83,214,365,460,773]
+ },
+ {
+  id:'coroa',cup:'vendaval',name:'Coroa de Ventania',color:'#ffe275',difficulty:'Lenda',feature:'Desafios',
+  tip:'A reta da coroa reúne três provas: salte nos toldos, alinhe na balsa e cruze o fole antes da rajada.',
+  points:[[0,0,0],[3,5,-95],[-74,16,-155],[-149,11,-108],[-221,23,-134],[-252,31,-63],[-184,20,2],[-230,28,74],[-164,38,148],[-93,23,94],[-18,11,138],[38,3,52]],
+  pads:[[54,-3],[141,3],[223,0],[312,-3],[395,3],[456,-3],[684,3],[754,-3],[840,3]],
+  obstacles:[[103,3],[175,0],[287,-3],[359,3],[430,-2],[677,-3],[730,3],[802,0],[869,-3]],
+  baskets:[87,219,375,457,772]
  }
 ]
 export const crossings=[490,540,590]

@@ -1,5 +1,5 @@
 // Amostras de 15 Hz com tempo relativo ao cruzamento da linha, em milissegundos.
-export const ghostKey=course=>'ferasGhost4-'+course.id
+export const ghostKey=(course,mirrored=false)=>'ferasGhost4-'+course.id+(mirrored?'-mirror':'')
 export function readGhost(raw){
  try{
   const g=JSON.parse(raw)

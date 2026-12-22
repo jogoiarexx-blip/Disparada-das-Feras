@@ -70,7 +70,7 @@ console.log('CP02 • 24 treinos, seis feras, retorno, dano, esquiva, onda, frut
 
 // Copa Brisa: oito chegadas por prova, mesmo quando o jogador chega primeiro.
 const routes=circuits.map(layout)
-assert.equal(new Set(routes.map(route=>route.mini(180).join())).size,9)
+assert.equal(new Set(routes.map(route=>route.mini(180).join())).size,12)
 for(let breed=0;breed<4;breed++){
  let save=profile(null,'145.50')
  assert.equal(save.records[0],145.5)
@@ -185,7 +185,7 @@ Object.assign(other,{x:0,s:3})
 hero.item=5;battle.use(hero);assert.equal(other.x,1.5)
 Object.assign(hero,{s:5,x:1.5,item:4});battle.use(hero)
 battle.tick(step);assert.ok(other.jump>0&&!battle.springs.length)
-console.log('Nove contra-relógios, fantasmas a 15 Hz, probabilidades e efeitos de itens OK.')
+console.log('Doze contra-relógios, fantasmas a 15 Hz, probabilidades e efeitos de itens OK.')
 
 for(let i=3;i<6;i++){
  const test=new Race(routes[i].curve,()=>{},0,false,circuits[i])
@@ -225,7 +225,7 @@ assert.equal(stable.coins,0)
 stable=profile(raw)
 assert.ok(owns(stable,5)&&owns(stable,3)&&stable.records[0]===135)
 stable.coins=400
-for(const id of [0,3,5,-1,7,1.5])assert.equal(purchase(stable,id,persist),false)
+for(const id of [0,3,5,-1,9,1.5])assert.equal(purchase(stable,id,persist),false)
 assert.equal(writes,1)
 assert.equal(stable.coins,400)
 const bought=profile(JSON.stringify({version:1,coins:380}))
@@ -294,9 +294,9 @@ import {hazard,hotCrossings} from './hazards.mjs'
 import {cupAvailable} from './cup.mjs'
 import {breeds} from './route.mjs'
 import {RenderBudget,detailMaps,palette} from './graphics.js'
-assert.equal(circuits.length,9)
-assert.equal(Object.keys(palette).length,9)
-assert.equal(profile(null).records.length,9)
+assert.equal(circuits.length,12)
+assert.equal(Object.keys(palette).length,12)
+assert.equal(profile(null).records.length,12)
 assert.ok(!cupAvailable(profile(null),2))
 assert.ok(cupAvailable(profile('{"version":1,"bestPlace":2,"rainPlace":3}'),2))
 assert.ok(!cupAvailable(profile('{"version":1,"bestPlace":2,"rainPlace":4}'),2))
@@ -305,7 +305,7 @@ assert.equal(hazard('fornos',0,3.3).active,true)
 assert.notEqual(hazard('mina',0,0).x,hazard('mina',0,1).x)
 assert.ok(portrait(6).includes('<svg'))
 for(const [i,course] of circuits.entries()){
- if(i<6)continue
+ if(i<6||i>=9)continue
  for(const pass of [true,false]){
   const r=new Race(routes[i].curve,()=>{},0,false,course)
   r.racers.length=1;r.time=3.2
@@ -316,7 +316,7 @@ for(const [i,course] of circuits.entries()){
   assert.equal(r.p.clean,pass,course.id)
  }
 }
-for(let breed=0;breed<breeds.length;breed++){
+for(let breed=0;breed<7;breed++){
  let save=profile(JSON.stringify({version:1,bestPlace:2,rainPlace:2,coins:500,purchased:[5,6],records:[142]}))
  let cup={mount:breed,results:[]}
  for(let i=6;i<9;i++){
@@ -347,3 +347,71 @@ assert.ok(budget.scale<=.76)
 for(let i=0;i<1400;i++)budget.update(.012)
 assert.equal(budget.scale,1)
 console.log('Brasa • 21 provas, 168 chegadas; eventos, sete feras, saves, Jurema, texturas e orçamento adaptativo OK.')
+
+// Vendaval – novos eventos e progressão, nove animais, e resultados espelhados.
+import {hazardPass,hazardTarget,hazardJump} from './hazards.mjs'
+import {mirrorAvailable,recordBook} from './cup.mjs'
+import {mirrorSteer,mirrorMini,mirrorText} from './mirror.mjs'
+import {ghostKey} from './trial.mjs'
+import {animatedWater} from './graphics.js'
+assert.equal(breeds.length,9)
+assert.ok(portrait(7).includes('svg')&&portrait(8).includes('svg'))
+const wind=hazard('observatorio',0,0)
+assert.ok(hazardPass(wind,{x:wind.x,h:0,jump:0}))
+assert.ok(!hazardPass(wind,{x:wind.x+2,h:0,jump:0}))
+assert.notEqual(wind.x,hazard('observatorio',0,3.5).x)
+const moon=hazard('lua',1,0)
+assert.ok(hazardPass(moon,{x:moon.x,h:.7,jump:.4}))
+assert.ok(!hazardPass(moon,{x:moon.x,h:0,jump:0}))
+assert.deepEqual([0,1,2].map(i=>hazard('coroa',i,0).kind),['roof','ferry','bellows'])
+assert.ok(!cupAvailable(profile(null),3))
+assert.ok(cupAvailable(profile('{"version":1,"bestPlace":2,"rainPlace":3,"firePlace":3}'),3))
+assert.ok(!cupAvailable(profile('{"version":1,"bestPlace":2,"rainPlace":3,"firePlace":4}'),3))
+assert.ok(owns(profile('{"version":1,"trained":true}'),7))
+for(let breed=0;breed<breeds.length;breed++){
+ let data=profile(JSON.stringify({version:1,bestPlace:2,rainPlace:2,firePlace:2,purchased:[5,6,7,8],trained:true,records:[140]}))
+ let cup={mount:breed,results:[]}
+ for(let i=9;i<12;i++){
+  const r=new Race(routes[i].curve,()=>{},breed,false,circuits[i]),p=r.p
+  for(let n=0;n<16000&&!p.done;n++){
+   const d=p.s%900,j=hotCrossings.findIndex(x=>x>d),eta=j>=0?(hotCrossings[j]-d)/Math.max(p.v*1.2,1):0
+   const h=hazard(circuits[i].id,Math.max(0,j),r.time+Math.min(1,eta))
+   const target=d>449&&d<640?(breed%2?-2.7:d<490?3.75:hazardTarget(h)):Math.sin(n*.022)*2
+   const jump=!!p.path&&j>=0&&eta<.20&&eta>0&&hazardJump(h)
+   r.tick(step,{gas:true,steer:Math.min(1,Math.max(-1,(target-p.x)*.8)),jump,boost:p.v>18,item:true})
+  }
+  assert.ok(p.done,circuits[i].name)
+  r.settle()
+  assert.equal(r.finishers.length,8)
+  assert.equal(new Set(r.order.map(q=>q.rank)).size,8)
+  const out=award(data,r,i,cup)
+  assert.equal(out.final,i===11)
+  data=profile(JSON.stringify({...data,version:1}));cup=data.windCup
+  if(i<11){assert.equal(cup.mount,breed);assert.equal(cup.results.length,i-8)}
+ }
+ assert.ok(data.windPlace&&owns(data,8)&&data.records[0]===140&&!data.windCup)
+}
+const locked=profile('{"version":1,"bestPlace":1,"rainPlace":1,"firePlace":1,"windPlace":2}')
+assert.ok(!mirrorAvailable(locked)&&owns(locked,8))
+const champion=profile('{"version":1,"bestPlace":1,"rainPlace":1,"firePlace":1,"windPlace":1,"records":[142]}')
+assert.ok(mirrorAvailable(champion))
+const fakeRace={p:{rank:2,done:141,cleanLaps:1}}
+award(champion,fakeRace,0,null,true)
+assert.equal(recordBook(champion,false)[0],142)
+assert.equal(recordBook(champion,true)[0],141)
+assert.equal(profile(JSON.stringify({...champion,version:1})).mirrorRecords[0],141)
+assert.notEqual(ghostKey(circuits[0]),ghostKey(circuits[0],true))
+assert.equal(mirrorSteer(1,true),-1)
+assert.deepEqual(mirrorMini([100,60],true),[230,60])
+assert.equal(mirrorText('Direita → e esquerda',true),'Esquerda ← e direita')
+const waterShader=animatedWater(),shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'}
+waterShader.mat.onBeforeCompile(shader)
+assert.ok(shader.vertexShader.includes('waterUV')&&shader.fragmentShader.includes('waterTime')&&shader.uniforms.waterTime===waterShader.clock)
+console.log('Vendaval • 27 provas, 216 chegadas, nove feras, quatro copas, eventos, saves, espelhado e material de água OK.')
+// Cobertura do desbloqueio pela conclusão real da última copa (sem seed do resultado final).
+const finalProfile=profile('{"version":1,"bestPlace":1,"rainPlace":1,"firePlace":1}')
+const finalCup={mount:0,results:[]}
+let lastResult
+for(let i=9;i<12;i++)lastResult=award(finalProfile,{p:{rank:1,done:139,cleanLaps:3},order:Array.from({length:8},(_,id)=>({id}))},i,finalCup)
+assert.ok(lastResult.final&&lastResult.unlock&&lastResult.mirrorUnlock&&mirrorAvailable(finalProfile)&&owns(finalProfile,8))
+assert.equal(profile(JSON.stringify({...finalProfile,version:1})).windPlace,1)
