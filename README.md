@@ -1,10 +1,18 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.10.0 · Duelo no sofá, 12 circuitos e pódio**
+**v0.11.0 · Maestria das feras, barreiras móveis e três níveis de rivais**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
+
+## CP12 · Maestria das feras
+
+Abra **Maestria** para ver o progresso por montaria e experimentar as coroas de cobre, prata e ouro. Termine provas livres e de copa para ganhar XP. Pódio, volta limpa e barreira rompida com turbo rendem um ponto extra cada.
+
+Procure os losangos amarelos com um raio. Nas 12 pistas, pule, desvie ou quebre as barreiras com turbo para abrir passagem por três segundos. Em **Opções** escolha Passeio, Festival ou Lenda para as corridas livres e duelos. As copas usam Festival.
+
+Veja os [detalhes do CP12](docs/CP12_MAESTRIA.md) para animações, clima, otimizações, recompensas e testes.
 
 ## CP11 · Duelo no sofá
 
@@ -152,7 +160,7 @@ Os testes da simulação usam Node.js 20 ou superior. Execute `npm test` na raiz
 
 ## Escopo
 
-O progresso usa armazenamento local com recordes independentes e importa o recorde da Feira da versão 0.2. O [GDD](GDD_Disparada_das_Feras_v1.0.md) também descreve recursos de etapas futuras, como as demais copas e o multiplayer local.
+O progresso usa armazenamento local com recordes independentes e importa o recorde da Feira da versão 0.2. O [GDD](GDD_Disparada_das_Feras_v1.0.md) descreve as regras de corrida e as metas de desempenho.
 
 ## Bibliotecas e fontes
 

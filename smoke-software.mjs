@@ -48,3 +48,16 @@ assert.equal(world.stats().panels,1);assert.equal(offsets.at(-1),0)
 world.draw(new Race(shape.curve),0,3,0)
 assert.equal(world.stats().panels,1)
 console.log('CP11 • duas vistas distintas, separação de 280 m, volta à estrebaria e corrida individual OK.')
+for(let i=0;i<9;i++){
+ world.show(i,2,[1,3,4,i%3]);assert(world.stats().crowned)
+ world.show(i,3);assert(!world.stats().crowned)
+}
+for(const i of [0,3,6,9]){
+ const c=circuits[i],g=world.setCourse(c),race=new Race(g.curve,undefined,0,false,c)
+ race.p.s=race.movers[0].s-16;race.time=1;race.look=[1,2,3,2]
+ world.clean();world.draw(race,2,0,1/60)
+ assert.equal(world.stats().barriers,1);assert(world.stats().crowned)
+ race.movers[0].until=3
+ world.draw(race,2.1,0,1/60);assert.equal(world.stats().barriers,0)
+}
+console.log('CP12 • Prévia e remoção de coroas nas nove feras, barreiras das quatro copas e descarte OK.')

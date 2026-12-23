@@ -1,3 +1,5 @@
+import {movers,crossMover} from './events.mjs'
+import {modes,plan,react,difficulty} from './rivals.mjs'
 import {hazard,hotCrossings,hasEvents,hazardPass,hazardTarget,hazardJump,hazardLoss} from './hazards.mjs'
 import {Trial} from './trial.mjs'
 import {items,drawItem,activate,defend,stepSprings} from './items.mjs'
@@ -13,10 +15,11 @@ export const baskets=circuits[0].baskets
 export const obstacles=circuits[0].obstacles
 export function fmt(t){let n=Math.floor(t*100);return [Math.floor(n/6000),Math.floor(n/100)%60,n%100].map((x,i)=>(i===2?'.':i?':':'')+String(x).padStart(2,'0')).join('')}
 export class Race{
- constructor(curve=()=>0,emit=()=>{},mount=0,practice=false,course=circuits[0],solo=false,ghost=null,duel=null){
+ constructor(curve=()=>0,emit=()=>{},mount=0,practice=false,course=circuits[0],solo=false,ghost=null,duel=null,level=1){
+ this.mode=modes[difficulty(level)];this.movers=solo||practice?[]:movers(course)
  this.course=course;this.springs=[];this.seed=1987
  this.practice=practice;this.curve=curve;this.emit=emit;this.time=0;this.laps=[];this.last=0;this.bombs=[];this.finishers=[]
- this.racers=names.map((name,id)=>({name,id,breed:id?id%3:mount,clean:true,cleanLaps:0,recovery:0,cleared:0,chain:0,buffer:0,path:0,shortcuts:0,surfs:0,decision:0,land:0,airTime:0,skidLock:0,routeHint:"",s:[0,3,3,6,6,9,9,12][id],x:[0,3.65,-3.65,1.9,-1.9,4.25,-4.25,0][id],v:0,dx:0,h:0,jump:0,boost:0,energy:50,item:0,armor:0,slip:0,shield:0,slow:0,drift:0,target:0,brain:0,off:false,cool:0,plan:0,air:0,rank:8-id}))
+ this.racers=names.map((name,id)=>({name,id,breaks:0,pace:1,breed:id?id%3:mount,clean:true,cleanLaps:0,recovery:0,cleared:0,chain:0,buffer:0,path:0,shortcuts:0,surfs:0,decision:0,land:0,airTime:0,skidLock:0,routeHint:"",s:[0,3,3,6,6,9,9,12][id],x:[0,3.65,-3.65,1.9,-1.9,4.25,-4.25,0][id],v:0,dx:0,h:0,jump:0,boost:0,energy:50,item:0,armor:0,slip:0,shield:0,slow:0,drift:0,target:0,brain:0,off:false,cool:0,plan:0,air:0,rank:8-id}))
  this.p=this.racers[0]
  if(duel&&!solo&&!practice){
   if(!Number.isInteger(duel.mount)||!breeds[duel.mount]||!Number.isInteger(duel.bots)||duel.bots<0||duel.bots>6)throw RangeError('Duelo inválido')
@@ -107,18 +110,9 @@ export class Race{
  ai(r,dt){
  r.brain-=dt;r.cool-=dt
  if(r.brain<=0){
- r.brain=.2+r.id*.014
- let a=mod(r.s),n=r.id
- r.target=3.8*Math.sin(r.s*.024+n*2.8)
- const pad=this.course.pads.find(([s])=>s>a&&s-a<29)
- if(pad&&Math.sin(n*27+pad[0]+this.laps.length)>.12)r.target=pad[1]
- const ahead=this.racers.find(q=>!q.done&&q!==r&&q.s>r.s&&q.s-r.s<4&&Math.abs(r.x-q.x)<1.6)
- if(ahead&&ahead.path===r.path)r.target=clamp(ahead.x+(r.x>ahead.x?2:-2),-4.8,4.8)
- if(this.course.obstacles.some(([s,x,path=0])=>path===r.path&&s-a>1&&s-a<10&&Math.abs(x-r.x)<1.9)&&Math.cos(n+r.s)>.03)this.jump(r)
- if(a>=449&&a<gate){
- r.decision=(n+Math.floor(r.s/L))%3
- r.target=r.decision?3.75:-3.5
- }
+ r.brain+=this.mode.reaction
+ const a=mod(r.s),n=r.id
+ plan(this,r,this.mode)
  if(r.path)r.target=a<575?2.3:4
  else if(a>=gate&&a<merge)r.target=a<548?-1.65:-3.1
  if(this.course.id==='vila'&&r.path)r.target=3.5
@@ -131,16 +125,15 @@ export class Race{
   const next=crossings.findIndex(d=>d>a)
   if(next>0)r.target=targets[next]+Math.sin(n*3+a*.04)*(n>4?1.95:.6)
  }
- if(r.item&&r.cool<=0&&Math.sin(r.s*.08+n)>.15){this.use(r);r.cool=6}
- if(r.energy>=35&&r.boost<=0&&r.v>17&&Math.cos(r.s*.08+n)>.6){r.energy-=35;this.boost(r)}
  }
+ react(this,r,this.mode)
  let d=mod(r.s),next=this.course.id==='pomar'&&r.path?crossings.find(x=>x>d):gate
  if(hasEvents(this.course)&&r.path){
   const i=hotCrossings.findIndex(pos=>pos>d)
   if(i>=0){const eta=(hotCrossings[i]-d)/Math.max(r.v*1.15,1),h=hazard(this.course.id,i,this.time+eta);if(eta<.16&&eta>0&&hazardJump(h))this.jump(r)}
  }
  let left=next-d
- if(r.decision&&left>0&&left<r.v*(r.decision===1?.145:r.id%2?.29:.18)&&!r.jump)this.jump(r)
+ if((d>=440&&d<gate||r.path&&this.course.id==='pomar')&&r.decision&&left>0&&left<r.v*(r.id%4===0&&this.mode!==modes[2]?.29:.145)&&!r.jump)this.jump(r)
  return {gas:true,steer:clamp((r.target-r.x)*.55,-1,1)}
  }
  // A pontuação da copa depende também da ordem de chegada dos retardatários.
@@ -184,13 +177,14 @@ export class Race{
  if(r.x>hi||r.x<lo){r.x=clamp(r.x,lo,hi);r.dx=-r.dx*.2}
  r.off=Math.abs(r.x)>5.4&&!r.jump&&(mod(r.s)<459||mod(r.s)>=merge)
  if(r.off)r.clean=false
- let speed=stats.speed*(!human?20.05-r.id*.24+.4*Math.sin(r.id+r.s*.033):20)
+ let speed=stats.speed*20*(human?1:r.pace)
  let goal=k.brake?0:k.gas?speed*(r.boost?1.28:chute?1.16:1)*(r.off?.66:1)*(r.slow?.67:1):0
  r.v+=clamp(goal-r.v,-dt*(k.brake?25:k.gas?14:9),dt*stats.accel*(r.boost?21:8))
  const prev=r.s
  const forward=advance(mod(prev),r.path,this.course.id)*r.v*(1+r.x*turn*.005)
  r.s+=dt*forward
  let s=mod(r.s)
+ crossMover(this,r,prev)
  if(mod(prev)<gate&&s>=gate&&s<merge){this.fork(r);r.x=clamp(r.x,...lane(r.path,s))}
  if(r.path&&hasEvents(this.course))for(const [i,d] of hotCrossings.entries()){
   if(mod(prev)<d&&s>=d){
@@ -216,7 +210,7 @@ export class Race{
  if(!r.path)for(let [d,x] of this.course.pads)if(s>=d&&s<d+4&&Math.abs(x-r.x)<1.65&&r.h<.6&&r.pad!==d+Math.floor(r.s/L)*L){r.pad=d+Math.floor(r.s/L)*L;this.boost(r,1.28,'Faixa turbo!')}
  for(let b of this.boxes)if(!r.path&&!b.cd&&!r.item&&Math.abs(b.s-s)<1&&Math.abs(b.x-r.x)<1.5&&r.h<1.9){
   this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0
-  r.item=drawItem(r.rank,this.seed%100);b.cd=3
+  r.item=drawItem(r.rank,this.seed%100);b.cd=3;if(!human)r.cool=Math.max(r.cool,this.mode.reaction)
   if(!r.id)this.emit('pick',items[r.item]+'!')
  }
  if(this.trial&&mod(prev)<226&&s>=226)this.bombs.push({from:r.s+24,s:r.s+24,x:0,t:1.2,drop:false,path:0})

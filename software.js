@@ -4,7 +4,7 @@ export function software(){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false})
  const colorCache=new WeakMap(),vp=new Matrix4(),mvp=new Matrix4(),fr=new Frustum()
  let W,H,f,image,pixels,depth,sky,themeKey,frgb=[181,237,255]
- let panels=1,offset=0
+ let panels=1,offset=0,fogFactor=.000005
  function setSize(w,h,views=1){
  panels=views
  const k=Math.min(1,Math.sqrt((panels===2?310000:390000)/(w*h)))
@@ -80,7 +80,7 @@ export function software(){
  let ay=x*y0+y*y1+z*y2+y3,by=a*y0+b*y1+d*y2+y3,cy=u*y0+v*y1+w*y2+y3
  if(ay>H*.5*az&&by>H*.5*bz&&cy>H*.5*cz||ay<-H*.5*az&&by<-H*.5*bz&&cy<-H*.5*cz)continue
  let c=list?list[i/3]:fixed
- let fog=Math.min(.91,(az+bz+cz)**2*.000005)
+ let fog=Math.min(.91,(az+bz+cz)**2*fogFactor)
  if(fog>.005)c=((c&255)*(1-fog)+frgb[0]*fog)|(((c>>8&255)*(1-fog)+frgb[1]*fog)<<8)|(((c>>16&255)*(1-fog)+frgb[2]*fog)<<16)
  c|=0xff000000
  if(az<.15||bz<.15||cz<.15){clip(ax,ay,az,bx,by,bz,cx,cy,cz,c);continue}
@@ -90,6 +90,7 @@ export function software(){
  return {domElement:canvas,setSize,setPanel(i){offset=i*W},setPixelRatio(){},render(scene,camera){
  scene.updateMatrixWorld();camera.updateMatrixWorld()
  vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);fr.setFromProjectionMatrix(vp)
+ fogFactor=scene.fog.density**2*.078125
  const theme=scene.userData.theme
  if(theme&&themeKey!==theme){
  themeKey=theme;const rgb=h=>[h>>16&255,h>>8&255,h&255];frgb=rgb(theme.fog)

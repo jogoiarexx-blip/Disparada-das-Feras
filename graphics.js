@@ -61,22 +61,46 @@ export class RenderBudget{
 // Uma variante leve de material para água. O shader usa iluminação/fog padrão
 // de Three; no fallback CPU a cor Lambert continua visível.
 export function animatedWater(){
- const clock={value:0},mat=new T.MeshLambertMaterial({color:0x03b8d8})
+ const clock={value:0},foamMix={value:.27},mat=new T.MeshLambertMaterial({color:0x03b8d8})
  mat.onBeforeCompile=shader=>{
-  shader.uniforms.waterTime=clock
+  shader.uniforms.waterTime=clock;shader.uniforms.foamMix=foamMix
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 waterUV;').replace('#include <begin_vertex>','#include <begin_vertex>\nwaterUV=(modelMatrix*vec4(transformed,1.0)).xz;')
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 waterUV;uniform float waterTime;').replace('#include <color_fragment>',`#include <color_fragment>
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 waterUV;uniform float waterTime;uniform float foamMix;').replace('#include <color_fragment>',`#include <color_fragment>
   float waves=sin(waterUV.x*.19+waterUV.y*.11+waterTime*1.2)*.5+sin(waterUV.y*.24-waterUV.x*.13-waterTime*.8)*.5;
   float foam=smoothstep(.78,.99,waves);
   diffuseColor.rgb*=.94+.17*waves;
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.82,.94),foam*.27);`)
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.82,.94),foam*foamMix);`)
  }
- mat.customProgramCacheKey=()=> 'feras-water-v1'
- return {mat,clock}
+ mat.customProgramCacheKey=()=> 'feras-water-v2'
+ return {mat,clock,foamMix}
 }
 // Partição dos lotes: detalhes pequenos ficam em um segundo lote, sem duplicar
 // triângulos. O longe conserva o núcleo da silhueta.
 export function isDetailMesh(o){
  const x=Math.abs(o.scale.x),y=Math.abs(o.scale.y),z=Math.abs(o.scale.z)
  return Math.max(x,y,z)<1.35||Math.max(x,y,z)<2.2&&Math.min(x,y,z)<.18
+}
+
+// A pista usa um único programa para tempo seco e molhado. O grão de piso
+// também mascara as poças, sem textura de reflexo nem uma segunda câmera.
+export const roadWeather={value:new T.Vector2()}
+floorMaterial.onBeforeCompile=shader=>{
+ shader.uniforms.roadWeather=roadWeather
+ shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform vec2 roadWeather;')
+ .replace('#include <color_fragment>',`#include <color_fragment>
+ if(roadWeather.y>0.001){
+  vec2 p=vMapUv*vec2(2.4,1.7);
+  float pool=smoothstep(.48,1.6,sin(p.x+.6*sin(p.y))+cos(p.y));
+  float ripple=sin(p.y*8.+p.x*2.+roadWeather.x*3.);
+  float glint=smoothstep(.68,1.,ripple)*.22;
+  diffuseColor.rgb=mix(diffuseColor.rgb*.91,vec3(.31,.61,.79)+glint,pool*.45*roadWeather.y);
+ }`)
+}
+floorMaterial.customProgramCacheKey=()=> 'feras-floor-wet-1'
+export function fronts(course,time,reduced){
+ const strength=reduced?.35:.5+.31*Math.sin(.28*time)+.19*Math.sin(.61*time+1.5)
+ const rain=course.rain,fire=course.cup==='brasa',wind=course.cup==='vendaval'
+ return {strength,fog:1+strength*(rain?.32:fire?.18:.09),light:1-strength*(rain?.24:wind?.13:.07),
+  wet:rain?.48+.51*strength:course.id==='porto'?.31:0,
+  gust:.64+strength*(wind?1.52:1.05),foam:.28+strength*(rain?.54:.22)}
 }

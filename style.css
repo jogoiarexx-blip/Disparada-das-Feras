@@ -504,3 +504,28 @@ body.dueling:has(#hud:not([hidden])) .tools{top:2.6vh;bottom:auto}
  .duoTag .duoFace{display:none}
  #duoClock{font-size:12px}
 }
+
+/* CP12 • Maestria */
+#brand .homeUtility button{min-width:0;padding:0 .16em;font-size:clamp(11px,min(1.48vw,2vh),19px)}
+#brand #homeMastery{color:#ffe57e;border-color:#ffc44b}
+#masterPanel{width:min(620px,94vw);gap:12px}
+#masterPanel p{font-size:clamp(13px,1.85vh,16px);line-height:1.35;color:#d3edff}
+#masterPanel .kicker{color:#74eee2;font-size:13px;letter-spacing:.14em}
+#masterGrid{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#masterGrid button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr auto;width:100%;gap:0 5px;min-width:0;min-height:0;text-align:left;background:linear-gradient(145deg,#275985,#132e52);border:1px solid #67dce5;color:#fff;border-radius:14px;box-shadow:0 3px #071830;padding:8px;font-size:clamp(15px,2.4vh,22px)}
+#masterGrid strong{font-weight:400}
+#masterGrid small{font:900 12px Nunito;color:#ffda77}
+#masterGrid span{grid-row:1/3;width:clamp(38px,6vh,60px)}
+#masterGrid svg{height:auto;width:100%;stroke:none}
+#masterGrid button:disabled{opacity:.58;filter:saturate(.5);cursor:default;transform:none}
+#masterGrid i{grid-column:1/-1;margin-top:5px;height:5px;border-radius:5px;background:linear-gradient(to right,#69f4cb var(--xp),#0b1e3f var(--xp))}
+.medals{display:flex;justify-content:space-around;width:100%;font-size:clamp(11px,2vw,15px);color:#ffb280}
+.medals span:nth-child(2){color:#a5eaff}.medals span:last-child{color:#ffe380}
+#wardColors.royal{grid-template-columns:repeat(2,1fr)}
+#wardColors.royal i{border:0;border-radius:0;clip-path:polygon(0 22%,28% 45%,50% 3%,72% 45%,100% 22%,86% 88%,14% 88%)}
+#wardTabs button{min-width:0;padding:0 .2em}
+@media(max-width:640px){
+ #masterGrid button{display:flex;flex-direction:column;gap:2px;padding:5px;text-align:center;font-size:16px}
+ #masterGrid i{width:90%}#masterGrid small{font-size:10px}
+ #brand .homeUtility button{font-size:3vw}
+}

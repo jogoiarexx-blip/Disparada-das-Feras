@@ -1,5 +1,8 @@
+import {crowns,tier,equipCrown} from './mastery.mjs'
+import {approach,promptFor} from './events.mjs'
+import {difficulty} from './rivals.mjs'
 import {Controls,duelStatus} from './duel.mjs'
-import {categories,costs,collection,fit,preferences,defaultLook} from './cosmetics.mjs'
+import {categories,costs,collection,fit,preferences} from './cosmetics.mjs'
 import {identity} from './identity.mjs'
 import {portrait,badge,pricesStart,hints,payForStart} from './badges.mjs'
 import {items} from './items.mjs'
@@ -7,13 +10,13 @@ import {readGhost,ghostKey} from './trial.mjs'
 import {circuits,crossings,targets,tolerance} from './circuits.mjs'
 import {hazard,hazardMessage,hotCrossings,hazardPass} from './hazards.mjs'
 import {mirrorSteer,mirrorMini,mirrorText} from './mirror.mjs'
-import {profile,profileKey,award,owns,purchase,cups,cupAvailable,mirrorAvailable,recordBook} from './cup.mjs'
+import {profile,profileKey,award,owns,purchase,cups,cupAvailable,mirrorAvailable,recordBook} from './cup.mjs?v=12'
 import {breeds,stableOrder,ratings,prices,gate,split,windowTime} from './route.mjs'
-import {Race,L,mod,fmt,colors} from './race.mjs?v=11'
-import {layout,createWorld} from './scene.js?v=11b'
+import {Race,L,mod,fmt,colors} from './race.mjs?v=12'
+import {layout,createWorld} from './scene.js?v=12'
 const $=id=>document.getElementById(id),ctx=$('map').getContext('2d')
 let duel=null,controls=new Controls(),padLabel=''
-let settings=preferences(),intent='',wardCat=0,wardChoice=-1,preview=null
+let level=1,settings=preferences(),intent='',wardCat=0,wardChoice=-1,preview=null
 let kitChoice=0,initialItem=0,lastItem=-1,closeView=true,mirror=false
 let selected=0,practice=false,heldItem=-1,stableFrame=0
 let status='home',race,world,clock=0,count=0,elapsed=0,tipTime=0,muted=false,sound
@@ -22,7 +25,8 @@ try{
  closeView=localStorage.getItem('ferasView')!=='wide'
  data=profile(localStorage.getItem(profileKey),localStorage.getItem('ferasBest1'))
  muted=localStorage.getItem('ferasSound')==='off'
- settings=preferences(JSON.parse(localStorage.getItem('ferasOptions')||'null'))
+ const savedOptions=JSON.parse(localStorage.getItem('ferasOptions')||'null')
+ settings=preferences(savedOptions);level=difficulty(savedOptions?.level)
  const lastMount=Number(localStorage.getItem('ferasMount'));if(owns(data,lastMount))selected=lastMount
 }catch{}
 let resultAt=0,resultFrame=0
@@ -46,6 +50,10 @@ function fx(id){
 }
 function message(m,time=1.2){$('tip').textContent=mirrorText(m,mirror);tipTime=time}
 function emit(type,msg,b){
+ if(type==='break'){
+  if([race.p,race.p2].some(r=>r&&Math.abs(r.s-b.s)<40)){fx('pop');world.burst(b.s,b.x,14)}
+  return
+ }
  if(type!=='route')fx(type)
  if(msg)message(msg)
  if(b)world.explosion(b)
@@ -65,7 +73,7 @@ function menu(){
  $('record').hidden=!data.coins
  $('record').textContent=data.coins+' fichas'+(data.cup||data.rainCup||data.fireCup||data.windCup?' • Copa em andamento':'')
 }
-function look(){return preview||data.costumes.equipped[selected]||defaultLook()}
+function look(){return preview||outfit(selected)}
 function choose(dir){
  if(status==='buy')return
  const count=stableOrder.length,pos=(stableOrder.indexOf(selected)+dir+count)%count
@@ -85,7 +93,7 @@ function choose(dir){
  $('buy').textContent='Comprar • '+cost+' fichas'
  $('learn').textContent=owned?'Treinar salto':'Testar grátis'
  $('customize').disabled=!owned
- if(!$('wardrobe').hidden){if(owned){wardChoice=data.costumes.equipped[selected][wardCat];wardRender()}else closeWardrobe()}
+ if(!$('wardrobe').hidden){if(owned){wardChoice=outfit(selected)[wardCat];wardRender()}else closeWardrobe()}
  const info=breeds[selected]
  $('breed').textContent=info.name
  $('species').textContent=info.kind+' • '+info.note
@@ -292,15 +300,15 @@ function start(train=false){
  let ghost=null
  if(solo)try{ghost=readGhost(localStorage.getItem(ghostKey(course,mirror)))}catch{}
  $('hud').classList.toggle('trial',solo)
- race=new Race(shape.curve,emit,selected,train,course,solo,ghost,duel);clock=0;count=train?1:3;elapsed=0;last=performance.now()
- race.closeView=closeView;race.look=data.costumes.equipped[selected]||defaultLook();viewLabel()
+ race=new Race(shape.curve,emit,selected,train,course,solo,ghost,duel,cup?1:level);clock=0;count=train?1:3;elapsed=0;last=performance.now()
+ race.closeView=closeView;race.look=outfit(selected);viewLabel()
  race.p.item=initialItem
  $('hud').classList.toggle('split',!!duel);$('duoHud').hidden=!duel
  document.body.classList.toggle('dueling',!!duel)
  $('padNotice').hidden=true
  if(duel){
   controls.poll(getPads())
-  race.look2=data.costumes.equipped[duel.mount]
+  race.look2=outfit(duel.mount)
   for(const r of [race.p,race.p2]){
    $('side'+r.id).innerHTML='<div class="duoTag"><div class="duoFace">'+portrait(r.breed)+'</div><div><strong>J'+(r.id+1)+' • '+breeds[r.breed].name+'</strong><div class="duoRank"></div></div></div><div class="duoMessage"></div><div class="duoSpeed"><b></b><div class="duoEnergy"><i></i></div><span></span></div>'
   }
@@ -381,6 +389,10 @@ function finish(){
  const fastest=Math.min(...race.laps)
  $('splits').innerHTML=race.laps.map((l,i)=>'<span>Volta '+(i+1)+(l===fastest?' • Melhor':'')+'</span><b class="'+(l===fastest?'fastest':'')+'">'+fmt(l)+'</b>').join('')
  $('prize').textContent='+'+result.reward+' fichas'+(p.cleanLaps?' • Volta limpa!':'')+(result.unlock?'\n'+breeds[cups[Math.floor(index/3)].mount].name+' liberada!':'')+(result.mirrorUnlock?'\nCampeão das quatro copas! Pistas espelhadas liberadas.':'')+(result.nextUnlock?'\n'+result.nextUnlock+' liberada!':'')+(!owns(data,5)&&before<prices[5]&&data.coins>=prices[5]?'\nVocê já pode comprar Quica!':'')+(saved?'':'\nSem espaço para salvar. Progresso só nesta sessão.')
+ if(result.mastery){
+  const {gain,unlocked}=result.mastery
+  $('prize').textContent+='\n'+breeds[selected].name+'  +'+gain+' XP'+(unlocked?' • Coroa de '+unlocked+' liberada!':'')
+ }
  $('league').hidden=!cup
  if(cup){
   $('leagueTitle').textContent=(cups[Math.floor(index/3)].name+' • ')+(result.final?result.place+'º lugar final':'Prova '+(index%3+1)+'/3')
@@ -431,35 +443,58 @@ function launchDuel(){
  }))
 }
 $('duelGo').onclick=launchDuel;$('duelOpen').onclick=$('duelChange').onclick=setup
+$('homeMastery').onclick=()=>{
+ status='mastery'
+ $('masterGrid').innerHTML=breeds.map((b,i)=>{
+  const {xp}=data.mastery[i],open=owns(data,i),n=tier(xp)
+  return '<button '+(open?'':'disabled')+'><span>'+portrait(i)+'</span><strong>'+b.name+'</strong><small>'+(open?(n?crowns[n-1][0]+' · ':'')+xp+' XP':'Bloqueada')+'</small><i style="--xp:'+Math.min(100,xp*5)+'%"></i></button>'
+ }).join('')
+ Array.from($('masterGrid').children).forEach((btn,i)=>btn.onclick=()=>{
+  if(owns(data,i)){selected=i;wardCat=3;stable('style')}
+ })
+ modal('masterPanel')
+}
+const tabs=[...categories,'coroa']
+function outfit(m){return [...data.costumes.equipped[m],data.mastery[m].crown]}
+function cycleWard(dir){
+ const length=(wardCat===3?crowns:collection).length+1
+ wardChoice=(wardChoice+1+dir+length)%length-1;wardRender()
+}
 function wardRender(){
- const owned=data.costumes.owned[wardCat],equipped=data.costumes.equipped[selected][wardCat]
- $('wardTabs').innerHTML=categories.map((c,i)=>'<button aria-pressed="'+(i===wardCat)+'">'+c+'</button>').join('')
- Array.from($('wardTabs').children).forEach((btn,i)=>btn.onclick=()=>{wardCat=i;wardChoice=data.costumes.equipped[selected][i];wardRender()})
- const swatches=[['Original',0xc9a97e],...collection]
- $('wardColors').innerHTML=swatches.map(([n,c],i)=>'<button title="'+n+'" aria-label="'+n+(i&& !owned.includes(i-1)?' (bloqueado)':'')+'" aria-pressed="'+(wardChoice===i-1)+'" style="--sw:#'+c.toString(16).padStart(6,'0')+'"><i></i><small>'+n+'</small></button>').join('')
+ const royal=wardCat===3,xp=data.mastery[selected].xp
+ const ownsColor=i=>i<0||(royal?i<tier(xp):data.costumes.owned[wardCat].includes(i))
+ const equipped=outfit(selected)[wardCat]
+ $('wardTabs').innerHTML=tabs.map((c,i)=>'<button aria-pressed="'+(i===wardCat)+'">'+c+'</button>').join('')
+ Array.from($('wardTabs').children).forEach((btn,i)=>btn.onclick=()=>{wardCat=i;wardChoice=outfit(selected)[i];wardRender()})
+ const swatches=[['Original',0xc9a97e],...(royal?crowns:collection)]
+ $('wardColors').classList.toggle('royal',royal)
+ $('wardColors').innerHTML=swatches.map(([n,c,min],i)=>'<button title="'+n+'" aria-label="'+n+(!ownsColor(i-1)?' (bloqueado)':'')+'" aria-pressed="'+(wardChoice===i-1)+'" style="--sw:#'+c.toString(16).padStart(6,'0')+'"><i></i><small>'+n+(royal&&min?' · '+min+' XP':'')+'</small></button>').join('')
  Array.from($('wardColors').children).forEach((btn,i)=>btn.onclick=()=>{wardChoice=i-1;wardRender()})
- preview=[...data.costumes.equipped[selected]];preview[wardCat]=wardChoice
- const price=wardChoice<0||owned.includes(wardChoice)?0:costs[wardCat]
- $('wardInfo').textContent=(wardChoice<0?'Original':collection[wardChoice][0])+' • '+(equipped===wardChoice?'Equipado':price?price+' fichas':'Na coleção')+' • '+data.coins+' fichas'
- $('wardBuy').disabled=equipped===wardChoice||data.coins<price
- $('wardBuy').textContent=equipped===wardChoice?'Equipado':price?'Comprar e equipar':'Equipar'
+ preview=outfit(selected);preview[wardCat]=wardChoice
+ const price=royal||ownsColor(wardChoice)?0:costs[wardCat]
+ const locked=royal&&!ownsColor(wardChoice),same=equipped===wardChoice
+ const label=swatches[wardChoice+1][0]
+ $('wardInfo').textContent=label+' • '+(same?'Equipado':locked?'Faltam '+(crowns[wardChoice][2]-xp)+' XP':price?price+' fichas':'Na coleção')+' • '+(royal?xp+' XP':data.coins+' fichas')
+ $('wardBuy').disabled=locked||same||data.coins<price
+ $('wardBuy').textContent=locked?'Ganhe XP nas corridas':same?'Equipado':price?'Comprar e equipar':'Equipar'
  $('purse').textContent=data.coins+' fichas';stableFrame=0
 }
-function openWardrobe(){if(!owns(data,selected))return;$('wardrobe').hidden=false;$('choose').classList.add('wardOpen');wardChoice=data.costumes.equipped[selected][wardCat];wardRender()}
+function openWardrobe(){if(!owns(data,selected))return;$('wardrobe').hidden=false;$('choose').classList.add('wardOpen');wardChoice=outfit(selected)[wardCat];wardRender()}
 function closeWardrobe(){preview=null;$('wardrobe').hidden=true;$('choose').classList.remove('wardOpen');stableFrame=0}
 $('customize').onclick=openWardrobe;$('wardBack').onclick=closeWardrobe
-$('wardBuy').onclick=()=>{if(!owns(data,selected))return;const ok=fit(data,selected,wardCat,wardChoice,raw=>localStorage.setItem(profileKey,raw));wardRender();if(ok)fx('lap');else $('wardInfo').textContent='Não foi possível salvar a compra. Saldo mantido.'}
+$('wardBuy').onclick=()=>{if(!owns(data,selected))return;const save=raw=>localStorage.setItem(profileKey,raw);const ok=wardCat===3?equipCrown(data,selected,wardChoice,save):fit(data,selected,wardCat,wardChoice,save);wardRender();if(ok)fx('lap');else $('wardInfo').textContent='Não foi possível salvar a compra. Saldo mantido.'}
 function recordsPanel(){
  status='records';$('recordsSummary').textContent=cups.map(c=>data[c.place]?c.name+' '+data[c.place]+'º':c.name+' —').join(' • ')
  $('allRecords').innerHTML=circuits.map((c,i)=>'<div><span>'+c.name+'</span><b>'+(data.records[i]?fmt(data.records[i]):'—')+'</b><small>Espelhado '+(data.mirrorRecords[i]?fmt(data.mirrorRecords[i]):'—')+'</small></div>').join('')
  modal('recordsPanel')
 }
-function showSettings(){status='settings';$('quality').value=settings.quality;$('effects').checked=settings.reduced;$('autoGas').checked=settings.autoGas;$('settingsSound').checked=!muted;$('settingsCamera').checked=!closeView;$('settingsNotice').textContent='Automática ajusta resolução e detalhes durante a corrida.';modal('settingsPanel')}
+function showSettings(){status='settings';$('level').value=String(level);$('quality').value=settings.quality;$('effects').checked=settings.reduced;$('autoGas').checked=settings.autoGas;$('settingsSound').checked=!muted;$('settingsCamera').checked=!closeView;$('settingsNotice').textContent='Automática ajusta resolução e detalhes durante a corrida.';modal('settingsPanel')}
 function saveSettings(){
+ level=difficulty(Number($('level').value))
  settings=preferences({quality:$('quality').value,reduced:$('effects').checked,autoGas:$('autoGas').checked});muted=!$('settingsSound').checked;closeView=!$('settingsCamera').checked;drawSound();world?.configure(settings)
- try{localStorage.setItem('ferasOptions',JSON.stringify(settings));localStorage.setItem('ferasSound',muted?'off':'on');localStorage.setItem('ferasView',closeView?'close':'wide');$('settingsNotice').textContent='Opções salvas.'}catch{$('settingsNotice').textContent='Opções aplicadas nesta sessão.'}
+ try{localStorage.setItem('ferasOptions',JSON.stringify({...settings,level}));localStorage.setItem('ferasSound',muted?'off':'on');localStorage.setItem('ferasView',closeView?'close':'wide');$('settingsNotice').textContent='Opções salvas.'}catch{$('settingsNotice').textContent='Opções aplicadas nesta sessão.'}
 }
-for(const id of ['quality','effects','autoGas','settingsSound','settingsCamera'])$(id).onchange=saveSettings
+for(const id of ['level','quality','effects','autoGas','settingsSound','settingsCamera'])$(id).onchange=saveSettings
 $('homeRecords').onclick=recordsPanel;$('homeSettings').onclick=showSettings
 for(const [id,mode] of [['homeCup','cup'],['homeFree','free'],['homeTrial','trial'],['homeStable','stable'],['homeStyle','style'],['homeTrain','train']])$(id).onclick=()=>stable(mode)
 $('start').onclick=()=>stable('play');$('how').onclick=()=>{status='guide';modal('guide')};$('back').onclick=menu
@@ -501,7 +536,7 @@ window.addEventListener('keydown',e=>{
  if(status==='stable'){
  if(!$('wardrobe').hidden){
   if(e.code==='Escape')closeWardrobe()
-  if(['ArrowLeft','ArrowRight'].includes(e.code)&&document.activeElement.tagName!=='BUTTON'){wardChoice=(wardChoice+1+(e.code==='ArrowRight'?1:8))%9-1;wardRender()}
+  if(['ArrowLeft','ArrowRight'].includes(e.code)&&document.activeElement.tagName!=='BUTTON'){cycleWard(e.code==='ArrowRight'?1:-1)}
   return
  }
  if(e.code==='ArrowLeft'||e.code==='KeyA')choose(-1)
@@ -510,7 +545,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')selectMount()
  return
  }
- if(e.code==='Escape'||e.code==='KeyP'){if(['guide','records','settings'].includes(status))menu();else pause();return}
+ if(e.code==='Escape'||e.code==='KeyP'){if(['guide','records','settings','mastery'].includes(status))menu();else pause();return}
  if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON'){accept();return}
  if(!mapKeys[e.code]||status!=='run')return
  e.preventDefault();setKey(mapKeys[e.code],true)
@@ -528,7 +563,7 @@ function accept(){
  else if(status==='stable')selectMount()
  else if(status==='buy')confirmDeal()
  else if(status==='tour')free()
- else if(['guide','records','settings'].includes(status))menu()
+ else if(['guide','records','settings','mastery'].includes(status))menu()
  else if(status==='paused')pause()
 }
 function pollPad(){
@@ -569,8 +604,8 @@ function pollPad(){
   old=next;return
  }
  if(status==='stable'&&!$('wardrobe').hidden){
- if(Math.abs(pad.steer)>.55&&!(Math.abs(old.steer)>.55)){wardChoice=(wardChoice+1+Math.sign(pad.steer)+9)%9-1;wardRender()}
- if(pad.item&&!old.item){wardCat=(wardCat+1)%3;wardChoice=data.costumes.equipped[selected][wardCat];wardRender()}
+ if(Math.abs(pad.steer)>.55&&!(Math.abs(old.steer)>.55)){cycleWard(Math.sign(pad.steer))}
+ if(pad.item&&!old.item){wardCat=(wardCat+1)%tabs.length;wardChoice=outfit(selected)[wardCat];wardRender()}
  if(pad.boost&&!old.boost)closeWardrobe()
  else if(pad.jump&&!old.jump&&!$('wardBuy').disabled)$('wardBuy').click()
  old=next;return
@@ -592,6 +627,7 @@ function duoHud(){
   side.querySelector('.duoEnergy i').style.width=r.energy+'%'
   side.querySelector('.duoSpeed span').textContent=items[r.item]||(r.armor?'Casca ativa':r.energy>=35?'Turbo pronto':'Carregando')
   let cue=''
+  const barrier=approach(race,r)
   const d=mod(r.s),event=hotCrossings.findIndex(x=>x>d&&x-d<40)
   if(r.done)cue='Chegou em '+fmt(r.done)+' • Aguardando'
   else if(count>0)cue=count<=.35?'ACELERE!':Math.ceil(count)+' • '+circuits[index].name
@@ -601,6 +637,7 @@ function duoHud(){
   else if(race.bombs.some(b=>b.path===r.path&&b.t<.3&&Math.hypot(r.s+b.t*r.v-b.s,r.x-b.x)<5))cue='Salte agora!'
   else if(r.path&&index>=6&&event>=0)cue=hazardMessage(circuits[index].id,hazard(circuits[index].id,event,race.time))
   else if(d>=gate-40&&d<gate)cue=r.x<split?'Atalho à direita →':gate-d<r.v*.22&&[0,1,5].includes(index)?'Salte agora!':circuits[index].feature
+  else if(barrier)cue=promptFor(race,r,barrier)
   else if(r.boost)cue='Disparada!'
   else if(r.drift>.55)cue='Solte a curva • +15'
   else if(r.off)cue='Volte ao centro'
@@ -639,6 +676,12 @@ function hud(){
    dock?(aligned?'Balsa '+(n+1)+' • Alinhada!':eta<.35?'SALTE AGORA!':r.x<targets[n]?'Balsa  •  Direita →':'← Esquerda  •  Balsa'):
    now?'SALTE AGORA!':index===5?'Coluna • Salte no verde':index===1?'Rampa '+(n+1)+'/3  •  Salte no verde':left>24?'Toldos  •  Salte no verde':'Prepare o salto!'
   $('remaining').style.width=Math.min(100,eta*18/windowTime)+'%'
+ }
+ const barrier=approach(race,r)
+ if(barrier){
+  prompt.hidden=false;prompt.classList.toggle('active',r.boost>0||r.h>.35)
+  $('where').textContent=promptFor(race,r,barrier)
+  $('remaining').style.width=(barrier.s-d)*100/32+'%'
  }
  if(!prompt.hidden)$('where').textContent=mirrorText($('where').textContent,mirror)
  $('raceName').textContent=count>0?(!practice&&count<=.35?'ACELERE AGORA!':(cup?'Prova '+(index%3+1)+'/3 • ':'')+circuits[index].name+(mirror?' • Espelhado':'')):''

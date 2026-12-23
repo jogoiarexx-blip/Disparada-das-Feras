@@ -1,3 +1,4 @@
+import {mastery,earn} from './mastery.mjs'
 import {costumes} from './cosmetics.mjs'
 import {circuits} from './circuits.mjs'
 import {breeds,prices} from './route.mjs'
@@ -27,10 +28,11 @@ export function purchase(data,id,save){
  return true
 }
 export function profile(raw,legacy){
- const data={records:[Number(legacy)>0&&Number.isFinite(+legacy)?+legacy:0,...Array(circuits.length-1).fill(0)],mirrorRecords:Array(circuits.length).fill(0),coins:0,cup:null,rainCup:null,fireCup:null,windCup:null,bestPlace:0,rainPlace:0,firePlace:0,windPlace:0,trained:false,purchased:[],costumes:costumes(null,breeds.length)}
+ const data={mastery:mastery(null,breeds.length),records:[Number(legacy)>0&&Number.isFinite(+legacy)?+legacy:0,...Array(circuits.length-1).fill(0)],mirrorRecords:Array(circuits.length).fill(0),coins:0,cup:null,rainCup:null,fireCup:null,windCup:null,bestPlace:0,rainPlace:0,firePlace:0,windPlace:0,trained:false,purchased:[],costumes:costumes(null,breeds.length)}
  let save
  try{save=JSON.parse(raw)}catch{return data}
  if(!save||save.version!==1)return data
+ data.mastery=mastery(save.mastery,breeds.length)
  data.costumes=costumes(save.costumes,breeds.length)
  if(Array.isArray(save.purchased))data.purchased=prices.flatMap((price,id)=>price&&save.purchased.includes(id)?[id]:[])
  if(Number.isSafeInteger(save.coins)&&save.coins>=0)data.coins=save.coins
@@ -68,7 +70,7 @@ export function award(data,race,index,cup,mirrored=false){
  data.coins+=reward
  const book=recordBook(data,mirrored&&mirrorAvailable(data)&&!cup),record=!book[index]||done<book[index]
  if(record)book[index]=done
- const result={reward,record}
+ const result={reward,record,mastery:earn(data,race)}
  if(cup){
   cup.results.push(race.order.map(r=>r.id))
   result.rows=standings(cup.results)
