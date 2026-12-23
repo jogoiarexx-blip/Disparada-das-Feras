@@ -13,11 +13,19 @@ export const baskets=circuits[0].baskets
 export const obstacles=circuits[0].obstacles
 export function fmt(t){let n=Math.floor(t*100);return [Math.floor(n/6000),Math.floor(n/100)%60,n%100].map((x,i)=>(i===2?'.':i?':':'')+String(x).padStart(2,'0')).join('')}
 export class Race{
- constructor(curve=()=>0,emit=()=>{},mount=0,practice=false,course=circuits[0],solo=false,ghost=null){
+ constructor(curve=()=>0,emit=()=>{},mount=0,practice=false,course=circuits[0],solo=false,ghost=null,duel=null){
  this.course=course;this.springs=[];this.seed=1987
  this.practice=practice;this.curve=curve;this.emit=emit;this.time=0;this.laps=[];this.last=0;this.bombs=[];this.finishers=[]
  this.racers=names.map((name,id)=>({name,id,breed:id?id%3:mount,clean:true,cleanLaps:0,recovery:0,cleared:0,chain:0,buffer:0,path:0,shortcuts:0,surfs:0,decision:0,land:0,airTime:0,skidLock:0,routeHint:"",s:[0,3,3,6,6,9,9,12][id],x:[0,3.65,-3.65,1.9,-1.9,4.25,-4.25,0][id],v:0,dx:0,h:0,jump:0,boost:0,energy:50,item:0,armor:0,slip:0,shield:0,slow:0,drift:0,target:0,brain:0,off:false,cool:0,plan:0,air:0,rank:8-id}))
  this.p=this.racers[0]
+ if(duel&&!solo&&!practice){
+  if(!Number.isInteger(duel.mount)||!breeds[duel.mount]||!Number.isInteger(duel.bots)||duel.bots<0||duel.bots>6)throw RangeError('Duelo inválido')
+  this.racers.length=2+duel.bots
+  this.p2=this.racers[1];this.p2.breed=duel.mount
+  this.p.x=-1.95;this.p2.x=1.95;this.p2.s=0
+  this.p.name='J1';this.p2.name='J2'
+  this.racers.forEach((r,i)=>r.rank=this.racers.length-i)
+ }
  if(practice){this.racers.length=1;Object.assign(this.p,{x:3.8,s:438,v:18,rank:1})}
  if(solo){this.racers.length=1;this.p.rank=1;this.trial=new Trial(this.p,ghost)}
  this.boxes=solo||practice?[]:course.baskets.flatMap(s=>(s>=gate&&s<merge?[-4,-1]:lanes).map(x=>({s,x,cd:0})))
@@ -143,14 +151,15 @@ export class Race{
   for(let i=0;i<60*240&&this.finishers.length<this.racers.length;i++)this.tick(1/60)
   this.settling=false;this.emit=emit;this.time=time
  }
- tick(dt,key={}){
- if(this.p.done&&!this.settling)return
+ tick(dt,key={},second={}){
+ if(this.p.done&&(!this.p2||this.p2.done)&&!this.settling)return
  this.time+=dt
  for(let b of this.boxes)b.cd=Math.max(0,b.cd-dt)
  for(let r of this.racers){
  if(r.done)continue
  if(r.recovery>0){r.recovery=Math.max(0,r.recovery-dt);if(!r.recovery)r.shield=1.5;continue}
- let k=r.id?this.ai(r,dt):key
+ const human=r===this.p||r===this.p2
+ let k=r===this.p?key:r===this.p2?second:this.ai(r,dt)
  const wasAir=r.jump>0,stats=breeds[r.breed]
  for(let prop of ['jump','boost','armor','slip','shield','slow','land','skidLock'])r[prop]=Math.max(0,r[prop]-dt)
  if(wasAir&&!r.jump){r.land=.2;if(!r.id&&r.v>8)this.emit('land')}
@@ -165,7 +174,7 @@ export class Race{
  if(k.drift&&Math.abs(steer)>.2&&r.v>10&&!r.jump&&!r.skidLock)r.drift+=dt
  else {if(r.drift>.55){r.energy+=15;r.skidLock=.4;if(!r.id)this.emit('charge','Curva perfeita  +15')}r.drift=0}
  r.energy=clamp(r.energy+dt*(r.boost?0:4),0,100)
- let side=steer*stats.turn*(r.drift?10.8:8.6)*Math.min(1,r.v/6)-turn*(r.v/20)**2*(r.id?.85:2.5)
+ let side=steer*stats.turn*(r.drift?10.8:8.6)*Math.min(1,r.v/6)-turn*(r.v/20)**2*(human?2.5:.85)
  const chute=this.course.id==='vila'&&r.path
  if(chute)side*=.54
  if(this.practice&&!steer&&r.s<gate)side=clamp((3.5-r.x)*2,-2,2)
@@ -175,7 +184,7 @@ export class Race{
  if(r.x>hi||r.x<lo){r.x=clamp(r.x,lo,hi);r.dx=-r.dx*.2}
  r.off=Math.abs(r.x)>5.4&&!r.jump&&(mod(r.s)<459||mod(r.s)>=merge)
  if(r.off)r.clean=false
- let speed=stats.speed*(r.id?20.05-r.id*.24+.4*Math.sin(r.id+r.s*.033):20)
+ let speed=stats.speed*(!human?20.05-r.id*.24+.4*Math.sin(r.id+r.s*.033):20)
  let goal=k.brake?0:k.gas?speed*(r.boost?1.28:chute?1.16:1)*(r.off?.66:1)*(r.slow?.67:1):0
  r.v+=clamp(goal-r.v,-dt*(k.brake?25:k.gas?14:9),dt*stats.accel*(r.boost?21:8))
  const prev=r.s
@@ -235,7 +244,7 @@ export class Race{
  for(let bomb of this.bombs){
  bomb.t-=dt
  if(bomb.t>0)continue
- if(Math.abs(bomb.s-this.p.s)<42)this.emit('pop',null,bomb)
+ if(Math.abs(bomb.s-this.p.s)<42||this.p2&&Math.abs(bomb.s-this.p2.s)<42)this.emit('pop',null,bomb)
  for(let r of this.racers){
  if(r.done||r.recovery||(bomb.path||0)!==r.path||Math.hypot(bomb.s-r.s,bomb.x-r.x)>5)continue
  if(r.jump&&r.airTime<=windowTime)this.surf(r)

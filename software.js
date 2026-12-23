@@ -4,9 +4,11 @@ export function software(){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false})
  const colorCache=new WeakMap(),vp=new Matrix4(),mvp=new Matrix4(),fr=new Frustum()
  let W,H,f,image,pixels,depth,sky,themeKey,frgb=[181,237,255]
- function setSize(w,h){
+ let panels=1,offset=0
+ function setSize(w,h,views=1){
+ panels=views
  const k=Math.min(1,Math.sqrt(390000/(w*h)))
- canvas.width=W=Math.ceil(w*k);canvas.height=H=Math.ceil(h*k);themeKey=null
+ W=Math.ceil(w*k/panels);canvas.width=W*panels;canvas.height=H=Math.ceil(h*k);themeKey=null
  canvas.style.width=w+'px';canvas.style.height=h+'px'
  image=ctx.createImageData(W,H);pixels=new Uint32Array(image.data.buffer);depth=new Float32Array(W*H)
  sky=new Uint32Array(W*H)
@@ -85,7 +87,7 @@ export function software(){
  let A=1/az,B=1/bz,C=1/cz
  tri(W*.5+ax*A,H*.5+ay*A,A,W*.5+bx*B,H*.5+by*B,B,W*.5+cx*C,H*.5+cy*C,C,c)
  }}
- return {domElement:canvas,setSize,setPixelRatio(){},render(scene,camera){
+ return {domElement:canvas,setSize,setPanel(i){offset=i*W},setPixelRatio(){},render(scene,camera){
  scene.updateMatrixWorld();camera.updateMatrixWorld()
  vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);fr.setFromProjectionMatrix(vp)
  const theme=scene.userData.theme
@@ -96,6 +98,6 @@ export function software(){
  }
  pixels.set(sky);depth.fill(0)
  scene.traverseVisible(draw)
- ctx.putImageData(image,0,0)
+ ctx.putImageData(image,offset,0)
  }}
 }

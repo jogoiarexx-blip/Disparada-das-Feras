@@ -3,14 +3,15 @@ import {createWorld} from './scene.js'
 import {circuits} from './circuits.mjs'
 import {Race} from './race.mjs'
 // Exercita a construção, troca de pista e projeção CPU sem depender de GPU/DOM real.
-let frames=0
+let frames=0,offsets=[],samples=[]
 globalThis.innerWidth=640;globalThis.innerHeight=360;globalThis.devicePixelRatio=1
 globalThis.window={addEventListener(){}}
 globalThis.document={createElement(type){
  assert.equal(type,'canvas')
  return {width:0,height:0,style:{},getContext(kind){
   if(kind!=='2d')return null
-  return {fillText(){},createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(data){
+  return {fillText(){},createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(data,x){
+    offsets.push(x);if(frames>=22)samples.push(data.data.slice())
     assert.ok(data.data.some(x=>x>0));frames++
   }}
  }}
@@ -31,3 +32,19 @@ for(const [i,mirror] of [...circuits.map((_,i)=>[i,false]),[11,true],[10,true],[
 world.configure({quality:'auto',reduced:true});world.show(0,0,[1,2,3]);assert.ok(!world.stats().trailVisible)
 assert.equal(frames,22)
 console.log('Smoke CPU: 22 quadros, 12 cenários, cosméticos, perfis, LOD de feras e espelhamento projetados sem exceções.')
+
+const shape=world.setCourse(circuits[0])
+const pair=new Race(shape.curve,()=>{},0,false,circuits[0],false,null,{mount:7,bots:6})
+world.configure({quality:'auto',reduced:false})
+world.clean();world.draw(pair,0,3,0)
+assert.equal(world.stats().panels,2)
+assert.deepEqual(offsets.slice(-2),[0,320])
+assert.ok(samples[0].some((v,i)=>v!==samples[1][i]))
+pair.p.s=470;pair.p2.s=750;pair.time=52
+world.draw(pair,55,0,1/60)
+assert.ok(samples[2].some((v,i)=>v!==samples[3][i]))
+world.clean();world.show(1,0)
+assert.equal(world.stats().panels,1);assert.equal(offsets.at(-1),0)
+world.draw(new Race(shape.curve),0,3,0)
+assert.equal(world.stats().panels,1)
+console.log('CP11 • duas vistas distintas, separação de 280 m, volta à estrebaria e corrida individual OK.')

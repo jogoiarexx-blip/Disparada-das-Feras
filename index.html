@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d2646">
 <title>Disparada das Feras • A Copa dos Ventos</title>
 <link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -52,7 +52,7 @@
  </g>
  </svg>
  <div class="actions">
- <button class="primary" id="start"><svg><use href="#play"/></svg>JOGAR</button>
+ <div class="startPair"><button class="primary" id="start"><svg><use href="#play"/></svg>JOGAR</button><button id="duelOpen"><svg><use href="#pad"/></svg>2 jogadores</button></div>
  <div class="homeModes">
  <button id="homeCup"><span>Campeonato</span><small>4 copas</small></button>
  <button id="homeFree"><span>Corrida livre</span><small>12 pistas</small></button>
@@ -104,6 +104,10 @@
 <button id="pause" class="round" hidden aria-label="Pausar"><svg viewBox="0 0 24 24"><path stroke-width="5" d="M8 5v14M16 5v14"/></svg></button>
 </div>
 <div id="hud" hidden>
+ <div id="duoHud" hidden>
+  <div class="duoSide" id="side0"></div><div class="duoSide" id="side1"></div>
+  <div id="duoClock"></div>
+ </div>
  <div class="standing"><b id="pos">8º</b><span>/ 8</span></div>
  <div class="lap"><i></i><small>VOLTA</small><span id="lap">1/3</span></div>
  <div id="clock"></div><div id="raceName"></div>
@@ -123,6 +127,20 @@
  </div>
 </div>
 <div id="shade" hidden>
+<section class="panel" id="duelSetup" hidden aria-labelledby="duelTitle">
+ <h2 id="duelTitle">Duelo no sofá</h2>
+ <div class="duoPlayers">
+  <div><label for="rider0">J1 • Esquerda</label><div id="portrait0"></div><select id="rider0"></select>
+   <p>WASD · Espaço para saltar<br>Q turbo · E item · Shift esquerdo para derrapar</p></div>
+  <div><label for="rider1">J2 • Direita</label><div id="portrait1"></div><select id="rider1"></select>
+   <p>Setas · Enter para saltar<br>/ turbo · . item · Shift direito para derrapar</p></div>
+ </div>
+ <div class="duoPick"><label>Pista<select id="duelCourse"></select></label><label>Rivais<select id="duelBots"></select></label></div>
+ <p id="padState"></p>
+ <p class="duoFine">3 voltas • Sem fichas ou recordes de carreira</p>
+ <div class="duoButtons"><button class="menu">Voltar</button><button class="primary" id="duelGo">Largar</button></div>
+</section>
+<section class="panel" id="duelResult" hidden><h2 id="duelWinner"></h2><div id="duelPodium" class="podium"></div><div id="duelTimes"></div><button class="primary again">Revanche</button><button id="duelChange">Trocar pista e feras</button><button class="menu">Menu inicial</button></section>
 <div class="panel" id="deal" hidden role="dialog" aria-modal="true" aria-labelledby="dealTitle">
  <h2 id="dealTitle"></h2><p id="dealCost"></p><p id="dealResult" aria-live="polite"></p>
  <button id="pay" class="primary">Confirmar compra</button><button id="cancelDeal">Cancelar</button>
@@ -152,12 +170,12 @@
 <p>Salte no verde para pegar os toldos e as rampas. Nas balsas, siga as faixas verdes. Acelere nos últimos 0,35 s da contagem para largar com turbo.</p>
 <button class="primary" id="back">Entendi</button>
 </div>
-<div class="panel" id="paused" hidden><h2>Pausa</h2><button class="primary" id="resume">Continuar</button><button class="again">Reiniciar</button><button id="cameraMode">Câmera próxima</button><button class="menu">Menu inicial</button></div>
-<div class="panel" id="result" hidden><h2 id="place"></h2><p id="total"></p><div id="splits"></div><p id="summary"></p><p id="prize"></p><p id="feedback"></p>
+<div class="panel" id="paused" hidden><h2>Pausa</h2><p id="padNotice" hidden></p><button class="primary" id="resume">Continuar</button><button class="again">Reiniciar</button><button id="cameraMode">Câmera próxima</button><button class="menu">Menu inicial</button></div>
+<div class="panel" id="result" hidden><h2 id="place"></h2><div id="racePodium" class="podium" hidden></div><p id="total"></p><div id="splits"></div><p id="summary"></p><p id="prize"></p><p id="feedback"></p>
 <div id="league" hidden><h3 id="leagueTitle"></h3><div id="table"></div></div>
 <button class="primary again" id="advance">Correr de novo</button><button id="change">Escolher pista</button><button class="menu">Menu inicial</button></div>
 <div class="panel" id="learned" hidden><h2 id="rating"></h2><p id="advice"></p><button class="primary again">Treinar de novo</button><button id="afterTrain">Ir para a corrida</button><button class="menu">Menu inicial</button></div>
 <div class="panel" id="failed" hidden><h2>Corrida indisponível</h2><p>Ative a aceleração gráfica ou abra em outro navegador.</p><button class="menu">Voltar</button></div>
 </div>
-<script type="module" src="game.js"></script>
+<script type="module" src="game.js?v=11"></script>
 </body></html>

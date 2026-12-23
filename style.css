@@ -435,3 +435,63 @@ body:has(#hud:not([hidden])) .tools{top:auto;bottom:3.5vh;right:var(--edge)}
 }
 
 #brand button:focus-visible,#wardrobe button:focus-visible{outline:2px solid #ffe572;outline-offset:2px}
+
+/* CP11 • disputa local */
+.startPair,.duoPlayers,.duoPick,.duoButtons{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+#brand .startPair button{width:100%;border-radius:.75em;min-height:2em;font-size:clamp(17px,min(2.4vw,3.6vh),34px);white-space:nowrap}
+#brand #duelOpen{background:linear-gradient(#acfff0,#44ddc5);box-shadow:inset 0 -.14em #129995,0 .14em var(--ink);font-size:clamp(15px,min(2vw,3.2vh),30px)}
+#duelSetup{width:min(720px,95vw);gap:1.6vh}
+#duelSetup label{display:block;font:400 clamp(17px,2.8vh,26px) Lilita}
+.duoPlayers>div{background:#091f3fcc;border-radius:16px;padding:12px;border-top:4px solid #3bedd5;color:#64ffea}
+.duoPlayers>div+div{border-color:#ff7265;color:#ff928a}
+#duelSetup select{width:100%;border-radius:9px;border:1px solid #78a6cc;padding:8px;background:#173b62;color:white;font:900 clamp(12px,1.75vh,18px) Nunito;margin:6px 0}
+#duelSetup .duoPlayers svg{width:min(10vh,13vw);height:min(10vh,13vw);margin-top:6px;stroke:none}
+.duoPlayers p,.duoFine,#padState{font-size:clamp(12px,1.75vh,16px);color:#e4f1ff}
+.duoPick{text-align:left;grid-template-columns:1.6fr 1fr}
+.duoFine{color:#a4ccee}
+#duelSetup .duoButtons button{width:100%;font-size:clamp(18px,3vh,28px)}
+#hud.split>*:not(#map):not(#duoHud){display:none!important}
+#hud.split #map{top:auto;bottom:2.5vh;left:50%;transform:translateX(-50%);width:min(18vw,24vh);z-index:2}
+#duoHud,.duoSide{position:absolute;inset:0}
+.duoSide{width:50%;--player:#43f9e0;border-right:2px solid #0b2148}
+#side1{left:50%;--player:#ff796e;border:0;border-left:2px solid #e7f7ff}
+.duoTag,.duoSpeed,#duoClock,.duoMessage{position:absolute;border:2px solid #cde9ff99;border-radius:13px;background:#081c3de6;padding:.4em .65em;font-size:clamp(13px,min(1.65vw,3vh),29px)}
+.duoTag{display:flex;align-items:center;gap:.5em;top:2.6vh;left:1.45vw;color:white;border-color:var(--player)}
+.duoTag strong,.duoSpeed span{color:var(--player);font-weight:400}
+.duoRank{font-size:.9em}
+.duoFace svg{width:2.6em!important;height:2.6em!important;stroke:none!important}
+.duoSpeed{left:1.45vw;bottom:3.5vh;min-width:min(18vw,220px)}
+#side1 .duoSpeed{left:auto;right:1.45vw}
+.duoSpeed b{font-size:1.4em;font-weight:400}
+.duoEnergy{height:.45em;background:#030d25;overflow:hidden;border-radius:6px;margin:.2em 0}
+.duoEnergy i{display:block;height:100%;background:var(--player)}
+.duoMessage,#duoClock{left:50%;transform:translateX(-50%);text-align:center;color:#ffea8a;top:19vh;max-width:95%;width:max-content}
+.duoMessage:empty{display:none}
+#duoClock{top:2.6vh;z-index:2}
+body.dueling .tools{top:2.5vh;bottom:auto;right:1.45vw}
+body.dueling #audio,body.dueling #expand{display:none}
+.podium{display:flex;align-items:end;gap:6px;justify-content:center;width:100%}
+.podium>div{flex:1;max-width:130px;display:flex;align-items:center;flex-direction:column;gap:2px;font-size:clamp(12px,1.65vh,18px)}
+.podium span{font:400 clamp(17px,2.9vh,30px) Lilita;display:grid;place-items:center;background:linear-gradient(#ecf7ff,#86a5cf);border-radius:8px 8px 2px 2px;width:100%;height:3.6vh;min-height:24px;color:#10284c}
+.podium .pod0 span{height:5vh;background:linear-gradient(#fff692,#ffaf16)}
+.podium .pod2 span{height:3vh;background:linear-gradient(#ffcb8d,#d58239)}
+.podFace svg{width:clamp(30px,5.7vh,60px)!important;height:clamp(30px,5.7vh,60px)!important;stroke:none!important}
+#duelTimes{display:grid;width:100%;gap:6px}
+#duelTimes div{display:flex;justify-content:space-between;background:#0b2543;padding:8px 12px;border-radius:8px}
+#duelTimes b{color:#8deada}
+@media(max-aspect-ratio:1/1){.startPair,.duoPlayers,.duoPick{gap:6px}#duelSetup{padding:14px 10px}.duoPlayers>div{padding:7px;min-width:0}.duoPlayers p{font-size:11px}.duoTag{font-size:11px}.duoFace{display:none}#duoClock{top:11vh}#duoHud .duoMessage{font-size:12px;top:23vh}.duoSpeed{font-size:12px}.dueling .tools{top:12vh}.dueling #pause{font-size:16px}}
+@media(max-height:500px) and (orientation:landscape){#duelSetup .duoPlayers svg{width:7vh;height:7vh}#duelSetup{gap:5px}.duoPlayers>div{padding:5px}#duelSetup select{padding:4px;margin:3px 0}.duoTag{font-size:12px}.duoSpeed{font-size:11px}}
+
+body.dueling:has(#hud:not([hidden])) .tools{top:2.6vh;bottom:auto}
+#duoHud .duoFace .ouch,#duelSetup .ouch,.podium .ouch,#duoHud .happyEyes,#duelSetup .happyEyes,.podium .roundEyes{display:none}
+@media(max-aspect-ratio:1/1){body.dueling:has(#hud:not([hidden])) .tools{top:11vh}}
+
+@keyframes sobePodio{0%{opacity:0;transform:translateY(12px) scale(.85)}72%{transform:translateY(-4px) scale(1.04)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .podium.celebrate>div{animation:sobePodio .38s ease-out both}
+ .podium.celebrate .pod1{animation-delay:.1s}
+ .podium.celebrate .pod0{animation-delay:.22s}
+}
+#result:has(.podium:not([hidden])){gap:clamp(6px,1.1vh,13px)}
+#result:has(.podium:not([hidden])) button{font-size:clamp(15px,2.6vh,23px)}
+#duelSetup .duoPlayers>div{min-width:0}

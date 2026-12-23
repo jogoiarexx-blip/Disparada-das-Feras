@@ -1,10 +1,26 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.9.0 · Copa Vendaval, 12 circuitos e modo espelhado**
+**v0.10.0 · Duelo no sofá, 12 circuitos e pódio**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
+
+## CP11 · Duelo no sofá
+
+No menu, abra **2 jogadores**, escolha as duas feras liberadas, uma pista e de zero a seis bots. Os dois lados usam uma só simulação, os mesmos cestos e eventos. A partida termina quando os dois jogadores completam três voltas. O duelo é local no computador, sem fichas, recordes de carreira ou avanço de copa.
+
+| Ação | J1 à esquerda | J2 à direita |
+|---|---|---|
+| Correr, frear e virar | WASD | Setas |
+| Salto | Espaço | Enter ou numérico 0 |
+| Turbo | Q | / ou numérico 1 |
+| Item | E | . ou numérico 2 |
+| Derrapagem | Shift esquerdo | Shift direito |
+
+Com um controle, ele dirige J2 e o teclado fica disponível para J1. Com dois já conectados na largada, o primeiro dirige J1 e o segundo J2. Use RT/LT, direcional, A, B, X e RB. A perda de um controle pausa a partida. Reconecte e retome com Start ou continue com o teclado.
+
+A câmera abre a largada e mostra a fera de frente na chegada. A opção de efeitos reduzidos desliga esses movimentos e a animação do pódio. Os perfis de qualidade compartilham a cena 3D. A tela dividida reduz o alcance de detalhes e limita a resolução total.
 
 ## v0.8.0 — Copa Vendaval
 

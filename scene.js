@@ -5,9 +5,9 @@ import {circuits,crossings,targets,tolerance} from './circuits.mjs'
 import {road,gate,merge,split} from './route.mjs'
 import {hazard,hotCrossings,hasEvents} from './hazards.mjs'
 import {detailMaps,propsMaterial,floorMaterial,palette,RenderBudget,animatedWater,isDetailMesh,contactMaterial} from './graphics.js'
-import {software} from './software.js'
+import {software} from './software.js?v=11'
 import * as T from './three.js'
-import {L,mod,clamp,colors} from './race.mjs'
+import {L,mod,clamp,colors} from './race.mjs?v=11'
 const PI=Math.PI, sin=Math.sin, cos=Math.cos, V=(...a)=>new T.Vector3(...a)
 export function layout(course){
  const path=new T.CatmullRomCurve3(course.points.map(a=>V(...a)),true)
@@ -42,7 +42,7 @@ export const mini=first.mini
 const tetra=new T.BufferGeometry()
 tetra.setAttribute('position',new T.Float32BufferAttribute([-1,1,0,0,-1,0,1,1,0],3))
 tetra.computeVertexNormals()
-const boxG=new T.BoxGeometry(),lowOrbG=new T.SphereGeometry(1,5,4),orbG=new T.SphereGeometry(1,9,6),rockG=new T.DodecahedronGeometry(1),diskG=new T.CylinderGeometry(1,1,1,14),coneG=new T.ConeGeometry(1,1,8),poleG=new T.CylinderGeometry(.75,1,1,7)
+const fineG=new T.SphereGeometry(1,15,10),boxG=new T.BoxGeometry(),lowOrbG=new T.SphereGeometry(1,5,4),orbG=new T.SphereGeometry(1,9,6),rockG=new T.DodecahedronGeometry(1),diskG=new T.CylinderGeometry(1,1,1,14),coneG=new T.ConeGeometry(1,1,8),poleG=new T.CylinderGeometry(.75,1,1,7)
 const materials=new Map(),base=propsMaterial
 function material(c){if(c.isMaterial)return c;if(!materials.has(c))materials.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return materials.get(c)}
 function group(parent,x=0,y=0,z=0){let g=new T.Group();parent.add(g);g.position.set(x,y,z);return g}
@@ -550,6 +550,23 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
   if(s%9===0)quad(s,s+.5,a*6.11,a*6.51,.026,theme.ground)
  }
  if(theme.sections.includes(s))district(local(s,0),id,theme)
+ if(s%12===0){
+  for(const a of [-1,1]){
+   const k=Math.floor(s/12),ridge=local(s,a*(port||swamp?8.2:18),0)
+   if(port||swamp){
+    box(ridge,swamp?0x574331:0x824633,0,-2.3,0,.56,4.7,.56)
+    box(ridge,theme.edge,0,.12,0,.72,.25,.72)
+    if(port&&k%3===0){cyl(ridge,0x39445b,a*.48,-.55,0,.69,.3,.69,0,0,PI/2);cyl(ridge,cream,a*.48,-.55,0,.37,.32,.37,0,0,PI/2)}
+    if(swamp)for(let j=0;j<5;j++)shape(ridge,coneG,j%2?0x389960:0x83c84b,a*(.8+j*.35),.25,j*.58,.22,1.5+.55*sin(j+k),.23,0,0,a*.22)
+   }else{
+    const height=1.3+1.1*cos(.44*k+a)+.38*sin(k)
+    const bank=windy?0x726fa0:fire?0x864855:rain?0x367568:orchard?0x578e32:0x689c39
+    rock(ridge,bank,0,-1.5,0,4.3,2.15+height,6.9)
+    rock(ridge,windy?theme.edge:fire?0xc37b51:rain?0x59aca0:0x99ce51,0,height+.13,0,3.25,.89,5.3)
+    if(k%3===0)for(let j=-1;j<=1;j++)rock(ridge,theme.roof,-a*(3.65+.5*cos(j)),.15,j*1.45,.83,.78+.35*sin(k+j),.94)
+   }
+  }
+ }
  }
  if(!grid&&!bridge&&(s%75===15&&s!==465||s===890))flags(local(s,0))
  if(!windy&&!fire&&!rain&&!port&&!orchard&&[55,190,345,489,637,830].includes(s)){
@@ -702,13 +719,13 @@ function mount(scene,id,breed=id%3){
  for(const a of [-1,1]){orb(head,0x476680,a*.54,.57,-.25,.2,.28,.16);orb(head,0x22374d,a*.59,.22,-.73,.105,.14,.08);orb(head,cream,a*.59,.27,-.79,.034,.035,.027);shape(head,coneG,0xc9f2ff,a*.42,.7,-.63,.23,.73,.23,.3,0,-a*.3);rock(head,0xc3e7fa,a*.37,1.01,-.6,.29,.22,.27)}
  for(let j=0;j<3;j++)rock(g,0x93cade,0,1.57,.63+j*.24,.24,.21,.22);bake(face,head)
  }else if(!hop){
- orb(g,fur,0,.85,.08,.79,.76,1.18)
+ shape(g,id<2?fineG:orbG,fur,0,.85,.08,.79,.76,1.18)
  orb(g,0xffc079,0,.65,.15,.71,.5,1.08)
  orb(g,coat,0,1.12,-.76,.81,.62,.5)
  const head=new T.Group()
  const skull=group(head,0,-1.25,.8)
- orb(skull,fur,0,1.48,-1.01,.81,.79,.81)
- orb(skull,0xab6339,0,1.37,-1.59,.68,.51,.48)
+ shape(skull,id<2?fineG:orbG,fur,0,1.48,-1.01,.81,.79,.81)
+ shape(skull,id<2?fineG:orbG,0xab6339,0,1.37,-1.59,.68,.51,.48)
  orb(skull,brown,0,1.47,-1.98,.46,.26,.15)
  orb(skull,0x331a24,0,1.12,-1.93,.29,.14,.088)
  for(let a of [-1,1]){
@@ -764,6 +781,22 @@ function mount(scene,id,breed=id%3){
  for(let a of [-1,1])for(let j=0;j<3;j++)shape(g,coneG,cream,a*.651,1.17,.49+j*.23,.12,.37,.128,0,0,-a*.9)
  }
  bake(face,head)
+ }
+ // Aplicações já entram no lote da sela. Mantêm a silhueta de costas.
+ for(const a of [-1,1]){
+  tagged(box(g,coat,a*.72,1.22,.32,.12,.55,.82,-.13,0,a*.12),1)
+  box(g,cream,a*.795,1.06,.34,.028,.062,.76,-.13)
+  tagged(box(g,coat,a*.62,1.22,.77,.32,.45,.12,.21,0,a*.12),1)
+  box(g,gold,a*.62,1.21,.86,.14,.14,.045,.14,0,PI/4)
+  if(breed===0)for(let j=0;j<3;j++)rock(g,0xf4a856,a*(.45+.105*j),.79+.14*j,1.03-j*.12,.12,.15,.09)
+  if(breed===1)for(let j=0;j<3;j++)shape(g,coneG,0xf5c060,a*(.41+j*.1),1.33,.65-j*.11,.12,.42,.15,-.56,0,-a*.29)
+  if(breed===2)for(let j=0;j<4;j++)rock(g,0xc49c66,a*(.76-j*.055),1.09,.51+j*.185,.11,.14,.16)
+  if(breed===3)for(let j=0;j<4;j++)rock(g,0xb393fa,a*.85,1.12+.15*sin(j),.79+j*.14,.13,.19,.14)
+  if(breed===4)for(let j=0;j<4;j++)shape(g,coneG,0xffc066,a*.63,1.15,.5+j*.14,.15,.38,.17,-.88,0,-a*.4)
+  if(breed===5)for(let j=0;j<3;j++)rock(g,0xffc389,a*.51,1.12,.57+j*.12,.14,.09,.16)
+  if(breed===6)for(let j=0;j<4;j++)orb(g,0xc5f575,a*(.86-.05*j),.92+.12*sin(j),.35+j*.18,.106,.085,.15)
+  if(breed===7)for(let j=0;j<3;j++)rock(g,0x64e7ec,a*.78,1.02+j*.09,.36+j*.21,.094,.15,.21)
+  if(breed===8)for(let j=0;j<3;j++)rock(g,0x9ed6ea,a*(.82-j*.12),1.08+j*.05,.61+j*.23,.17,.18,.26)
  }
  orb(g,brown,0,1.44,.17,.72,.24,.78)
  tagged(orb(g,coat,0,1.5,.12,.72,.18,.74),1)
@@ -862,7 +895,7 @@ export function createWorld(container){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(61,1,.12,490),rotors=[]
  scene.fog=new T.FogExp2(0xb5edff,.008)
  const {sky:skybox,water,waterClock}=sky(scene)
- const budget=new RenderBudget();let warmed=false,settings=preferences()
+ const budget=new RenderBudget();let panels=1,warmed=false,settings=preferences()
  const effectiveScale=()=>settings.quality==='low'?Math.min(.73,budget.scale):settings.quality==='high'?Math.max(.86,budget.scale):budget.scale
  if(context){for(const tex of Object.values(detailMaps)){tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());renderer.initTexture(tex)}}
  scene.add(new T.HemisphereLight(0xfff9eb,0xffceac,1.95))
@@ -906,9 +939,17 @@ export function createWorld(container){
  }
  setCourse(circuits[0])
  let drivers=colors.map((_,i)=>mount(scene,i))
+ const originalRival=drivers[1],guests=new Map([[1,originalRival]])
+ function rival(r){
+  const b=r?.breed??1
+  if(!guests.has(b))guests.set(b,mount(scene,1,b))
+  drivers[1].root.visible=false
+  drivers[1]=guests.get(b)
+ }
  const choices=[drivers[0],mount(scene,0,1),mount(scene,0,2),mount(scene,0,3),mount(scene,0,4),mount(scene,0,5),mount(scene,0,6),mount(scene,0,7),mount(scene,0,8)]
  function select(id){for(let m of choices)m.root.visible=false;drivers[0]=choices[id];choices[id].root.visible=true}
  function show(id,t,look=defaultLook()){
+ setPanels(1)
  const {at,frame}=geometry
  select(id)
  for(let m of drivers.slice(1))m.root.visible=false
@@ -933,7 +974,7 @@ export function createWorld(container){
  if(!tiny)camera.setViewOffset(innerWidth,innerHeight,-innerWidth*.188,0,innerWidth,innerHeight)
  else camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*.075,innerWidth,innerHeight)
  skybox.position.copy(camera.position)
- for(let [mid,props,floor,detail] of chunks){const d=Math.abs(mod(mid-s+450)-450);props.visible=floor.visible=d<210;detail.visible=d<(effectiveScale()<.85?60:100)}
+ for(let [mid,props,floor,detail] of chunks){const d=Math.abs(mod(mid-s+450)-450);props.visible=floor.visible=d<210;detail.visible=d<(panels===2?50:effectiveScale()<.85?60:100)}
  waterClock.value=t
  render()
  camera.clearViewOffset()
@@ -1041,10 +1082,14 @@ export function createWorld(container){
   if(sparkBatch){let n=0;for(const p of particles)if(p.visible){p.updateMatrix();sparkBatch.setMatrixAt(n,p.matrix);sparkBatch.setColorAt(n++,p.material.color)}sparkBatch.count=n;sparkBatch.instanceMatrix.needsUpdate=true;if(sparkBatch.instanceColor)sparkBatch.instanceColor.needsUpdate=true}
   renderer.render(scene,camera)
  }
+ function setPanels(n){
+ if(panels===n)return
+ panels=n;size()
+ }
  function size(){
  let w=innerWidth,h=innerHeight
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(1900000/(w*h)))*effectiveScale())
- renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt((panels===2?1350000:1900000)/(w*h)))*effectiveScale())
+ if(context)renderer.setSize(w,h);else renderer.setSize(w,h,panels);camera.aspect=w/h/panels;camera.updateProjectionMatrix()
  }
  function configure(raw){
  settings=preferences(raw)
@@ -1088,23 +1133,49 @@ export function createWorld(container){
   const plume=group(root);for(let j=0;j<5;j++)orb(plume,0xffb55e,0,.55+j*.38,0,.75-j*.1,.38,.75-j*.1)
   root.visible=false;return {root,cart,allegory,bellows,tell,plume,ferry,moon,roof,flag}
  })
- let zoom=0
+ const zoom=[0,0]
  function draw(race,t,count,dt){
- if(context&&budget.update(dt))size()
+  setPanels(race.p2?2:1)
+  if(context&&budget.update(dt))size()
+  select(race.p.breed);applyLook(drivers[0],race.look||defaultLook())
+  rival(race.p2);applyLook(drivers[1],race.look2||defaultLook())
+  if(panels===1)return view(race,t,count,dt,0)
+  // Uma cena, dois recortes. Física, ondas e partículas avançam uma vez.
+  if(context)renderer.setScissorTest(true)
+  try{
+   for(let i=0;i<2;i++){
+    if(context){
+     const width=innerWidth/2
+     renderer.setViewport(i*width,0,width,innerHeight)
+     renderer.setScissor(i*width,0,width,innerHeight)
+    }else renderer.setPanel(i)
+    view(race,t,count,dt,i)
+   }
+  }finally{
+   if(context){renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight)}
+   else renderer.setPanel(0)
+  }
+ }
+ function view(race,t,count,dt,slot){
  const {frame,at,routeAt}=geometry
- let player=race.p,s=player.s,x=player.x
- select(player.breed);applyLook(drivers[0],race.look||defaultLook())
+ let player=slot?race.p2:race.p,s=player.s,x=player.x
  for(let m of drivers)m.root.visible=false
- const portrait=innerHeight>innerWidth,compact=race.closeView!==false
+ const portrait=camera.aspect<.74,compact=race.closeView!==false
  const camDist=portrait?9.8:(compact?6.55:8.15)+(player.breed===5?1.46:0)
- zoom+=((player.boost?1:0)-zoom)*Math.min(1,dt*7)
+ zoom[slot]+=((player.boost?1:0)-zoom[slot])*Math.min(1,dt*7)
  const y=portrait||!compact?5.55:3.95
  camera.position.copy(routeAt(s-camDist,x*.91,y+.47*player.h,player.path))
  const target=routeAt(s+9,x*.76,(compact&&!portrait?(player.breed===5?1.15:1.52):1.72)+.22*player.h,player.path)
+ const reveal=settings.reduced||race.practice?0:Math.max(0,(count-1.35)/1.65)
+ if(reveal)camera.position.lerp(at(s-10,x*.5+reveal*2.4,6.2),reveal)
+ if(player.done&&!settings.reduced&&!race.practice){
+  camera.position.copy(at(s+5.9,x+3.65,2.8))
+  target.copy(at(s,x,1.52))
+ }
  skybox.position.copy(camera.position)
  if(mirrored){camera.position.x*=-1;target.x*=-1}
  camera.lookAt(target)
- camera.fov=(portrait?73:compact?64:61)+zoom*6
+ camera.fov=(portrait?73:compact?64:61)+(settings.reduced?0:zoom[slot]*6)+reveal*5
  camera.updateProjectionMatrix()
  const launch=!race.practice&&race.time<1.15
  signal.visible=launch
@@ -1121,9 +1192,9 @@ export function createWorld(container){
  waterClock.value=t
  for(let [mid,props,floor,detail] of chunks){
  const d=mod(mid-s+L/2)-L/2
- props.visible=d>-75&&d<(effectiveScale()<.85?145:185)
+ props.visible=d>-75&&d<(panels===2?140:effectiveScale()<.85?145:185)
  floor.visible=Math.abs(d)<204
- detail.visible=props.visible&&Math.abs(d)<(effectiveScale()<.85?60:100)
+ detail.visible=props.visible&&Math.abs(d)<(panels===2?50:effectiveScale()<.85?60:100)
  }
  for(let fan of rotors)fan.rotation.z=t*.8
  for(const [i,m] of eventModels.entries()){
@@ -1137,7 +1208,7 @@ export function createWorld(container){
  }
  const weather=atmospheres[identity[course.id].weather]
  motes.visible=!!context&&!settings.reduced
- if(motes.visible){moteGeo.setDrawRange(0,effectiveScale()<.85?48:96);motes.position.copy(at(s+8,x,-1));moteMaterial.uniforms.clock.value=t;moteMaterial.uniforms.flow.value=weather[1];moteMaterial.uniforms.rise.value=weather[2];moteMaterial.uniforms.kind.value=weather[3];moteMaterial.uniforms.tint.value.set(weather[0])}
+ if(motes.visible){moteGeo.setDrawRange(0,panels===2||effectiveScale()<.85?48:96);motes.position.copy(at(s+8,x,-1));moteMaterial.uniforms.clock.value=t;moteMaterial.uniforms.flow.value=weather[1];moteMaterial.uniforms.rise.value=weather[2];moteMaterial.uniforms.kind.value=weather[3];moteMaterial.uniforms.tint.value.set(weather[0])}
  drops.visible=!!course.rain&&!context&&!settings.reduced
  if(drops.visible){
   drops.position.copy(at(s+7,x,0))
@@ -1159,9 +1230,9 @@ export function createWorld(container){
  }
  for(let r of race.racers){
  const m=drivers[r.id],{root,body,ribbon,feet,shadow,face,rider,hop}=m
- root.visible=!r.id||Math.abs(r.s-s)<115
+ root.visible=r===player||Math.abs(r.s-s)<(panels===2?85:115)
  if(!root.visible)continue
- const near=!r.id||Math.abs(r.s-s)<(effectiveScale()<.85?38:62);setNear(m,near)
+ const near=r===player||Math.abs(r.s-s)<(panels===2?32:effectiveScale()<.85?38:62);setNear(m,near)
  root.position.copy(routeAt(r.s,r.x,r.recovery?-1.8*sin(PI*r.recovery/1.2):0,r.path))
  if(r.armor||r.shield&&Math.sin(t*12)>0){
   const ring=armor[r.id];ring.visible=true;ring.position.copy(root.position)
@@ -1194,7 +1265,8 @@ export function createWorld(container){
  }
  shadow.scale.x=.91-r.h*.13
  }
- trail.visible=(race.look?.[2]??-1)>=0&&player.v>5&&!settings.reduced; if(trail.visible)updateTrail(drivers[0].root.position,t,race.look[2],frame(s).yaw)
+ const paint=slot?race.look2:race.look
+ trail.visible=(paint?.[2]??-1)>=0&&player.v>5&&!settings.reduced; if(trail.visible)updateTrail(drivers[slot].root.position,t,paint[2],frame(s).yaw)
  for(let i=race.boxes.length;i<items.length;i++)items[i].visible=false
  race.boxes.forEach((b,i)=>{let o=items[i];o.visible=!b.cd&&mod(b.s-s+12)<120;if(o.visible){o.position.copy(at(b.s,b.x,1.44+.21*sin(t*4+i)));o.rotation.y=frame(b.s).yaw+.35*sin(t*3)}})
  bombs.forEach(({fruit,ring,inner},i)=>{
@@ -1209,7 +1281,7 @@ export function createWorld(container){
  ring.rotation.x=inner.rotation.x=-PI/2+frame(b.s).d.y;ring.scale.setScalar(5);inner.scale.setScalar(5*b.t/1.2);fruit.scale.setScalar(1+.2*sin(t*26))
  }
  })
- for(let p of particles)if(p.visible){let d=p.userData;d.t-=dt;p.position.addScaledVector(d.v,dt);d.v.y-=16*dt;p.rotation.x+=dt*7;p.scale.setScalar(.34*d.t);p.visible=d.t>0}
+ if(!slot)for(let p of particles)if(p.visible){let d=p.userData;d.t-=dt;p.position.addScaledVector(d.v,dt);d.v.y-=16*dt;p.rotation.x+=dt*7;p.scale.setScalar(.34*d.t);p.visible=d.t>0}
  const left=gate-mod(s)
  wind.visible=course.id==='queda'&&left<115&&left>-13
  if(wind.visible){
@@ -1221,17 +1293,17 @@ export function createWorld(container){
  hot.scale.setScalar(2.64*clamp(left/24,.05,1))
  beacon.position.y=1.2+.14*sin(t*6)
  for(let w of waves){
- w.life=Math.max(0,w.life-dt);w.obj.visible=w.life>0
+ if(!slot)w.life=Math.max(0,w.life-dt);w.obj.visible=w.life>0
  if(!w.obj.visible)continue
  let v=1-w.life/.52
  w.shell.scale.setScalar(.2+v*5.25);w.shell.position.y=.2+v*.7
  w.foam.scale.setScalar(.1+v*4);w.foam.position.y=.18+v*1.45
  }
- if((player.boost||player.drift>.44)&&dt>0)burst(s-1,x,1,player.path)
+ if(!player.done&&(player.boost||player.drift>.44)&&dt>0)burst(s-1,x,1,player.path)
  render()
  }
  function clean(){
- signal.visible=confetti.visible=false;zoom=0
+ signal.visible=confetti.visible=false;zoom.fill(0)
  for(const m of eventModels)m.root.visible=false
  phantom.root.visible=drops.visible=wind.visible=motes.visible=trail.visible=false
  for(const o of [...armor,...vines])o.visible=false
@@ -1242,5 +1314,5 @@ export function createWorld(container){
  for(let b of bombs)b.ring.visible=b.fruit.visible=b.inner.visible=false
  for(let m of choices)m.shadow.scale.x=.91
  }
- return {draw,burst,show,select,explosion,clean,setCourse,configure,stats:()=>({webgl:!!context,scale:effectiveScale(),weather:identity[course.id].weather,visibleProxies:drivers.filter(m=>m.root.visible&&m.proxy.visible).length,trailVisible:trail.visible,ms:budget.avg,calls:renderer.info?.render.calls,triangles:renderer.info?.render.triangles,textures:renderer.info?.memory.textures,programs:renderer.info?.programs.length,mirrored,coreTriangles:chunks.reduce((n,c)=>n+c[1].geometry.attributes.position.count/3,0),detailTriangles:chunks.reduce((n,c)=>n+c[3].geometry.attributes.position.count/3,0),visibleDetailSectors:chunks.filter(c=>c[3].visible).length})}
+ return {draw,burst,show,select,explosion,clean,setCourse,configure,stats:()=>({panels,webgl:!!context,scale:effectiveScale(),weather:identity[course.id].weather,visibleProxies:drivers.filter(m=>m.root.visible&&m.proxy.visible).length,trailVisible:trail.visible,ms:budget.avg,calls:renderer.info?.render.calls,triangles:renderer.info?.render.triangles,textures:renderer.info?.memory.textures,programs:renderer.info?.programs.length,mirrored,coreTriangles:chunks.reduce((n,c)=>n+c[1].geometry.attributes.position.count/3,0),detailTriangles:chunks.reduce((n,c)=>n+c[3].geometry.attributes.position.count/3,0),visibleDetailSectors:chunks.filter(c=>c[3].visible).length})}
 }
