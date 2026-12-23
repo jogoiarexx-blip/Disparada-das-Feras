@@ -495,3 +495,12 @@ body.dueling:has(#hud:not([hidden])) .tools{top:2.6vh;bottom:auto}
 #result:has(.podium:not([hidden])){gap:clamp(6px,1.1vh,13px)}
 #result:has(.podium:not([hidden])) button{font-size:clamp(15px,2.6vh,23px)}
 #duelSetup .duoPlayers>div{min-width:0}
+/* Reserva a faixa central para o relógio e deixa livre a pausa de J2. */
+@media(min-aspect-ratio:1/1){
+ #side1 .duoTag{left:auto;right:calc(3vw + clamp(46px,5vw,95px))}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .duoTag{font-size:clamp(10px,1.8vw,13px)}
+ .duoTag .duoFace{display:none}
+ #duoClock{font-size:12px}
+}

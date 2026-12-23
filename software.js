@@ -7,7 +7,7 @@ export function software(){
  let panels=1,offset=0
  function setSize(w,h,views=1){
  panels=views
- const k=Math.min(1,Math.sqrt(390000/(w*h)))
+ const k=Math.min(1,Math.sqrt((panels===2?310000:390000)/(w*h)))
  W=Math.ceil(w*k/panels);canvas.width=W*panels;canvas.height=H=Math.ceil(h*k);themeKey=null
  canvas.style.width=w+'px';canvas.style.height=h+'px'
  image=ctx.createImageData(W,H);pixels=new Uint32Array(image.data.buffer);depth=new Float32Array(W*H)

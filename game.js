@@ -10,7 +10,7 @@ import {mirrorSteer,mirrorMini,mirrorText} from './mirror.mjs'
 import {profile,profileKey,award,owns,purchase,cups,cupAvailable,mirrorAvailable,recordBook} from './cup.mjs'
 import {breeds,stableOrder,ratings,prices,gate,split,windowTime} from './route.mjs'
 import {Race,L,mod,fmt,colors} from './race.mjs?v=11'
-import {layout,createWorld} from './scene.js?v=11'
+import {layout,createWorld} from './scene.js?v=11b'
 const $=id=>document.getElementById(id),ctx=$('map').getContext('2d')
 let duel=null,controls=new Controls(),padLabel=''
 let settings=preferences(),intent='',wardCat=0,wardChoice=-1,preview=null

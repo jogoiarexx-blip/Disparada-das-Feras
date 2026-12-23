@@ -5,7 +5,7 @@ import {circuits,crossings,targets,tolerance} from './circuits.mjs'
 import {road,gate,merge,split} from './route.mjs'
 import {hazard,hotCrossings,hasEvents} from './hazards.mjs'
 import {detailMaps,propsMaterial,floorMaterial,palette,RenderBudget,animatedWater,isDetailMesh,contactMaterial} from './graphics.js'
-import {software} from './software.js?v=11'
+import {software} from './software.js?v=11b'
 import * as T from './three.js'
 import {L,mod,clamp,colors} from './race.mjs?v=11'
 const PI=Math.PI, sin=Math.sin, cos=Math.cos, V=(...a)=>new T.Vector3(...a)
@@ -688,7 +688,8 @@ function kangaroo(body,g,face){
   }
  }
 }
-function mount(scene,id,breed=id%3){
+function mount(scene,id,breed=id%3,lightweight=false){
+ const orb=(g,c,...a)=>shape(g,lightweight?lowOrbG:orbG,c,...a)
  const root=group(scene),body=group(root),g=new T.Group(),coat=colors[id],brown=0x4a241e,gold=0xffba32
  let fur=[0xd58238,0x99604b,0xf1a34e,0x985137,0xe9bd7d,0xab6036,0xc38152,0xdf9252][id]
  if(breed===1)fur=0xb8571e
@@ -938,7 +939,7 @@ export function createWorld(container){
   return geometry
  }
  setCourse(circuits[0])
- let drivers=colors.map((_,i)=>mount(scene,i))
+ let drivers=colors.map((_,i)=>mount(scene,i,i%3,!context&&i>=2))
  const originalRival=drivers[1],guests=new Map([[1,originalRival]])
  function rival(r){
   const b=r?.breed??1
@@ -974,7 +975,7 @@ export function createWorld(container){
  if(!tiny)camera.setViewOffset(innerWidth,innerHeight,-innerWidth*.188,0,innerWidth,innerHeight)
  else camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*.075,innerWidth,innerHeight)
  skybox.position.copy(camera.position)
- for(let [mid,props,floor,detail] of chunks){const d=Math.abs(mod(mid-s+450)-450);props.visible=floor.visible=d<210;detail.visible=d<(panels===2?50:effectiveScale()<.85?60:100)}
+ for(let [mid,props,floor,detail] of chunks){const d=Math.abs(mod(mid-s+450)-450);props.visible=floor.visible=d<210;detail.visible=d<(panels===2?context?50:35:effectiveScale()<.85?60:100)}
  waterClock.value=t
  render()
  camera.clearViewOffset()
@@ -1134,9 +1135,16 @@ export function createWorld(container){
   root.visible=false;return {root,cart,allegory,bellows,tell,plume,ferry,moon,roof,flag}
  })
  const zoom=[0,0]
+ let slowFrames=0
  function draw(race,t,count,dt){
   setPanels(race.p2?2:1)
   if(context&&budget.update(dt))size()
+  if(context&&panels===2&&dt>0){
+   slowFrames=dt>.052?slowFrames+1:0
+   if(slowFrames>=8&&budget.scale>.64&&settings.quality!=='high'){
+    budget.scale=Math.max(.63,budget.scale-.18);slowFrames=0;size()
+   }
+  }
   select(race.p.breed);applyLook(drivers[0],race.look||defaultLook())
   rival(race.p2);applyLook(drivers[1],race.look2||defaultLook())
   if(panels===1)return view(race,t,count,dt,0)
@@ -1192,9 +1200,9 @@ export function createWorld(container){
  waterClock.value=t
  for(let [mid,props,floor,detail] of chunks){
  const d=mod(mid-s+L/2)-L/2
- props.visible=d>-75&&d<(panels===2?140:effectiveScale()<.85?145:185)
- floor.visible=Math.abs(d)<204
- detail.visible=props.visible&&Math.abs(d)<(panels===2?50:effectiveScale()<.85?60:100)
+ props.visible=d>-75&&d<(panels===2?context?140:106:effectiveScale()<.85?145:185)
+ floor.visible=panels===2?d>-40&&d<148:Math.abs(d)<204
+ detail.visible=props.visible&&Math.abs(d)<(panels===2?context?50:35:effectiveScale()<.85?60:100)
  }
  for(let fan of rotors)fan.rotation.z=t*.8
  for(const [i,m] of eventModels.entries()){
@@ -1232,7 +1240,7 @@ export function createWorld(container){
  const m=drivers[r.id],{root,body,ribbon,feet,shadow,face,rider,hop}=m
  root.visible=r===player||Math.abs(r.s-s)<(panels===2?85:115)
  if(!root.visible)continue
- const near=r===player||Math.abs(r.s-s)<(panels===2?32:effectiveScale()<.85?38:62);setNear(m,near)
+ const near=r===player||Math.abs(r.s-s)<(panels===2?context?32:17:effectiveScale()<.85?38:62);setNear(m,near)
  root.position.copy(routeAt(r.s,r.x,r.recovery?-1.8*sin(PI*r.recovery/1.2):0,r.path))
  if(r.armor||r.shield&&Math.sin(t*12)>0){
   const ring=armor[r.id];ring.visible=true;ring.position.copy(root.position)
