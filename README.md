@@ -1,10 +1,16 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.12.0 · Missões por pista e pilotos selecionáveis**
+**v0.13.0 · Passeio 3D, clima e curvas inclinadas**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
+
+## CP14 · Passeio 3D
+
+No menu, abra **Passeio 3D** e use as setas para trocar de pista. Arraste a barra até o trecho desejado. A câmera começa a 151 m da largada, perto da primeira passagem temática. Use **Correr** para disputar uma prova livre desde a largada.
+
+Em **Opções → Clima das pistas**, escolha Dinâmico, Calmo ou Intenso. Veja [os novos trechos das 12 pistas, as animações e o teste de desempenho](docs/CP14_PASSEIO.md).
 
 ## CP13 · Missões e pilotos
 

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d2646">
 <title>Disparada das Feras • A Copa dos Ventos</title>
 <link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -66,8 +66,27 @@
  <div class="homeUtility"><button id="homeMastery">Maestria</button><button id="homeRecords">Recordes</button><button id="homeSettings">Opções</button><button id="how">Como jogar</button></div>
  </div>
  </div>
- <div id="course"><svg><use href="#flag"/></svg>4 copas <i></i> 12 pistas</div>
+ <button id="course"><svg><use href="#flag"/></svg>Passeio 3D <i></i> 12 pistas <span>›</span></button>
  <div id="record" hidden></div>
+</section>
+<section id="visit" hidden aria-label="Passeio 3D">
+ <header>
+  <button class="round menu" aria-label="Voltar ao menu">‹</button>
+  <div><small id="visitTag"></small><h2 id="visitTitle"></h2><p id="visitPlace"></p></div>
+ </header>
+ <div id="visitBar">
+  <div class="visitScrub">
+   <input id="visitRange" type="range" min="0" max="899" step="1" aria-label="Posição na pista em metros">
+   <span id="visitMeter"></span>
+  </div>
+  <div class="visitActions">
+   <button id="visitPrev" aria-label="Pista anterior">‹</button>
+   <button id="visitPlay">Pausar</button>
+   <button id="visitNext" aria-label="Próxima pista">›</button>
+   <button class="primary" id="visitRun">Correr <svg><use href="#flag"/></svg></button>
+  </div>
+ </div>
+ <div id="visitLoad">Preparando pista…</div>
 </section>
 <section id="stable" hidden>
 <button class="round" id="leave" aria-label="Voltar ao menu">‹</button>
@@ -167,6 +186,7 @@
  <div class="settingsRows">
  <label for="level">Rivais nas corridas livres e duelos</label><select id="level"><option value="0">Passeio</option><option value="1">Festival</option><option value="2">Lenda</option></select>
  <label for="quality">Qualidade gráfica</label><select id="quality"><option value="auto">Automática</option><option value="low">Econômica</option><option value="high">Alta</option></select>
+ <label for="climate">Clima das pistas</label><select id="climate"><option value="auto">Dinâmico</option><option value="calm">Calmo</option><option value="intense">Intenso</option></select>
  <label for="effects">Efeitos reduzidos</label><input id="effects" type="checkbox">
  <label for="autoGas">Aceleração automática</label><input id="autoGas" type="checkbox">
  <label for="settingsSound">Som</label><input id="settingsSound" type="checkbox">
@@ -197,5 +217,5 @@
 <div class="panel" id="learned" hidden><h2 id="rating"></h2><p id="advice"></p><button class="primary again">Treinar de novo</button><button id="afterTrain">Ir para a corrida</button><button class="menu">Menu inicial</button></div>
 <div class="panel" id="failed" hidden><h2>Corrida indisponível</h2><p>Ative a aceleração gráfica ou abra em outro navegador.</p><button class="menu">Voltar</button></div>
 </div>
-<script type="module" src="game.js?v=13"></script>
+<script type="module" src="game.js?v=14"></script>
 </body></html>

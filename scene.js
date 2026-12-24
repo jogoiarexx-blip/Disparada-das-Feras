@@ -1,14 +1,16 @@
+import {density,createWeather} from './weather.mjs'
+import {districts,sector,span,bankAt,climateMode} from './passages.mjs'
 import {pilots,validPilot} from './pilots.mjs'
 import {crowns} from './mastery.mjs'
 import {movingX} from './events.mjs'
-import {identity,atmospheres} from './identity.mjs'
-import {pose,footPose,motion} from './poses.mjs?v=13'
+import {identity} from './identity.mjs'
+import {pose,footPose,motion,posture} from './poses.mjs?v=14'
 import {colorOf,defaultLook,preferences} from './cosmetics.mjs'
 import {circuits,crossings,targets,tolerance} from './circuits.mjs'
 import {road,gate,merge,split} from './route.mjs'
 import {hazard,hotCrossings,hasEvents} from './hazards.mjs'
-import {fronts,roadWeather,detailMaps,propsMaterial,floorMaterial,palette,RenderBudget,animatedWater,isDetailMesh,contactMaterial} from './graphics.js?v=13'
-import {software} from './software.js?v=13'
+import {fronts,roadWeather,detailMaps,propsMaterial,floorMaterial,palette,RenderBudget,animatedWater,isDetailMesh,contactMaterial} from './graphics.js?v=14'
+import {software} from './software.js?v=14'
 import * as T from './three.js'
 import {L,mod,clamp,colors} from './race.mjs?v=13'
 const PI=Math.PI, sin=Math.sin, cos=Math.cos, V=(...a)=>new T.Vector3(...a)
@@ -24,9 +26,14 @@ export function layout(course){
  const frame=s=>frames[Math.round(mod(s)*2)%(L*2)]
  function at(s,x=0,y=0){
   let a=mod(s)*2,i=Math.floor(a),f=frames[i],g=frames[(i+1)%(L*2)]
-  return f.p.clone().lerp(g.p,a-i).addScaledVector(f.rt,x).add(V(0,y,0))
+  const u=a-i,b=f.bank+(g.bank-f.bank)*u
+  const out=f.p.clone().lerp(g.p,u).addScaledVector(f.rt,x)
+  out.y+=y+clamp(x,-9,9)*b
+  return out
  }
  const curve=s=>clamp(frame(s+6).d.clone().sub(frame(s-6).d).dot(frame(s).rt)*4,-1.25,1.25)
+ // A inclinação visual não muda a curva usada pela simulação.
+ frames.forEach((f,i)=>{f.bank=bankAt(course.id,i/2,curve(i/2))})
  const X=frames.map(f=>f.p.x),Z=frames.map(f=>f.p.z)
  const minX=Math.min(...X),maxX=Math.max(...X),minZ=Math.min(...Z),maxZ=Math.max(...Z)
  function routeAt(s,x,y,path){
@@ -59,11 +66,12 @@ const pick=a=>a[Math.floor(random()*a.length)]
 const light=V(-.5,1,.35).normalize()
 // Bake sunlight and merge pieces into one draw call per chunk.
 function bake(parent,source,filter=()=>true){
- let pos=[],col=[],tags=[],v=V(),n=V(),normal=new T.Matrix3()
+ let closed=true,pos=[],col=[],tags=[],v=V(),n=V(),normal=new T.Matrix3()
  source.updateMatrixWorld(true)
  source.traverse(o=>{
  if(!o.isMesh||!filter(o))return
  let geo=o.geometry,idx=geo.index,m=o.matrixWorld,c=o.material.color
+ if(geo===tetra||geo.type==='PlaneGeometry'||geo.type==='RingGeometry'||m.determinant()<0)closed=false
  normal.getNormalMatrix(m)
  for(let j=0;j<(idx?idx.count:geo.attributes.position.count);j++){
  let i=idx?idx.getX(j):j
@@ -74,7 +82,7 @@ function bake(parent,source,filter=()=>true){
  pos.push(v.x,v.y,v.z);col.push(c.r*l,c.g*l,c.b*(l+.07))
  }
  })
- const mesh=meshData(parent,pos,col);if(tags.length)mesh.userData.cosmeticTags=tags;return mesh
+ const mesh=meshData(parent,pos,col);mesh.geometry.userData.closed=closed;if(tags.length)mesh.userData.cosmeticTags=tags;return mesh
 }
 function meshData(g,pos,col,mat=base){
  let geom=new T.BufferGeometry()
@@ -367,6 +375,124 @@ function district(g,id,theme){
   box(g,gold,0,6.7,0,18,.6,1.4);for(let j=-3;j<=3;j++)shape(g,coneG,j%2?c:gold,j*2.5,7.7,0,.55,1.3,.6)
  }
 }
+// A faixa central fica livre até pelo menos 7 m de altura.
+// Cada peça entra no lote do setor ao qual pertence.
+function passage(g,id,k,theme){
+ const edge=theme.edge,dark=districts[id][3],gold=0xffcb55,glow=0xbfffff
+ const beam=(x,y,X,Y,w,c,z=0,d=.55)=>{
+  box(g,c,(x+X)/2,(y+Y)/2,z,Math.hypot(X-x,Y-y)+.04,w,d,0,0,Math.atan2(Y-y,X-x))
+ }
+ const arch=(rx,ry,y,c,n,start=0,stop=PI)=>{
+  for(let i=0;i<n;i++){
+   const a=start+(stop-start)*i/n,b=start+(stop-start)*(i+1)/n
+   beam(rx*cos(a),y+ry*sin(a),rx*cos(b),y+ry*sin(b),.49,c)
+  }
+ }
+ const end=k===0||k===6
+ for(const a of [-1,1]){
+  const x=8.3*a
+  if(id==='mangue'){
+   const high=7.8+sin(k*5+a)
+   beam(10*a,-2,x,4,1.46,0x613624,0,1.5)
+   beam(x,4,6*a,high,1.08,wood,0,1)
+   beam(6*a,high,-a,10+.8*cos(k),.84,0x65442e)
+   for(let i=0;i<4;i++){
+    rock(g,i%2?0x36865d:0x1b6248,a*(2.4*i+.2),10.5-i*.38,-1,2.95,1.3,4.9)
+    box(g,0x559440,a*(5+i),high+.3-i*.43,.33,.11,1+i*.42,.13)
+   }
+   shape(g,lowOrbG,0xd6ff89,a*7.8,3.1,.9,.22,.3,.22)
+   continue
+  }
+  if(id==='queda'){
+   for(let j=0;j<3;j++){
+    const h=8+3*sin(k*2+j+a)
+    rock(g,j===2?0x86bedc:0x495577,a*(10.7+j*.23),h*.3,-2.6*j,2.75,h*.78,3.4)
+    box(g,j%2?0xacebff:0x65dafe,8.02*a,h*.48,-2.6*j,.33,h,1.68)
+    box(g,0xf0ffff,7.86*a,h*.51,-2.6*j,.28,h*.81,.3)
+    rock(g,cream,8.2*a,.15,-2.6*j,.82,.42,1.55)
+   }
+   continue
+  }
+  if(id==='observatorio'||id==='lua'){
+   shape(g,coneG,dark,x,1.7,0,.97,5,.94)
+   shape(g,lowOrbG,glow,x,4,0,.49,.49,.49)
+   if(id==='lua'){
+    const v=8+cos(k*1.4+a)*.5
+    beam(x,4,a*6.7,v,.13,glow)
+    beam(a*6.7,v,0,10,.13,glow)
+    rock(g,0xffffcf,a*6.7,v,0,.45,.45,.45)
+   }
+   continue
+  }
+  const naval=id==='porto',large=['mina','fornos','coroa','vila'].includes(id)
+  const height=naval?11.8:end?9.4:8.6
+  box(g,naval?cream:dark,x,height/2-.5,0,large?1.02:.52,height+1,.87)
+  for(const y of [1.4,5.5,height-.5])box(g,large?edge:gold,x,y,0,large?1.2:.7,.37,1.04)
+  if(naval){
+   beam(x,height,0,8,.12,wood)
+   if(k%2===Number(a>0))shape(g,tetra,k%3?edge:0xff6857,x,height+.34,0,1.18,.41,.1,0,0,PI/2)
+   beam(x,3,12*a,9,.18,cream)
+   continue
+  }
+  if(id==='vila'){
+   beam(x,5,5.2*a,8,.74,edge)
+   box(g,0x69dfff,x,4.6,.61,.5,7,.33)
+   box(g,cream,x,5,.79,.094,5,.11)
+   for(const y of [2.1,6.4])box(g,dark,x,y,.65,1.2,.21,.8)
+  }
+  if(id==='pomar'){
+   beam(x,5.4,5.4*a,8,.39,wood)
+   for(let j=0;j<4;j++){
+    rock(g,j%2?edge:0x46832e,a*(2*j+1),8.74+.33*sin(j+k),0,1.86,.84,1.52)
+    shape(g,lowOrbG,j%2?0xff6740:gold,a*(2*j+1),7.86,0,.41,.49,.41)
+   }
+  }
+  if(id==='mina'||id==='fornos'){
+   beam(x,4,5.5*a,8.5,1.24,dark,0,1.23)
+   box(g,id==='mina'?glow:0xff7131,x,3,.56,.4,2.28,.2)
+   if(id==='mina'){
+    rock(g,0x4d3850,10*a,4,-3,2.3,7.2,6)
+    for(let j=0;j<3;j++)shape(g,coneG,[0xefa036,0xffcf59,0xffedaf][j],a*8.35,2+j*.67,-2-j,.53,4+j,.54,0,0,a*.09)
+   }else{
+    for(let j=0;j<2;j++)box(g,j?0xff8235:0x442944,8.1*a,1.65+j*.13,-4,.32,j?.16:.71,8)
+   }
+  }
+  if(id==='coroa'||id==='carnaval'){
+   for(let j=-1;j<=1;j++)shape(g,coneG,j?gold:edge,x+.42*j,height+.3,0,.37,j?1.06:2.3,.36)
+   box(g,id==='coroa'?0xbd3038:k%2?0x21d7bd:0xff638a,7.9*a,5.7,.62,.91,3.1,.13)
+   box(g,gold,7.9*a,5.21,.73,.51,.51,.12,0,0,.7854)
+  }
+ }
+ if(id==='feira'){
+  beam(-8.3,8.7,8.3,8.7,.13,wood)
+  for(let j=-2;j<3;j++){
+   const y=8.6+((k+j)&1)*.78
+   shape(g,coneG,[edge,0xffcf43,0x16baaa,0xff5454,cream][(j+2+k)%5],j*3.21,y,0,1.82,1.16,1.82)
+   cyl(g,cream,j*3.21,y-.58,0,1.68,.12,1.68)
+   box(g,wood,j*3.21,y-.72,0,.09,.74,.09)
+  }
+ }
+ if(id==='pomar'||id==='vila'||id==='mina'||id==='fornos'){
+  beam(-8.4,8.42,8.4,8.42,.67,dark,0,1.21)
+  if(k<6&&id!=='pomar')box(g,id==='vila'?0x485e80:0x402e46,0,9,-4,17,.61,8.9)
+  if(id!=='pomar')for(const x of [-4.3,0,4.3])box(g,id==='fornos'?0xffac49:id==='mina'?gold:glow,x,8,.1,2,.14,.66)
+ }
+ if(id==='observatorio'){
+  arch(8.4,6,4,k%2?0x6778ce:glow,16)
+  beam(-7,7.6,6,10.5,.17,gold)
+  rock(g,0xffbb51,3,9.83,0,.76,.76,.76)
+ }else if(id==='lua'){
+  shape(g,lowOrbG,k%2?0xfff7cd:glow,0,10,0,.7,1.4,.62)
+  if(end)arch(8.8,4.6,6,0x9a87ec,12)
+ }else if(id==='carnaval'||id==='coroa'){
+  arch(8.3,3.3,6,id==='coroa'?gold:k%2?0xff73b3:0x55ffe6,12)
+  for(let j=-4;j<=4;j++){
+   const t=PI*.5+j*.26
+   shape(g,lowOrbG,j%2?cream:gold,8.3*cos(t),6+3.3*sin(t),.35,.18,.18,.18)
+  }
+  if(id==='coroa')box(g,0x54eaff,0,9.35,.42,1.17,1.17,.39,0,0,PI/4)
+ }
+}
 function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  const {pads,obstacles,id}=course,port=id==='porto',orchard=id==='pomar'
  const village=id==='vila',swamp=id==='mangue',falls=id==='queda',rain=course.rain,fire=course.cup==='brasa',windy=course.cup==='vendaval'
@@ -376,11 +502,18 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  let g=new T.Group(),pos=[],col=[]
  const local=(s,x,y=0)=>{let p=group(g);p.position.copy(at(s,x,y));p.rotation.y=frame(s).yaw;return p}
  function quad(s,e,a,b,y,c,shift=0,branch=0){
- let cl=new T.Color(c),v=[routeAt(s,a,y,branch),routeAt(s,b,y,branch),routeAt(e,b+shift,y,branch),routeAt(e,a+shift,y,branch)]
+ let cl=new T.Color(c)
+ if(y===0&&a===-7.5&&sector(s)>=0&&sector(s)<span){
+  const opaque=['mina','vila','fornos','mangue'].includes(id)
+  cl.multiplyScalar(opaque?(s%8<2?.46:.66):s%8<2?.71:.94)
+ }
+ let v=[routeAt(s,a,y,branch),routeAt(s,b,y,branch),routeAt(e,b+shift,y,branch),routeAt(e,a+shift,y,branch)]
  for(let idx of [0,1,2,0,2,3]){pos.push(...v[idx].toArray());col.push(cl.r,cl.g,cl.b)}
  }
  for(let s=start;s<start+30;s++){
  const grid=s<40||s>=884
+ const offset=sector(s),inside=offset>=0&&offset<=span
+ if(inside&&offset%8===0)passage(local(s,0),id,offset/8,theme)
  let bridge=s>=gate&&s<merge
  if(bridge&&(port||orchard)){
  const index=crossings.findIndex(d=>s>=d&&s<d+3)
@@ -521,7 +654,7 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  if(bridge&&sign>0)continue
  let x=sign*7
  quad(s,s+1,x-.44,x+.44,.035,Math.floor(s/(grid?2:3))%2?cream:grid?0xef354a:trim)
- quad(s,s+1,sign*5.38,sign*6.56,.014,grid?0x465777:bridge?0xba754a:0xe39b4a)
+ quad(s,s+1,sign*5.38,sign*6.56,.014,grid?0x465777:bridge?0xba754a:districts[id][3])
  if(grid){
   if(s%8===4)paddock(local(s,sign*12.05),sign,Math.floor(s/8)%5,trim)
   const barrier=local(s+.5,sign*7.81)
@@ -531,10 +664,11 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  }
  if(s%4===0){
  let p=local(s,sign*7.65)
- box(p,bridge?0x894028:wood,0,.55,0,.31,1.65,.31)
+ box(p,bridge?0x894028:districts[id][3],0,.55,0,.31,1.65,.31)
  box(p,0xffcf70,0,1.35,0,.37,.16,.37)
- for(let h of [.43,1.02])box(p,bridge?0xfabd51:0xffdfa3,0,h,0,.21,.22,4.35)
+ for(let h of [.43,1.02])box(p,bridge?0xfabd51:h>.5?theme.edge:cream,0,h,0,.21,.22,4.35)
  }
+ if(inside&&id!=='porto')continue
  if(!windy&&!fire&&!rain&&!port&&!bridge&&s%3===0){
  let p=local(s,sign*(8.5+random()*1.5))
  rock(p,pick([0x76ba25,0x4aab3b,0x90d734]),0,.19,0,.88,.63,.91)
@@ -619,7 +753,7 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
    for(let j=-1;j<=1;j++)shape(bush,lowOrbG,windy?0xbafaff:fire?0xffb33f:orchard?0xff8660:cream,0,.68+.12*cos(s+j),j*.46,.14,.17,.14)
   }
  }
- if(s%36===18&&(windy||rain||fire)){
+ if(!inside&&s%36===18&&(windy||rain||fire)){
   const a=s%72===18?1:-1,post=local(s,a*8.25)
   box(post,ink,0,1.63,0,.14,3.3,.16)
   box(post,ink,-a*.37,3.19,0,.85,.12,.16)
@@ -647,7 +781,7 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
   }
  }
  }
- if(!grid&&!bridge&&(s%75===15&&s!==465||s===890))flags(local(s,0))
+ if(!grid&&!bridge&&(s%75===15&&s!==465&&s!==165&&s!==765||s===890))flags(local(s,0))
  if(!windy&&!fire&&!rain&&!port&&!orchard&&[55,190,345,489,637,830].includes(s)){
  let p=local(s, s%2?-19:19)
  p.rotation.y+=s%2?.8:-.8
@@ -1024,7 +1158,15 @@ function mount(scene,id,breed=id%3,lightweight=false){
  tagged(orb(sash,scarf,0,-.04,-.29,.47,.18,.44),0)
  box(sash,0xffaf28,0,.185,1.15,.35,.08,.08,-.16);bake(ribbon,sash)
  let feet=[]
- if(!hop)for(let i=0;i<(breed===7?2:4);i++){
+ if(breed===3){
+ // O pé muscular substitui as quatro patas e acompanha a ondulação do casco.
+ for(let j=0;j<3;j++){
+  const pad=group(root,0,.25,.79-j*.74),sole=new T.Group()
+  orb(sole,0x2a9a89,0,0,0,.81,.29,.68)
+  orb(sole,0xc1f38b,0,-.11,0,.83,.15,.67)
+  bake(pad,sole);feet.push(pad)
+ }
+ }else if(!hop)for(let i=0;i<(breed===7?2:4);i++){
  let leg=group(root,i%2?.48:-.48,.64,breed===7?.16:i<2?.69:-.63)
  let f=new T.Group()
  if(breed===7){shape(f,poleG,0xdaad65,0,-.07,0,.1,.75,.12);orb(f,0xe4a747,0,-.43,-.14,.2,.10,.35)}else orb(f,fur,0,-.1,0,breed===6||breed===8?.34:.245,.37,breed===6||breed===8?.46:.28)
@@ -1034,7 +1176,7 @@ function mount(scene,id,breed=id%3,lightweight=false){
   for(const a of [-1,1])shape(f,lowOrbG,breed===2?cream:0x462835,a*.079,-.51,-.275,.084,.077,breed===2?.17:.083)
   if(breed!==3)cyl(f,breed===8?0xbfeaff:gold,0,-.327,0,.212,.056,.216)
  }
- bake(leg,f);feet.push(leg)
+ leg.userData.rest=leg.position.x;bake(leg,f);feet.push(leg)
  }
  let shadow=shape(root,shadowPlane,contactMaterial,0,.072,.05,1.26,1,1.88)
  shadow.userData.contact=true
@@ -1090,20 +1232,12 @@ export function createWorld(container){
  if(context){for(const tex of Object.values(detailMaps)){tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());renderer.initTexture(tex)}}
  scene.add(new T.HemisphereLight(0xfff9eb,0xffceac,1.95))
  let sun=new T.DirectionalLight(0xfff6e4,1.75);sun.position.copy(light);scene.add(sun)
- // Partículas de brasas/confete em um único draw call, sem alocações por frame.
- const moteGeo=new T.BufferGeometry(),positions=new Float32Array(96*3)
- for(let i=0;i<96;i++){positions[i*3]=sin(i*12.73)*18;positions[i*3+1]=(i*.83)%10;positions[i*3+2]=cos(i*8.17)*18}
- moteGeo.setAttribute('position',new T.BufferAttribute(positions,3))
- const moteMaterial=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-  uniforms:{clock:{value:0},gust:{value:1},flow:{value:0},rise:{value:1},kind:{value:0},tint:{value:new T.Color(0xffb44b)}},
-  vertexShader:'uniform float clock;uniform float gust;uniform float flow;uniform float rise;uniform float kind;void main(){vec3 p=position;p.y=mod(p.y+clock*rise,10.);p.x=mod(p.x+18.+clock*flow,36.)-18.;p.x+=sin(clock*1.2+p.z)*.7*gust;vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=clamp((kind==1.?46.*gust:30.)/max(1.,-v.z),1.,7.);}',
-  fragmentShader:'uniform vec3 tint;uniform float kind;void main(){vec2 d=gl_PointCoord-.5;float a=1.-smoothstep(.1,.5,length(kind==1.?d*vec2(3.,1.):d));if(kind==2.)a=1.-smoothstep(.25,.5,max(abs(d.x),abs(d.y)));gl_FragColor=vec4(tint,a*.56);}'
- })
- const motes=new T.Points(moteGeo,moteMaterial);motes.frustumCulled=false;motes.visible=false;scene.add(motes)
+ const field=createWeather(base)
+ scene.add(field.mesh)
+ let lastFront=null
  const chunks=[]
- function weatherAt(time){
-  const w=fronts(course,time,settings.reduced),theme=palette[course.id],clock=settings.reduced?0:time
+ function weatherAt(time,s=0){
+  const w=fronts(course,time,settings.reduced,settings.climate,s),theme=palette[course.id],clock=settings.reduced?0:time
   const tint=base.color.setRGB(w.light,w.light,w.light)
   if(course.rain)tint.r*=.91
   if(course.cup==='brasa'){tint.r*=1.09;tint.b*=.88}
@@ -1114,6 +1248,7 @@ export function createWorld(container){
   skybox.rotation.y=clock*(course.cup==='vendaval'?.025:.006)
   waterClock.value=clock;foamMix.value=w.foam
   roadWeather.value.set(clock,settings.quality==='low'?0:w.wet)
+  lastFront=w
   return w
  }
  let course,geometry,scenery,mirrored=false
@@ -1157,9 +1292,10 @@ export function createWorld(container){
  const {at,frame}=geometry
  select(id)
  for(let m of drivers.slice(1))m.root.visible=false
+ field.mesh.visible=false
  const m=drivers[0],s=71;setNear(m,true);applyLook(m,look)
- m.root.position.copy(at(s));m.root.rotation.set(0,frame(s).yaw,0)
- m.body.scale.setScalar(1);m.body.position.set(0,.046*sin(t*3),0);m.body.rotation.set(0,0,0)
+ m.root.position.copy(at(s));m.root.rotation.set(Math.asin(frame(s).d.y),frame(s).yaw,Math.atan(frame(s).bank),'YXZ')
+ m.body.scale.set(1,1+(settings.reduced?0:.016*sin(t*3+id)),1);m.body.position.set(0,.046*sin(t*3),0);m.body.rotation.set(0,0,0)
  m.rider.rotation.set(-.033*sin(t*3),0,0)
  if(!settings.reduced)celebrate(m,t,.48)
  m.face.rotation.set(.04*sin(t*3),.14*sin(t*2),0)
@@ -1170,7 +1306,10 @@ export function createWorld(container){
  m.ribbon.rotation.y=0
  trail.visible=look[2]>=0&&!settings.reduced; if(trail.visible)updateTrail(m.root.position,t,look[2],frame(s).yaw)
  m.hop?.(t,0,0,0,0,0)
- for(let leg of m.feet){leg.rotation.set(0,0,0);leg.position.y=.665}
+ for(let [i,leg] of m.feet.entries()){
+  leg.rotation.set(0,0,0);leg.position.x=leg.userData.rest||0
+  leg.position.y=id===3?.25+.028*sin(t*4+i*2):.665;leg.scale.setScalar(1)
+ }
  camera.aspect=innerWidth/innerHeight
  const tiny=camera.aspect<=1
  camera.fov=tiny?52:43
@@ -1210,12 +1349,6 @@ export function createWorld(container){
   for(let j=0;j<4;j++)cyl(obj,j%2?0xa9f540:0x398b3b,0,j*.16,0,.75-j*.09,.1,.75-j*.09)
   const spring=bake(scene,obj);spring.visible=false;return spring
  })
- const spray=new T.Group()
- for(let i=0;i<200;i++){
-  const x=random()*38-19,y=random()*14,z=random()*38-19
-  for(let d of [0,14])box(spray,0xc7f5ff,x,y+d,z,.025,.5,.025,.16,0,.12)
- }
- const drops=bake(scene,spray);drops.visible=false
  let fruit=new T.Group()
  orb(fruit,0xfc2630,0,0,0,.51,.55,.51)
  orb(fruit,0xfffaaf,.16,.22,.393,.105,.132,.085)
@@ -1302,7 +1435,7 @@ export function createWorld(container){
  if(context)renderer.setSize(w,h);else renderer.setSize(w,h,panels);camera.aspect=w/h/panels;camera.updateProjectionMatrix()
  }
  function configure(raw){
- settings=preferences(raw)
+ settings={...preferences(raw),climate:climateMode(raw?.climate)}
  if(context){const quality=settings.quality==='low'?1:settings.quality==='high'?8:4,cap=renderer.capabilities.getMaxAnisotropy();for(const tex of [detailMaps.props,detailMaps.road]){const a=Math.min(cap,quality);if(tex.anisotropy!==a){tex.anisotropy=a;tex.needsUpdate=true}}}
  size()
  }
@@ -1433,6 +1566,10 @@ export function createWorld(container){
   camera.position.copy(at(s+5.9,x+3.65,2.8))
   target.copy(at(s,x,1.52))
  }
+ if(race.tour){
+  camera.position.copy(at(s,0,3.1))
+  target.copy(at(s+15,0,3.42))
+ }
  skybox.position.copy(camera.position)
  if(mirrored){camera.position.x*=-1;target.x*=-1}
  camera.lookAt(target)
@@ -1450,7 +1587,7 @@ export function createWorld(container){
   confetti.position.copy(at(9,0,count>0?6.5+.4*sin(t*2):6.5-6.8*race.time))
   confetti.rotation.y=.46*t
  }
- const front=weatherAt(t)
+ const front=weatherAt(t,s)
  for(let [mid,props,floor,detail] of chunks){
  const d=mod(mid-s+L/2)-L/2
  props.visible=d>-75&&d<(panels===2?context?140:106:effectiveScale()<.85?145:185)
@@ -1479,14 +1616,12 @@ export function createWorld(container){
   obj.rotation.set(0,frame(b.s).yaw,q*PI*1.5)
   obj.scale.setScalar(1-q)
  }
- const weather=atmospheres[identity[course.id].weather]
- motes.visible=!!context&&!settings.reduced
- if(motes.visible){moteGeo.setDrawRange(0,panels===2||effectiveScale()<.85?48:96);motes.position.copy(at(s+8,x,-1));moteMaterial.uniforms.clock.value=t;moteMaterial.uniforms.flow.value=weather[1];moteMaterial.uniforms.gust.value=front.gust;moteMaterial.uniforms.rise.value=weather[2];moteMaterial.uniforms.kind.value=weather[3];moteMaterial.uniforms.tint.value.set(weather[0])}
- drops.visible=!!course.rain&&!context&&!settings.reduced
- if(drops.visible){
-  drops.position.copy(at(s+7,x,0))
-  drops.position.y-=5+(t*15)%14
+ const n=density(front,settings,panels===2,effectiveScale())
+ if(n){
+  field.mesh.position.copy(routeAt(s,0,0,player.path))
+  field.mesh.rotation.set(Math.asin(frame(s).d.y),frame(s).yaw,0,'YXZ')
  }
+ field.step(course.id,t,s,front,n)
  for(const ring of armor)ring.visible=false
  for(let i=0;i<vines.length;i++){
   const v=vines[i],c=race.springs[i]
@@ -1497,13 +1632,13 @@ export function createWorld(container){
  phantom.root.visible=!!ghost&&Math.abs(ghost.s-mod(s))<100&&Math.hypot(ghost.x-x,ghost.s-mod(s))>1.5
  if(phantom.root.visible){
   phantom.root.position.copy(routeAt(ghost.s,ghost.x,ghost.h,ghost.path))
-  phantom.root.rotation.y=frame(ghost.s).yaw-ghost.dx*.033
+  phantom.root.rotation.set(Math.asin(frame(ghost.s).d.y),frame(ghost.s).yaw-ghost.dx*.033,Math.atan(frame(ghost.s).bank),'YXZ')
   phantom.feet.forEach((foot,i)=>foot.rotation.x=sin(ghost.s+(i<2?PI:0)+i*.25)*.83)
   phantom.body.position.y=.1*Math.abs(sin(ghost.s))
  }
  for(let r of race.racers){
  const m=drivers[r.id],{root,body,ribbon,feet,shadow,face,rider,hop}=m
- root.visible=r===player||Math.abs(r.s-s)<(panels===2?85:115)
+ root.visible=!race.tour&&(r===player||Math.abs(r.s-s)<(panels===2?85:115))
  if(!root.visible)continue
  const near=r===player||Math.abs(r.s-s)<(panels===2?context?32:17:effectiveScale()<.85?38:62);setNear(m,near)
  root.position.copy(routeAt(r.s,r.x,r.recovery?-1.8*sin(PI*r.recovery/1.2):0,r.path))
@@ -1512,30 +1647,43 @@ export function createWorld(container){
   ring.position.y+=1+r.h+.32*sin(t*5);ring.rotation.y=t*3
  }
  let f=frame(r.s)
- root.rotation.order='YXZ';root.rotation.y=f.yaw-r.dx*.033;root.rotation.x=f.d.y
- const p=pose(r,t,count),{run,amp,ready,lean,crouch,squash,impact,air,win,lose}=p
- if(!near){m.proxy.position.y=r.h+p.bounce;m.proxy.rotation.z=-lean;continue}
- face.rotation.x=-.12*squash+.068*sin(run)*amp+.025*sin(t*3)+.12*lose-.06*win
- face.rotation.y=-r.dx*.027+.038*sin(t*3)+.11*ready*sin(t*7+r.id)+.12*win*sin(t*4)
+ root.rotation.order='YXZ';root.rotation.y=f.yaw-r.dx*.033;root.rotation.x=Math.asin(f.d.y);root.rotation.z=Math.atan(f.bank)
+ const p=pose(r,t,count),{run,amp,ready,crouch,squash,impact,air,win,lose}=p
+ if(!near){m.proxy.position.y=r.h+p.bounce;m.proxy.rotation.z=-p.lean;continue}
+ const q=posture(r,p,t,r.path?0:geometry.curve(r.s+4),settings.reduced)
+ const lean=q.turn
+ face.rotation.x=q.pitch-.12*squash+.068*sin(run)*amp+.025*sin(t*3)+.12*lose-.06*win
+ face.rotation.y=q.yaw-lean*.23-r.dx*.027+.038*sin(t*3)+.11*ready*sin(t*7+r.id)+.12*win*sin(t*4)
  rider.rotation.x=-.20*(r.boost?1:0)+.24*impact+.12*squash+.05*sin(run+.5)*amp-.14*ready-.12*Number(!!r.drift)+.14*lose
  rider.rotation.z=-.65*lean+.07*impact*sin(t*29)
  rider.rotation.y=0
  if(win&&!settings.reduced)celebrate(m,t,1)
- body.position.y=r.h+p.bounce-crouch+.08*win*Math.abs(sin(t*5))
+ body.position.y=r.h+p.bounce-crouch-q.drop+.08*win*Math.abs(sin(t*5))
  body.rotation.z=-lean
- body.scale.set(1+crouch*.25,1-crouch*.38,1+crouch*.18)
- body.rotation.x=.05*cos(run)*amp+(r.jump?.2*cos((r.air-r.jump)/r.air*PI):0)
+ body.scale.set(1+crouch*.25,1-crouch*.38+q.breath,1+crouch*.18+q.stretch)
+ body.rotation.x=.28*q.pitch+.05*cos(run)*amp+(r.jump?.2*cos((r.air-r.jump)/r.air*PI):0)
  ribbon.rotation.y=.24*sin(t*12)*(.25+amp)
  ribbon.rotation.x=.15*sin(t*17)*amp
  if(m.wheel)m.wheel.rotation.z=settings.reduced?0:t*2+r.s*.52
  animateAppendages(m,t,ready,air,lean)
  if(m.flex)m.flex.rotation.set(...motion(r.breed,p,t))
  for(let [i,leg] of feet.entries()){
- const f=footPose(p,i,r);leg.position.y=f.height;leg.rotation.x=f.x;leg.rotation.z=f.z
+ if(r.breed===3){
+   const wave=sin(run*2+i*2)
+   leg.position.y=r.h+.25+.055*wave*amp+.16*air
+   leg.position.x=lean*.38*(i-1)
+   leg.scale.set(1+.08*wave,.96-.19*wave,1+.15*amp)
+   continue
+  }
+  const f=footPose(p,i,r),side=i%2?1:-1
+  leg.position.x=leg.userData.rest+side*q.stance+lean*(i<2?-.07:.18)
+  leg.position.y=f.height-q.drop*.28
+  leg.rotation.x=f.x+(r.breed===6&&i<2?.33*air:0)
+  leg.rotation.z=f.z
  }
  if(hop){
   const push=amp*(1-air)
-  body.position.y=r.h+.035*sin(4*t)+.155*(1-cos(run))*push-crouch
+  body.position.y=r.h+.035*sin(4*t)+.155*(1-cos(run))*push-crouch-q.drop
   rider.rotation.x+=.075*sin(run)*push
   face.rotation.x-=.08*push*cos(run)
   hop(t,run,push,air,lean,squash)
@@ -1547,7 +1695,7 @@ export function createWorld(container){
  shadow.visible=!r.recovery
  }
  const paint=slot?race.look2:race.look
- trail.visible=(paint?.[2]??-1)>=0&&player.v>5&&!settings.reduced; if(trail.visible)updateTrail(drivers[slot].root.position,t,paint[2],frame(s).yaw)
+ trail.visible=!race.tour&&(paint?.[2]??-1)>=0&&player.v>5&&!settings.reduced; if(trail.visible)updateTrail(drivers[slot].root.position,t,paint[2],frame(s).yaw)
  for(let i=race.boxes.length;i<items.length;i++)items[i].visible=false
  race.boxes.forEach((b,i)=>{let o=items[i];o.visible=!b.cd&&mod(b.s-s+12)<120;if(o.visible){o.position.copy(at(b.s,b.x,1.44+.21*sin(t*4+i)));o.rotation.y=frame(b.s).yaw+.35*sin(t*3)}})
  bombs.forEach(({fruit,ring,inner},i)=>{
@@ -1569,7 +1717,7 @@ export function createWorld(container){
   wind.position.copy(at(gate,3.72,.15))
   wind.rotation.y=t*2
  }
- marker.visible=course===circuits[0]&&left<105&&left>0
+ marker.visible=!race.tour&&course===circuits[0]&&left<105&&left>0
  dashed.rotation.y=t*1.1
  hot.scale.setScalar(2.64*clamp(left/24,.05,1))
  beacon.position.y=1.2+.14*sin(t*6)
@@ -1598,7 +1746,7 @@ export function createWorld(container){
  signal.visible=confetti.visible=false;zoom.fill(0)
  for(const obj of gates)obj.visible=false
  for(const m of eventModels)m.root.visible=false
- phantom.root.visible=drops.visible=wind.visible=motes.visible=trail.visible=false
+ phantom.root.visible=wind.visible=field.mesh.visible=trail.visible=false
  for(const o of [...armor,...vines])o.visible=false
  marker.visible=false
  for(let item of items)item.visible=false
@@ -1607,5 +1755,5 @@ export function createWorld(container){
  for(let b of bombs)b.ring.visible=b.fruit.visible=b.inner.visible=false
  for(let m of choices){m.shadow.scale.set(1.26,1,1.88);m.shadow.position.set(0,.072,.05)}
  }
- return {draw,burst,show,select,explosion,clean,setCourse,configure,stats:()=>({panels,wake:wakes.findIndex(w=>w.visible),pilot:drivers[0].pilotId,pilot2:drivers[1].pilotId,barriers:gates.filter(o=>o.visible).length,crowned:!!drivers[0].crown?.visible,webgl:!!context,scale:effectiveScale(),weather:identity[course.id].weather,visibleProxies:drivers.filter(m=>m.root.visible&&m.proxy.visible).length,trailVisible:trail.visible,ms:budget.avg,calls:renderer.info?.render.calls,triangles:renderer.info?.render.triangles,textures:renderer.info?.memory.textures,programs:renderer.info?.programs.length,mirrored,coreTriangles:chunks.reduce((n,c)=>n+c[1].geometry.attributes.position.count/3,0),detailTriangles:chunks.reduce((n,c)=>n+c[3].geometry.attributes.position.count/3,0),visibleDetailSectors:chunks.filter(c=>c[3].visible).length})}
+ return {draw,burst,show,select,explosion,clean,setCourse,configure,stats:()=>({panels,climate:settings.climate,intensity:lastFront?.strength,weatherParticles:field.mesh.visible?field.mesh.geometry.drawRange.count/6:0,wake:wakes.findIndex(w=>w.visible),pilot:drivers[0].pilotId,pilot2:drivers[1].pilotId,barriers:gates.filter(o=>o.visible).length,crowned:!!drivers[0].crown?.visible,webgl:!!context,scale:effectiveScale(),weather:identity[course.id].weather,visibleProxies:drivers.filter(m=>m.root.visible&&m.proxy.visible).length,trailVisible:trail.visible,ms:budget.avg,calls:renderer.info?.render.calls,triangles:renderer.info?.render.triangles,textures:renderer.info?.memory.textures,programs:renderer.info?.programs.length,mirrored,coreTriangles:chunks.reduce((n,c)=>n+c[1].geometry.attributes.position.count/3,0),detailTriangles:chunks.reduce((n,c)=>n+c[3].geometry.attributes.position.count/3,0),visibleDetailSectors:chunks.filter(c=>c[3].visible).length})}
 }

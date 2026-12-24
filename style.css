@@ -585,3 +585,44 @@ body.dueling:has(#hud:not([hidden])) .tools{top:2.6vh;bottom:auto}
  #course{display:none}
  #wardTabs button{font-size:3vh}
 }
+/* CP14 · Visita livre */
+#home #course{display:flex;color:white;background:#0e254ae8;border:2px solid #ffe582;min-height:2.2em;border-radius:2em;padding:.22em .95em;white-space:nowrap}
+#course span{font-size:1.45em;color:#ffda38;line-height:1}
+#visit{position:absolute;inset:0;background:linear-gradient(#10284c73,transparent 26%,transparent 72%,#10284c80);--accent:var(--gold)}
+#visit header{display:flex;gap:1em;align-items:center;position:absolute;left:var(--edge);top:3vh}
+#visit header div,#visitBar{background:linear-gradient(145deg,#122e55f7,#081e3bea);border:2px solid #fff7;box-shadow:0 5px 18px #08193250;border-radius:20px;padding:12px 20px}
+#visit header div{border-left:5px solid var(--accent);text-shadow:0 2px #071835}
+#visitTag{font:900 clamp(11px,1.6vh,16px) Nunito;letter-spacing:.11em;color:var(--accent)}
+#visit h2{font-size:clamp(21px,4.3vh,42px);color:white}
+#visitPlace{color:#d4f8ff;font-size:clamp(12px,1.9vh,18px)}
+#visitBar{position:absolute;bottom:max(3vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(93vw,550px);padding:9px 16px 15px}
+.visitActions,.visitScrub{display:flex;align-items:center;gap:10px}
+#visitRange{flex:1;cursor:pointer;min-width:0;accent-color:var(--accent);height:28px}
+#visitMeter{width:55px;color:var(--accent);text-align:right;white-space:nowrap}
+.visitActions button{min-height:2.15em;font-size:clamp(16px,2.5vh,24px);padding:0 .7em;border-radius:13px}
+.visitActions #visitPrev,.visitActions #visitNext{font-size:clamp(25px,4vh,36px);width:1.6em;min-height:1.45em;color:#fff;border:2px solid #a6eaed;background:#28486c;box-shadow:none}
+#visitPlay{flex:1}
+#visitRun{flex:1.45}
+#visitLoad{position:absolute;inset:0;background:#10284cef;display:grid;place-items:center;font:400 28px Lilita;color:#ffdc48}
+@media(max-width:660px){
+ #visit header{gap:6px;max-width:98vw}
+ #visit header div{padding:8px 11px}
+ #visit h2{font-size:clamp(18px,5.4vw,27px)}
+ #visitPlace{font-size:11px}
+ body:has(#visit:not([hidden])) .tools{display:none}
+ #visitBar{padding:5px 10px 10px}
+ .visitActions{gap:5px}
+ .visitActions button{padding:0 .45em}
+ #visit .round{flex-shrink:0}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #home #course{left:auto;right:var(--edge);bottom:14vh;font-size:clamp(12px,3.7vh,17px)}
+ #visit header div{padding:4px 10px;border-radius:11px}
+ #visitBar{width:min(92vw,700px);display:flex;align-items:center;gap:14px;padding:5px 10px}
+ .visitScrub{flex:1;min-width:0}
+}
+@media(max-aspect-ratio:1/1){
+ #home #brand{padding-bottom:max(9vh,58px)}
+ #home #course:hover{transform:translateX(-50%)}
+ #home #course:active{transform:translateX(-50%) scale(.97)}
+}

@@ -49,3 +49,28 @@ export function motion(breed,p,t){
   default:return [settle,0,0]
  }
 }
+
+// Transferência de peso por espécie. A inclinação antecipa a curva
+// em 4 m sem aplicar força, alterar o salto ou mover a câmera.
+export function posture(r,p,t,bend=0,reduced=false){
+ const {amp,air,lean,ready,squash,impact,run}=p
+ const load=amp*(1-air)
+ const turn=cap(lean+cap(bend,-1,1)*load*.092,-.46,.46)
+ const breathe=reduced?0:(1-amp)*Math.sin(3*t+r.breed)
+ const dash=r.boost?load:0
+ const stride=load*Math.sin(run)
+ const low=ready*.065+squash*.06
+ let pitch=0,drop=0,yaw=0,stretch=0,stance=0
+ switch(r.breed){
+  case 0: pitch=.034*stride-.08*ready;yaw=.16*ready*Math.sin(t*10);break
+  case 1: pitch=-.14*dash+.055*stride;stretch=.055*dash;drop=low;break
+  case 2: stance=.14*ready+.06*squash;drop=low;pitch=-.14*impact;break
+  case 3: pitch=.04*breathe;stretch=.045*stride;break
+  case 4: pitch=.085*stride-.16*dash;stretch=.09*air+.065*dash;break
+  case 5: pitch=.12*air-.09*ready;drop=.07*ready;break
+  case 6: drop=1.5*low+.055*load*(1+Math.cos(run));stretch=.1*air;stance=.1*ready;break
+  case 7: yaw=.09*stride;pitch=.12*air-.08*dash;break
+  case 8: pitch=-.2*ready-.15*dash+.18*impact;drop=low;stance=.08*ready;break
+ }
+ return {turn,drop,pitch,yaw,stretch,stance,breath:breathe*.016}
+}

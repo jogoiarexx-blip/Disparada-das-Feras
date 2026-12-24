@@ -1,3 +1,4 @@
+import {districts,climateMode} from './passages.mjs'
 import {progress,stars} from './missions.mjs'
 import {pilots,equipPilot,nameGrid} from './pilots.mjs'
 import {crowns,tier,equipCrown} from './mastery.mjs'
@@ -15,10 +16,10 @@ import {mirrorSteer,mirrorMini,mirrorText} from './mirror.mjs'
 import {profile,profileKey,award,owns,purchase,cups,cupAvailable,mirrorAvailable,recordBook} from './cup.mjs?v=13'
 import {breeds,stableOrder,ratings,prices,gate,split,windowTime} from './route.mjs'
 import {Race,L,mod,fmt,colors} from './race.mjs?v=13'
-import {layout,createWorld} from './scene.js?v=13'
+import {layout,createWorld} from './scene.js?v=14'
 const $=id=>document.getElementById(id),ctx=$('map').getContext('2d')
 let duel=null,controls=new Controls(),padLabel=''
-let level=1,settings=preferences(),intent='',wardCat=0,wardChoice=-1,preview=null
+let level=1,settings={...preferences(),climate:'auto'},intent='',wardCat=0,wardChoice=-1,preview=null
 let kitChoice=0,initialItem=0,lastItem=-1,closeView=true,mirror=false
 let selected=0,practice=false,heldItem=-1,stableFrame=0
 let status='home',race,world,clock=0,count=0,elapsed=0,tipTime=0,muted=false,sound
@@ -28,7 +29,7 @@ try{
  data=profile(localStorage.getItem(profileKey),localStorage.getItem('ferasBest1'))
  muted=localStorage.getItem('ferasSound')==='off'
  const savedOptions=JSON.parse(localStorage.getItem('ferasOptions')||'null')
- settings=preferences(savedOptions);level=difficulty(savedOptions?.level)
+ settings={...preferences(savedOptions),climate:climateMode(savedOptions?.climate)};level=difficulty(savedOptions?.level)
  const lastMount=Number(localStorage.getItem('ferasMount'));if(owns(data,lastMount))selected=lastMount
 }catch{}
 let resultAt=0,resultFrame=0
@@ -68,6 +69,7 @@ function modal(id){
 }
 function reset(){controls.reset();heldItem=-1;held={};push={};pad={};for(let e of document.querySelectorAll('.held'))e.classList.remove('held')}
 function menu(){
+ $('visit').hidden=true;visitRace=null;visitPlaying=false
  duel=null;document.body.classList.remove('dueling');$('duoHud').hidden=true;$('hud').classList.remove('split')
  $('padNotice').hidden=true
  status='home';intent='';preview=null;modal();reset();$('wardrobe').hidden=true;$('tour').hidden=true;$('stable').hidden=true
@@ -133,6 +135,59 @@ function selectMount(){
 $('buy').onclick=selectMount
 $('pay').onclick=confirmDeal
 $('cancelDeal').onclick=closeDeal
+// A visita usa uma câmera sobre o eixo da pista. A física e as recompensas
+// pertencem somente à prova iniciada em Correr.
+let visitRace=null,visitIndex=0,visitPlaying=false,visitLast=0
+function enterVisit(next){
+ if(status==='loading')return
+ status='loading';reset();modal()
+ visitIndex=(next+circuits.length)%circuits.length
+ const c=circuits[visitIndex]
+ $('visitTitle').textContent=c.name
+ $('visitPlace').textContent=districts[c.id][0]+'  ·  '+districts[c.id][1]
+ $('visitTag').textContent='PASSEIO 3D   /   '+String(visitIndex+1).padStart(2,'0')+' DE 12'
+ $('visit').style.setProperty('--accent',c.color)
+ $('visit').hidden=false;$('visitLoad').hidden=false
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  try{
+   if(!world)world=createWorld($('world'))
+   world.configure(settings)
+   const shape=world.setCourse(c)
+   world.clean()
+   visitRace=new Race(shape.curve,undefined,0,false,c,true)
+   visitRace.tour=true;visitRace.time=4;visitRace.p.s=151
+   $('home').hidden=true;$('visitLoad').hidden=true;status='visit'
+   visitToggle(!settings.reduced);visitDraw(0)
+  }catch(e){console.error(e);$('visit').hidden=true;status='failed';modal('failed')}
+ }))
+}
+function visitToggle(play){
+ visitPlaying=play;visitLast=performance.now()
+ $('visitPlay').textContent=play?'Pausar':'Avançar'
+}
+function visitDraw(dt){
+ const r=visitRace
+ r.time+=dt;r.p.s=(r.p.s+dt*10)%L
+ world.draw(r,r.time,0,dt)
+ $('visitRange').value=Math.floor(r.p.s)
+ $('visitMeter').textContent=Math.floor(r.p.s)+' m'
+}
+function visitStart(){
+ if(status!=='visit')return
+ index=visitIndex;mirror=false;visitRace=null
+ if(!owns(data,selected))selected=0
+ $('visit').hidden=true;initAudio();free()
+}
+$('course').onclick=()=>enterVisit(index)
+$('visitPrev').onclick=()=>enterVisit(visitIndex-1)
+$('visitNext').onclick=()=>enterVisit(visitIndex+1)
+$('visitRun').onclick=visitStart
+$('visitPlay').onclick=()=>{if(status==='visit')visitToggle(!visitPlaying)}
+$('visitRange').oninput=e=>{
+ if(status!=='visit')return
+ visitToggle(false);visitRace.p.s=Number(e.target.value);visitDraw(0)
+}
+window.addEventListener('resize',()=>{if(status==='visit')requestAnimationFrame(()=>{if(status==='visit')visitDraw(0)})})
 function stable(mode=''){
  if(typeof mode!=='string')mode=''
  if(mode)intent=mode
@@ -543,13 +598,13 @@ function recordsPanel(){
  $('allRecords').innerHTML=circuits.map((c,i)=>'<div><span>'+c.name+'</span><b>'+(data.records[i]?fmt(data.records[i]):'—')+'</b><small>Espelhado '+(data.mirrorRecords[i]?fmt(data.mirrorRecords[i]):'—')+'</small></div>').join('')
  modal('recordsPanel')
 }
-function showSettings(){status='settings';$('level').value=String(level);$('quality').value=settings.quality;$('effects').checked=settings.reduced;$('autoGas').checked=settings.autoGas;$('settingsSound').checked=!muted;$('settingsCamera').checked=!closeView;$('settingsNotice').textContent='Automática ajusta resolução e detalhes durante a corrida.';modal('settingsPanel')}
+function showSettings(){status='settings';$('level').value=String(level);$('quality').value=settings.quality;$('climate').value=settings.climate;$('effects').checked=settings.reduced;$('autoGas').checked=settings.autoGas;$('settingsSound').checked=!muted;$('settingsCamera').checked=!closeView;$('settingsNotice').textContent='O clima só muda o visual. Efeitos reduzidos desativam as partículas.';modal('settingsPanel')}
 function saveSettings(){
  level=difficulty(Number($('level').value))
- settings=preferences({quality:$('quality').value,reduced:$('effects').checked,autoGas:$('autoGas').checked});muted=!$('settingsSound').checked;closeView=!$('settingsCamera').checked;drawSound();world?.configure(settings)
+ settings=preferences({quality:$('quality').value,reduced:$('effects').checked,autoGas:$('autoGas').checked});settings.climate=climateMode($('climate').value);muted=!$('settingsSound').checked;closeView=!$('settingsCamera').checked;drawSound();world?.configure(settings)
  try{localStorage.setItem('ferasOptions',JSON.stringify({...settings,level}));localStorage.setItem('ferasSound',muted?'off':'on');localStorage.setItem('ferasView',closeView?'close':'wide');$('settingsNotice').textContent='Opções salvas.'}catch{$('settingsNotice').textContent='Opções aplicadas nesta sessão.'}
 }
-for(const id of ['level','quality','effects','autoGas','settingsSound','settingsCamera'])$(id).onchange=saveSettings
+for(const id of ['level','quality','climate','effects','autoGas','settingsSound','settingsCamera'])$(id).onchange=saveSettings
 $('homeRecords').onclick=recordsPanel;$('homeSettings').onclick=showSettings
 for(const [id,mode] of [['homeCup','cup'],['homeFree','free'],['homeTrial','trial'],['homeStable','stable'],['homeStyle','style'],['homeTrain','train']])$(id).onclick=()=>stable(mode)
 $('start').onclick=()=>stable('play');$('how').onclick=()=>{status='guide';modal('guide')};$('back').onclick=menu
@@ -563,6 +618,13 @@ const mapKeys={KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',ArrowLeft:'left'
 function setKey(k,v){if(v&&!held[k])push[k]=true;held[k]=v}
 window.addEventListener('keydown',e=>{
  if(status==='run'&&duel&&controls.key(e.code,true)){e.preventDefault();return}
+ if(status==='visit'){
+  if(e.code==='Escape'){menu();return}
+  if(e.target===$('visitRange'))return
+  if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();if(!e.repeat)enterVisit(visitIndex+(e.code==='ArrowLeft'?-1:1))}
+  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)visitToggle(!visitPlaying)}
+  return
+ }
  if(e.repeat)return
  if(status==='duelSetup'){if(e.code==='Escape')menu();return}
  if(status==='buy'){
@@ -637,6 +699,13 @@ function pollPad(){
  let down=i=>!!p.buttons[i]?.pressed
  pad={trial:down(3),jump:down(0),boost:down(1),item:down(2),drift:down(5),brake:down(6),gas:down(7),pause:down(9),steer:down(14)?-1:down(15)?1:Math.abs(p.axes[0])>.15?p.axes[0]:0}
  let next=pad
+ if(status==='visit'){
+  if(Math.abs(pad.steer)>.55&&!(Math.abs(old.steer)>.55))enterVisit(visitIndex+Math.sign(pad.steer))
+  else if(pad.boost&&!old.boost)menu()
+  else if(pad.jump&&!old.jump)visitStart()
+  else if(pad.pause&&!old.pause)visitToggle(!visitPlaying)
+  old=next;return
+ }
  if(status==='buy'){
   if(pad.boost&&!old.boost)closeDeal()
   else if(pad.jump&&!old.jump)confirmDeal()
@@ -816,6 +885,9 @@ function tick(){
 function animate(now){
  requestAnimationFrame(animate)
  pollPad()
+ if(status==='visit'&&visitPlaying&&now-visitLast>=32){
+  visitDraw(Math.min(.12,(now-visitLast)/1000));visitLast=now
+ }
  if(status==='stable'&&now-stableFrame>33){world.show(selected,now/1000,look());stableFrame=now}
  if(status==='result'&&now-resultAt<1600&&!settings.reduced&&now-resultFrame>80){world.draw(race,clock+(now-resultAt)/1000,0,Math.min(.1,(now-resultFrame)/1000));resultFrame=now}
  if(status!=='run')return

@@ -1,3 +1,4 @@
+import {exposure} from './passages.mjs'
 import * as T from './three.js'
 // Duas texturas repetíveis e compartilhadas. 64², apenas 16 KiB RGBA cada.
 // O grão neutro multiplica a cor baked, preservando a paleta de cada cenário.
@@ -97,10 +98,12 @@ floorMaterial.onBeforeCompile=shader=>{
  }`)
 }
 floorMaterial.customProgramCacheKey=()=> 'feras-floor-wet-1'
-export function fronts(course,time,reduced){
- const strength=reduced?.35:.5+.31*Math.sin(.28*time)+.19*Math.sin(.61*time+1.5)
+export function fronts(course,time,reduced,climate='auto',s=0){
+ const pulse=.5+.31*Math.sin(.28*time)+.19*Math.sin(.61*time+1.5)
+ const strength=reduced?.35:climate==='calm'?0:climate==='intense'?.8+.2*pulse:
+  Math.min(1,pulse*.82+.38*exposure(s))
  const rain=course.rain,fire=course.cup==='brasa',wind=course.cup==='vendaval'
  return {strength,fog:1+strength*(rain?.32:fire?.18:.09),light:1-strength*(rain?.24:wind?.13:.07),
-  wet:rain?.48+.51*strength:course.id==='porto'?.31:0,
+  wet:climate==='calm'?0:rain?.48+.51*strength:course.id==='porto'?.23+.19*strength:0,
   gust:.64+strength*(wind?1.52:1.05),foam:.28+strength*(rain?.54:.22)}
 }

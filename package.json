@@ -1,1 +1,1 @@
-{"name":"disparada-das-feras","version":"0.12.0","private":true,"type":"module","scripts":{"test":"node test.mjs && node test-duel.mjs && node test-cp12.mjs && node test-cp13.mjs && node smoke-software.mjs"}}
+{"name":"disparada-das-feras","version":"0.13.0","private":true,"type":"module","scripts":{"test":"node test.mjs && node test-duel.mjs && node test-cp12.mjs && node test-cp13.mjs && node test-cp14.mjs && node smoke-software.mjs"}}

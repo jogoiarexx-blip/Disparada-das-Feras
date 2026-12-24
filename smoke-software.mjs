@@ -11,7 +11,7 @@ globalThis.document={createElement(type){
  return {width:0,height:0,style:{},getContext(kind){
   if(kind!=='2d')return null
   return {fillText(){},createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(data,x){
-    offsets.push(x);if(frames>=22)samples.push(data.data.slice())
+    offsets.push(x);if(frames>=22&&frames<26)samples.push(data.data.slice())
     assert.ok(data.data.some(x=>x>0));frames++
   }}
  }}
@@ -87,3 +87,24 @@ for(let i=0;i<4;i++){
  world.draw(champion,2,0,1/60)
  assert.equal(world.stats().pilot2,i===1?0:1)
 }
+world.configure({quality:'high',climate:'intense'})
+for(const [i,c] of circuits.entries()){
+ const g=world.setCourse(c,!!(i%2)),r=new Race(g.curve,undefined,i%9,false,c,true)
+ world.clean()
+ r.time=7;r.tour=true
+ for(const s of [156,208,801,899]){
+  r.p.s=s
+  world.draw(r,7,0,1/60)
+  assert(world.stats().weatherParticles>100)
+  assert.equal(r.p.s,s)
+ }
+ r.tour=false;r.p.v=19
+ world.draw(r,8,0,1/60)
+}
+world.configure({quality:'low',climate:'calm'})
+world.draw(champion,7,0,1/60)
+assert.equal(world.stats().weatherParticles,0)
+world.configure({quality:'high',climate:'intense',reduced:true})
+world.draw(champion,7,0,1/60)
+assert.equal(world.stats().weatherParticles,0)
+console.log('CP14 • 48 vistas em passeio, retorno às corridas, clima calmo e efeitos reduzidos OK.')

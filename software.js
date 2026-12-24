@@ -1,4 +1,4 @@
-import {Matrix4,Frustum} from './three.js'
+import {Matrix4,Frustum,Box3} from './three.js'
 // CPU projection for devices without a WebGL context. Same scene, camera and simulation.
 export function software(){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false})
@@ -81,16 +81,34 @@ export function software(){
    }
   }
  }
+ // Subdivisão exclusiva da CPU, sem mudar os lotes ou os buffers da GPU.
+ // O frustum no espaço local também funciona com a cena espelhada.
+ const spatial=new WeakMap(),localFrustum=new Frustum()
+ const block=48*3
+ function bounds(geo,attr){
+  let ranges=spatial.get(geo)
+  if(!ranges){
+   ranges=[]
+   for(let i=0;i<attr.length;i+=block*3){
+    const box=new Box3().setFromArray(attr.subarray(i,i+block*3))
+    ranges.push(box)
+   }
+   spatial.set(geo,ranges)
+  }
+  localFrustum.setFromProjectionMatrix(mvp)
+  return ranges
+ }
  function draw(o){
  if(o.userData.contact){contacts.push(o);return}
- if(!o.isMesh||o.material.isShaderMaterial||(o.material.map&&!o.geometry.attributes.color)||o.scale.x>500||!fr.intersectsObject(o))return
+ if(!o.isMesh||o.material.isShaderMaterial||(o.material.map&&!o.geometry.attributes.color)||o.scale.x>500||(o.frustumCulled&&!fr.intersectsObject(o)))return
  const geo=o.geometry,attr=geo.attributes.position.array,idx=geo.index?.array,colors=geo.attributes.color?.array
  let cached=colors&&colorCache.get(geo),list=cached&&cached.version===geo.attributes.color.version?cached.list:null
  let fixed=0
  if(colors&&!list){
- list=new Uint32Array(colors.length/9)
+ list=new Uint32Array(idx?idx.length/3:colors.length/9)
  for(let i=0;i<list.length;i++){
  let j=9*i
+ if(idx){const a=idx[i*3]*3;list[i]=encode(colors[a])|encode(colors[a+1])<<8|encode(colors[a+2])<<16;continue}
  list[i]=encode((colors[j]+colors[j+3]+colors[j+6])/3)|encode((colors[j+1]+colors[j+4]+colors[j+7])/3)<<8|encode((colors[j+2]+colors[j+5]+colors[j+8])/3)<<16
  }
  colorCache.set(geo,{list,version:geo.attributes.color.version})
@@ -100,8 +118,13 @@ export function software(){
  const m=mvp.elements,x0=m[0]*W*.5,x1=m[4]*W*.5,x2=m[8]*W*.5,x3=m[12]*W*.5
  const y0=m[1]*H*-.5,y1=m[5]*H*-.5,y2=m[9]*H*-.5,y3=m[13]*H*-.5
  const z0=m[3],z1=m[7],z2=m[11],z3=m[15]
- const count=idx?idx.length:attr.length/3
- for(let i=0;i<count;i+=3){
+ const count=Math.min(geo.drawRange.count,idx?idx.length:attr.length/3)
+ const sign=geo.userData.closed?(o.matrixWorld.determinant()<0?-1:1):0
+ const ranges=!idx&&count>block*2?bounds(geo,attr):null
+ for(let first=0;first<count;first+=block){
+ if(ranges&&!localFrustum.intersectsBox(ranges[first/block]))continue
+ const stop=Math.min(count,first+block)
+ for(let i=first;i<stop;i+=3){
  let k=idx?idx[i]*3:i*3,j=idx?idx[i+1]*3:k+3,l=idx?idx[i+2]*3:k+6
  let x=attr[k],y=attr[k+1],z=attr[k+2],a=attr[j],b=attr[j+1],d=attr[j+2],u=attr[l],v=attr[l+1],w=attr[l+2]
  let az=z0*x+z1*y+z2*z+z3,bz=z0*a+z1*b+z2*d+z3,cz=z0*u+z1*v+z2*w+z3
@@ -110,6 +133,8 @@ export function software(){
  if(ax>W*.5*az&&bx>W*.5*bz&&cx>W*.5*cz||ax<-W*.5*az&&bx<-W*.5*bz&&cx<-W*.5*cz)continue
  let ay=x*y0+y*y1+z*y2+y3,by=a*y0+b*y1+d*y2+y3,cy=u*y0+v*y1+w*y2+y3
  if(ay>H*.5*az&&by>H*.5*bz&&cy>H*.5*cz||ay<-H*.5*az&&by<-H*.5*bz&&cy<-H*.5*cz)continue
+ // Os volumes fechados ocultam a própria face traseira.
+ if(sign&&az>=.15&&bz>=.15&&cz>=.15&&sign*((bx*az-ax*bz)*(cy*az-ay*cz)-(by*az-ay*bz)*(cx*az-ax*cz))>=0)continue
  let c=list?list[i/3]:fixed
  let fog=Math.min(.91,(az+bz+cz)**2*fogFactor)
  if(fog>.005)c=((c&255)*(1-fog)+frgb[0]*fog)|(((c>>8&255)*(1-fog)+frgb[1]*fog)<<8)|(((c>>16&255)*(1-fog)+frgb[2]*fog)<<16)
@@ -117,7 +142,7 @@ export function software(){
  if(az<.15||bz<.15||cz<.15){clip(ax,ay,az,bx,by,bz,cx,cy,cz,c);continue}
  let A=1/az,B=1/bz,C=1/cz
  tri(W*.5+ax*A,H*.5+ay*A,A,W*.5+bx*B,H*.5+by*B,B,W*.5+cx*C,H*.5+cy*C,C,c)
- }}
+ }}}
  return {domElement:canvas,setSize,setPanel(i){offset=i*W},setPixelRatio(){},render(scene,camera){
  scene.updateMatrixWorld();camera.updateMatrixWorld()
  vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);fr.setFromProjectionMatrix(vp)
