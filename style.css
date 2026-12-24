@@ -626,3 +626,35 @@ body.dueling:has(#hud:not([hidden])) .tools{top:2.6vh;bottom:auto}
  #home #course:hover{transform:translateX(-50%)}
  #home #course:active{transform:translateX(-50%) scale(.97)}
 }
+/* CP15 · Pós-prova */
+#settingsPanel{width:min(490px,94vw)}
+.settingsRows #soundLevel{width:100%;min-width:85px;height:26px;cursor:pointer}
+#levelText{color:#ffdf64;margin-left:.45em}
+#settingsPanel #listen{width:100%;font-size:clamp(14px,2vh,18px);min-height:2.25em;background:#68ecdb;border-radius:11px}
+#listen:disabled{opacity:.6}
+#finishStage{position:absolute;inset:0;z-index:4;background:linear-gradient(#06163380,transparent 26%,transparent 68%,#081736b3);text-shadow:0 3px 3px #08142f}
+.finishHead,.finishCard{position:absolute;left:4vw;max-width:89vw}
+.finishHead{top:5vh}
+.finishHead:before{content:"";display:block;width:126px;height:14px;margin-bottom:.6em;transform:skew(-18deg);background:repeating-conic-gradient(white 0% 25%,#122645 25% 50%) 50%/14px 14px}
+#finishTag{font-size:clamp(14px,2.2vh,23px);text-transform:uppercase;letter-spacing:.065em}
+#finishRank{font:400 clamp(34px,min(7.1vw,10vh),96px) Lilita;line-height:1.06;color:#ffdd38;text-shadow:0 .065em #a04b1e,0 .11em #10284c;transform:rotate(-3deg);margin-top:.09em}
+.finishCard{bottom:5vh;background:#0b2346ed;padding:.8em 1.45em;border:2px solid #ceeaff99;border-left:6px solid #54dfcb;border-radius:16px;box-shadow:0 4px #10284c}
+.finishCard div{display:flex;align-items:center;gap:1em;justify-content:space-between;font:400 clamp(18px,3.9vh,34px) Lilita}
+#finishTime{color:#ffe376;font-variant-numeric:tabular-nums}
+#finishGap{font-size:clamp(12px,2vh,20px);color:#c9f9ff}
+#skipPhoto{position:absolute;bottom:5vh;right:4vw;font-size:clamp(16px,2.8vh,24px)}
+#result #reviewPhoto,#duelResult #duelPhoto{border:2px solid #88d6eb;background:#162f52;color:#b6f4ff;border-radius:14px;min-height:2em;font-size:clamp(15px,2.2vh,21px);box-shadow:none}
+@media(max-width:650px){
+ .finishHead{top:4vh}
+ .finishCard{bottom:13vh;padding:.65em .9em;width:92vw;max-width:92vw}
+ .finishCard div{font-size:clamp(16px,5vw,25px)}
+ #skipPhoto{bottom:3vh;right:4vw}
+ .settingsRows{gap:9px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .finishHead:before{display:none}
+ .finishCard{width:auto;bottom:5vh;padding:.45em .8em}
+ .finishCard div{font-size:16px}
+ #skipPhoto{bottom:5vh}
+ #result #reviewPhoto{grid-column:2;grid-row:8}
+}

@@ -1,10 +1,18 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.13.0 · Passeio 3D, clima e curvas inclinadas**
+**v0.14.0 · Pisos, passadas, impactos e chegada**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
+
+## CP15 · Pisos, passadas e chegada
+
+Em **Opções**, ajuste o volume e use **Testar passada** para ouvir a fera selecionada em terra, madeira, pedra e mosaico. No **Passeio 3D**, compare as tábuas do Porto com as galerias iluminadas da Mina e da Vila.
+
+Depois da corrida, **Resultados** pula a cena de chegada e **Rever chegada** mostra novamente a animação. A classificação e as recompensas são registradas antes da cena.
+
+Veja os [detalhes do CP15 e o comparativo de desempenho](docs/CP15_CHEGADA.md).
 
 ## CP14 · Passeio 3D
 

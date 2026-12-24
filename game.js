@@ -1,3 +1,6 @@
+import {arrival,photoTime,duration} from './arrival.mjs'
+import {mixer,volumeOf,listener,contactEvent} from './soundscape.mjs'
+import {surfaces} from './surfaces.mjs'
 import {districts,climateMode} from './passages.mjs'
 import {progress,stars} from './missions.mjs'
 import {pilots,equipPilot,nameGrid} from './pilots.mjs'
@@ -16,9 +19,10 @@ import {mirrorSteer,mirrorMini,mirrorText} from './mirror.mjs'
 import {profile,profileKey,award,owns,purchase,cups,cupAvailable,mirrorAvailable,recordBook} from './cup.mjs?v=13'
 import {breeds,stableOrder,ratings,prices,gate,split,windowTime} from './route.mjs'
 import {Race,L,mod,fmt,colors} from './race.mjs?v=13'
-import {layout,createWorld} from './scene.js?v=14'
+import {layout,createWorld} from './scene.js?v=15'
 const $=id=>document.getElementById(id),ctx=$('map').getContext('2d')
 let duel=null,controls=new Controls(),padLabel=''
+let audioBus,volume=.75,ears=[],audition=0
 let level=1,settings={...preferences(),climate:'auto'},intent='',wardCat=0,wardChoice=-1,preview=null
 let kitChoice=0,initialItem=0,lastItem=-1,closeView=true,mirror=false
 let selected=0,practice=false,heldItem=-1,stableFrame=0
@@ -29,27 +33,31 @@ try{
  data=profile(localStorage.getItem(profileKey),localStorage.getItem('ferasBest1'))
  muted=localStorage.getItem('ferasSound')==='off'
  const savedOptions=JSON.parse(localStorage.getItem('ferasOptions')||'null')
+ volume=volumeOf(savedOptions?.volume)
  settings={...preferences(savedOptions),climate:climateMode(savedOptions?.climate)};level=difficulty(savedOptions?.level)
  const lastMount=Number(localStorage.getItem('ferasMount'));if(owns(data,lastMount))selected=lastMount
 }catch{}
-let resultAt=0,resultFrame=0
 let held={},push={},pad={},old={},last=performance.now(),step=1/60
 function drawSound(){
  $('audio').querySelector('use').setAttribute('href',muted?'#silent':'#speaker')
  $('audio').ariaLabel=muted?'Ligar som':'Desligar som'
 }
 function initAudio(){
- try{if(!sound)sound=new AudioContext();if(sound.state==='suspended')sound.resume()}catch{}
+ try{
+  if(!sound){sound=new AudioContext();audioBus=mixer(sound)}
+  audioBus.level(muted?0:volume)
+  if(sound.state==='suspended')sound.resume().catch(()=>{})
+ }catch{sound=null;audioBus=null}
 }
 function fx(id){
- if(muted||!sound)return
- const opts={click:[530,.06],jump:[380,.18],boost:[195,.29],pop:[100,.23],hit:[80,.25],lap:[970,.22],pick:[740,.12],throw:[320,.13],charge:[660,.15],tick:[430,.13],go:[850,.35],hoof:[81,.05]}
- let [f,d]=id==="land"?[99,.09]:opts[id]||opts.click
+ if(muted||!sound||!audioBus||!volume)return
+ const opts={click:[530,.06],jump:[380,.18],boost:[195,.29],pop:[100,.23],hit:[80,.25],lap:[970,.22],pick:[740,.12],throw:[320,.13],charge:[660,.15],tick:[430,.13],go:[850,.35]}
+ let [f,d]=opts[id]||opts.click
  const o=sound.createOscillator(),g=sound.createGain(),t=sound.currentTime
  o.type=id==='hit'||id==='pop'?'sawtooth':'sine'
  o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*(['boost','jump','charge'].includes(id)?2.4:.48),t+d)
- g.gain.value=id==='hoof'?.045:.095;g.gain.exponentialRampToValueAtTime(.0001,t+d)
- o.connect(g);g.connect(sound.destination);o.start();o.stop(t+d)
+ g.gain.value=.095;g.gain.exponentialRampToValueAtTime(.0001,t+d)
+ o.connect(g);g.connect(audioBus.output);o.start();o.stop(t+d)
 }
 function message(m,time=1.2){$('tip').textContent=mirrorText(m,mirror);tipTime=time}
 function emit(type,msg,b){
@@ -57,10 +65,17 @@ function emit(type,msg,b){
   if([race.p,race.p2].some(r=>r&&Math.abs(r.s-b.s)<40)){fx('pop');world.burst(b.s,b.x,14)}
   return
  }
- if(type!=='route')fx(type)
+ if(type!=='route'&&type!=='hit'&&type!=='land')fx(type)
  if(msg)message(msg)
  if(b)world.explosion(b)
- if(type==='hit'||type==='boost')world.burst(race.p.s,race.p.x,9,race.p.path)
+ if(type==='boost')world.burst(race.p.s,race.p.x,9,race.p.path)
+}
+function hear(r){
+ const event=contactEvent(ears[r.id],r,race.course)
+ if(!event)return
+ const {ground,kind,beat}=event
+ if(!muted&&volume)audioBus?.contact(r.breed,ground,kind,duel?(r.id?1:-1):0,beat)
+ if(kind!=='step')world.contact(r,kind,ground)
 }
 function modal(id){
  $('shade').hidden=!id
@@ -69,6 +84,7 @@ function modal(id){
 }
 function reset(){controls.reset();heldItem=-1;held={};push={};pad={};for(let e of document.querySelectorAll('.held'))e.classList.remove('held')}
 function menu(){
+ photo=null;$('finishStage').hidden=true
  $('visit').hidden=true;visitRace=null;visitPlaying=false
  duel=null;document.body.classList.remove('dueling');$('duoHud').hidden=true;$('hud').classList.remove('split')
  $('padNotice').hidden=true
@@ -347,6 +363,7 @@ $('championship').onclick=enterCup
 $('returnStable').onclick=stable
 $('change').onclick=browse
 function start(train=false){
+ photo=null
  if(!train&&!owns(data,selected))return stable()
  launch=false;gasLast=false
  $('tour').hidden=true
@@ -361,6 +378,7 @@ function start(train=false){
  if(solo)try{ghost=readGhost(localStorage.getItem(ghostKey(course,mirror)))}catch{}
  $('hud').classList.toggle('trial',solo)
  race=new Race(shape.curve,emit,selected,train,course,solo,ghost,duel,cup?1:level);clock=0;count=train?1:3;elapsed=0;last=performance.now()
+ ears=[listener(race.p),race.p2&&listener(race.p2)]
  race.closeView=closeView;race.look=outfit(selected);viewLabel()
  nameGrid(race,data.pilot)
  $('pauseGoals').hidden=!!(train||solo||duel)
@@ -402,11 +420,52 @@ function podium(el,rows){
   return '<div class="pod'+i+'"><div class="podFace">'+portrait(r.breed)+'</div><b>'+r.name+'</b><span>'+(i+1)+'º</span></div>'
  }).join('')
 }
-function finish(){
- if(!practice&&!solo&&!settings.reduced){
-  for(const q of [race.p,race.p2].filter(Boolean))world.burst(q.s+2,q.x,20,q.path)
+let photo=null,photoStart=0,photoFrame=0
+function gapText(){
+ if(photo.solo){
+  const clean=race.laps.filter((_,i)=>race.trial.clean[i])
+  return clean.length?'Melhor volta limpa  '+fmt(Math.min(...clean)):'Sem volta limpa'
  }
- status='result';resultAt=performance.now();resultFrame=0;fx('lap');reset()
+ if(photo.gap===null)return race.course.name
+ if(photo.gap<.01)return 'Diferença inferior a 0,01 s'
+ const label=photo.duel?'de vantagem no duelo':photo.rank===1?'à frente do 2º':'atrás do líder'
+ return photo.gap.toFixed(2).replace('.',',')+' s '+label
+}
+function showPhoto(){
+ if(!photo||settings.reduced||status!=='result')return
+ status='photo';modal();world.clean();reset()
+ photoStart=photoFrame=performance.now()
+ const p=photo.pose.p
+ $('finishStage').hidden=false
+ $('finishTag').textContent=race.course.name+(mirror?' • Espelhado':'')
+ $('finishRank').textContent=photo.duel?photo.who+' venceu!':photo.solo?race.trial.changed?'Nova melhor volta!':'Fim de prova':photo.rank===1?'Vitória!':photo.rank+'º lugar'
+ $('finishRider').textContent=photo.who+' • '+breeds[p.breed].name
+ $('finishTime').textContent=fmt(p.done)
+ $('finishGap').textContent=gapText()
+ photoTime(photo.pose,0)
+ world.draw(photo.pose,clock,0,0)
+ if(!muted&&volume)audioBus?.finish(photo.duel||photo.solo&&race.trial.changed||!photo.solo&&photo.rank<=3)
+}
+function endPhoto(){
+ if(status!=='photo')return
+ status='result';$('finishStage').hidden=true
+ const panel=duel?'duelResult':'result'
+ modal(panel);$(panel).scrollTop=0
+}
+$('skipPhoto').onclick=endPhoto
+$('reviewPhoto').onclick=$('duelPhoto').onclick=showPhoto
+function finish(){
+ if(status!=='run')return
+ // Classificação, XP e fichas são gravados uma única vez antes do retrato.
+ settleResult()
+ $('hud').hidden=true;$('pause').hidden=true
+ photo=arrival(race)
+ $('reviewPhoto').hidden=$('duelPhoto').hidden=!photo||settings.reduced
+ if(photo&&!settings.reduced)showPhoto()
+ else fx('lap')
+}
+function settleResult(){
+ status='result';reset()
  if(duel){
   race.settle()
   const winner=duelStatus(race).winner
@@ -598,25 +657,46 @@ function recordsPanel(){
  $('allRecords').innerHTML=circuits.map((c,i)=>'<div><span>'+c.name+'</span><b>'+(data.records[i]?fmt(data.records[i]):'—')+'</b><small>Espelhado '+(data.mirrorRecords[i]?fmt(data.mirrorRecords[i]):'—')+'</small></div>').join('')
  modal('recordsPanel')
 }
-function showSettings(){status='settings';$('level').value=String(level);$('quality').value=settings.quality;$('climate').value=settings.climate;$('effects').checked=settings.reduced;$('autoGas').checked=settings.autoGas;$('settingsSound').checked=!muted;$('settingsCamera').checked=!closeView;$('settingsNotice').textContent='O clima só muda o visual. Efeitos reduzidos desativam as partículas.';modal('settingsPanel')}
-function saveSettings(){
- level=difficulty(Number($('level').value))
- settings=preferences({quality:$('quality').value,reduced:$('effects').checked,autoGas:$('autoGas').checked});settings.climate=climateMode($('climate').value);muted=!$('settingsSound').checked;closeView=!$('settingsCamera').checked;drawSound();world?.configure(settings)
- try{localStorage.setItem('ferasOptions',JSON.stringify({...settings,level}));localStorage.setItem('ferasSound',muted?'off':'on');localStorage.setItem('ferasView',closeView?'close':'wide');$('settingsNotice').textContent='Opções salvas.'}catch{$('settingsNotice').textContent='Opções aplicadas nesta sessão.'}
+function soundOptions(){
+ $('soundLevel').value=Math.round(volume*100)
+ $('levelText').textContent=Math.round(volume*100)+'%'
+ $('listen').disabled=muted||!volume
+ $('listen').textContent=breeds[selected].name+' • '+surfaces[audition]
 }
-for(const id of ['level','quality','climate','effects','autoGas','settingsSound','settingsCamera'])$(id).onchange=saveSettings
+$('listen').onclick=()=>{
+ initAudio()
+ if(!audioBus){$('settingsNotice').textContent='Áudio indisponível neste navegador.';return}
+ audioBus.contact(selected,audition,'step')
+ $('settingsNotice').textContent='Passada de '+breeds[selected].name+' • '+surfaces[audition]
+ audition=(audition+1)%surfaces.length;soundOptions()
+}
+function showSettings(){status='settings';audition=0;soundOptions();$('level').value=String(level);$('quality').value=settings.quality;$('climate').value=settings.climate;$('effects').checked=settings.reduced;$('autoGas').checked=settings.autoGas;$('settingsSound').checked=!muted;$('settingsCamera').checked=!closeView;$('settingsNotice').textContent='O clima só muda o visual. Efeitos reduzidos desativam as partículas.';modal('settingsPanel')}
+function saveSettings(){
+ volume=volumeOf(Number($('soundLevel').value)/100)
+ level=difficulty(Number($('level').value))
+ settings=preferences({quality:$('quality').value,reduced:$('effects').checked,autoGas:$('autoGas').checked});settings.climate=climateMode($('climate').value);muted=!$('settingsSound').checked;closeView=!$('settingsCamera').checked;drawSound();audioBus?.level(muted?0:volume);soundOptions();world?.configure(settings)
+ try{localStorage.setItem('ferasOptions',JSON.stringify({...settings,level,volume}));localStorage.setItem('ferasSound',muted?'off':'on');localStorage.setItem('ferasView',closeView?'close':'wide');$('settingsNotice').textContent='Opções salvas.'}catch{$('settingsNotice').textContent='Opções aplicadas nesta sessão.'}
+}
+$('soundLevel').oninput=()=>{
+ volume=volumeOf(Number($('soundLevel').value)/100);audioBus?.level(muted?0:volume);soundOptions()
+}
+for(const id of ['soundLevel','level','quality','climate','effects','autoGas','settingsSound','settingsCamera'])$(id).onchange=saveSettings
 $('homeRecords').onclick=recordsPanel;$('homeSettings').onclick=showSettings
 for(const [id,mode] of [['homeCup','cup'],['homeFree','free'],['homeTrial','trial'],['homeStable','stable'],['homeStyle','style'],['homeTrain','train']])$(id).onclick=()=>stable(mode)
 $('start').onclick=()=>stable('play');$('how').onclick=()=>{status='guide';modal('guide')};$('back').onclick=menu
 $('pause').onclick=$('resume').onclick=pause
 for(let e of document.querySelectorAll('.again'))e.onclick=again
 for(let e of document.querySelectorAll('.menu'))e.onclick=menu
-$('audio').onclick=()=>{muted=!muted;initAudio();fx('click');drawSound();$('settingsSound').checked=!muted;try{localStorage.setItem('ferasSound',muted?'off':'on')}catch{}}
+$('audio').onclick=()=>{muted=!muted;initAudio();fx('click');drawSound();$('settingsSound').checked=!muted;if(status==='settings')soundOptions();try{localStorage.setItem('ferasSound',muted?'off':'on')}catch{}}
 if(!document.fullscreenEnabled)$('expand').hidden=true
 $('expand').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}}
 const mapKeys={KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake',Space:'jump',KeyQ:'boost',KeyE:'item',ShiftLeft:'drift',ShiftRight:'drift'}
 function setKey(k,v){if(v&&!held[k])push[k]=true;held[k]=v}
 window.addEventListener('keydown',e=>{
+ if(status==='photo'){
+  if(['Escape','Enter','Space','KeyP'].includes(e.code)){e.preventDefault();if(!e.repeat)endPhoto()}
+  return
+ }
  if(status==='run'&&duel&&controls.key(e.code,true)){e.preventDefault();return}
  if(status==='visit'){
   if(e.code==='Escape'){menu();return}
@@ -699,6 +779,10 @@ function pollPad(){
  let down=i=>!!p.buttons[i]?.pressed
  pad={trial:down(3),jump:down(0),boost:down(1),item:down(2),drift:down(5),brake:down(6),gas:down(7),pause:down(9),steer:down(14)?-1:down(15)?1:Math.abs(p.axes[0])>.15?p.axes[0]:0}
  let next=pad
+ if(status==='photo'){
+  if(pad.jump&&!old.jump||pad.pause&&!old.pause||pad.boost&&!old.boost)endPhoto()
+  old=next;return
+ }
  if(status==='visit'){
   if(Math.abs(pad.steer)>.55&&!(Math.abs(old.steer)>.55))enterVisit(visitIndex+Math.sign(pad.steer))
   else if(pad.boost&&!old.boost)menu()
@@ -853,7 +937,7 @@ function tick(){
    if(Math.ceil(count)<n)fx(count?'tick':'go')
    if(!count)keys.forEach((k,i)=>{if(k.launch)race.boost(race.racers[i],.7)})
   }else{
-   race.tick(step,...keys)
+   race.tick(step,...keys);hear(race.p);hear(race.p2)
    if(race.p.done&&race.p2.done)finish()
   }
   return
@@ -867,7 +951,7 @@ function tick(){
  if(!count){push={};if(launch&&(held.gas||pad.gas))race.boost(race.p,.7,'Boa largada!')}
  return
  }
- let p=race.p,prev=p.s,auto=settings.autoGas||matchMedia('(pointer:coarse),(max-width:760px)').matches
+ let p=race.p,auto=settings.autoGas||matchMedia('(pointer:coarse),(max-width:760px)').matches
  let steer=held.left?-1:held.right?1:pad.steer||0
  if(push.item&&p.item)heldItem=0
  if(heldItem>=0)heldItem+=step
@@ -876,7 +960,7 @@ function tick(){
  race.tick(step,{...push,item:release,drop:heldItem>=.35,gas:held.gas||pad.gas||auto||practice,brake:held.brake||pad.brake,steer:mirrorSteer(steer,mirror),drift:held.drift||pad.drift||(auto&&Math.abs(steer)>.75)})
  if(release)heldItem=-1
  push={}
- if(Math.floor(p.s/4)!==Math.floor(prev/4)&&!p.jump)fx('hoof')
+ hear(p)
  tipTime-=step
  if(tipTime<=0)$('tip').textContent=p.drift>.55?'Solte • +15 de fôlego':p.off?'Volte para o centro!':p.s<3&&!auto?'↑ ou W para acelerar':''
  if(race.bombs.some(b=>(b.path||0)===p.path&&b.t<.22&&Math.hypot(p.s+b.t*p.v-b.s,p.x-b.x)<5)&&!p.jump)message('Salte agora!',.29)
@@ -889,11 +973,20 @@ function animate(now){
   visitDraw(Math.min(.12,(now-visitLast)/1000));visitLast=now
  }
  if(status==='stable'&&now-stableFrame>33){world.show(selected,now/1000,look());stableFrame=now}
- if(status==='result'&&now-resultAt<1600&&!settings.reduced&&now-resultFrame>80){world.draw(race,clock+(now-resultAt)/1000,0,Math.min(.1,(now-resultFrame)/1000));resultFrame=now}
+ if(status==='photo'){
+  const ms=now-photoStart
+  if(ms>=duration)endPhoto()
+  else if(now-photoFrame>=32){
+   photoTime(photo.pose,ms)
+   world.draw(photo.pose,clock+ms/1000,0,Math.min(.08,(now-photoFrame)/1000))
+   photoFrame=now
+  }
+  return
+ }
  if(status!=='run')return
  let dt=Math.min(.25,(now-last)*.001);last=now;const trainingSlow=practice&&race.p.s>482&&race.p.s<gate&&!race.p.jump
  elapsed+=Math.max(0,dt)*(trainingSlow?.34:1)
  while(elapsed>=step&&status==='run'){tick();elapsed-=step}
- world.draw(race,clock,count,dt);hud()
+ if(status==='run'){world.draw(race,clock,count,dt);hud()}
 }
 menu();drawSound();requestAnimationFrame(animate)

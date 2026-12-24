@@ -9,7 +9,16 @@ function detail(seed,road){
   const grain=(seed>>>24)/255
   const pattern=road?Math.sin(x*.36+y*.28)*5+Math.cos(x*.8-y*.57)*3:Math.sin(x*.59)*4+Math.cos(y*.43)*5
   const v=Math.round(220+grain*27+pattern),i=(y*side+x)*4
-  bytes.set([v,v,v,255],i)
+  if(!road){bytes.set([v,v,v,255],i);continue}
+  // Uma leitura RGBA fornece terra, tábua, pedra e mosaico.
+  const row=y>>3,grainLine=Math.sin(.39*x+2.2*y+.7*Math.sin(.5*x))
+  const px=(x+8*(row%2))%16,py=y%8
+  const earth=v-11+8*Math.sin(.39*x+.9*Math.sin(.39*y))+6*Math.cos(.3*y)
+  const wood=py===0?135:py===1?252:213+15*grainLine+grain*18+7*Math.cos(row*3)
+  const stone=px===0||py===0?148:px===1||py===1?248:206+grain*25+12*Math.sin(row*19+((x+8*(row%2))>>4)*4)
+  const rhombus=Math.abs(x%16-8)+Math.abs(y%16-8)
+  const tile=rhombus===8?149:rhombus===7?252:rhombus<3?251:rhombus<8?207+grain*9:229+grain*11
+  bytes.set([Math.min(255,earth),wood,stone,tile],i)
  }
  const map=new T.DataTexture(bytes,side,side,T.RGBAFormat)
  map.wrapS=map.wrapT=T.RepeatWrapping;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter
@@ -87,9 +96,17 @@ export function isDetailMesh(o){
 export const roadWeather={value:new T.Vector2()}
 floorMaterial.onBeforeCompile=shader=>{
  shader.uniforms.roadWeather=roadWeather
- shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform vec2 roadWeather;')
+ shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+ attribute float roadLayer;
+ varying float layerId;`).replace('#include <begin_vertex>',`#include <begin_vertex>
+ layerId=roadLayer;`)
+ shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform vec2 roadWeather;varying float layerId;')
+ .replace('#include <map_fragment>',`
+ vec4 grain=texture2D(map,vMapUv);
+ float tone=layerId<.5?grain.r:layerId<1.5?grain.g:layerId<2.5?grain.b:grain.a;
+ diffuseColor.rgb*=layerId>3.5?vec3(.97):vec3(tone*1.07);`)
  .replace('#include <color_fragment>',`#include <color_fragment>
- if(roadWeather.y>0.001){
+ if(roadWeather.y>0.001&&layerId<3.5){
   vec2 p=vMapUv*vec2(2.4,1.7);
   float pool=smoothstep(.48,1.6,sin(p.x+.6*sin(p.y))+cos(p.y));
   float ripple=sin(p.y*8.+p.x*2.+roadWeather.x*3.);
@@ -97,7 +114,7 @@ floorMaterial.onBeforeCompile=shader=>{
   diffuseColor.rgb=mix(diffuseColor.rgb*.91,vec3(.31,.61,.79)+glint,pool*.45*roadWeather.y);
  }`)
 }
-floorMaterial.customProgramCacheKey=()=> 'feras-floor-wet-1'
+floorMaterial.customProgramCacheKey=()=> 'feras-floor-pack-2'
 export function fronts(course,time,reduced,climate='auto',s=0){
  const pulse=.5+.31*Math.sin(.28*time)+.19*Math.sin(.61*time+1.5)
  const strength=reduced?.35:climate==='calm'?0:climate==='intense'?.8+.2*pulse:

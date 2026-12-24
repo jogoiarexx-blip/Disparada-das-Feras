@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d2646">
 <title>Disparada das Feras • A Copa dos Ventos</title>
 <link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -147,6 +147,11 @@
  <div class="right"><button data-key="item" aria-label="Usar item"><svg><use href="#fruit"/></svg></button><button data-key="boost" aria-label="Turbo"><svg><use href="#bolt"/></svg></button><button data-key="jump" aria-label="Pular">↑</button></div>
  </div>
 </div>
+<section id="finishStage" aria-label="Chegada" hidden>
+ <div class="finishHead"><small id="finishTag"></small><h2 id="finishRank"></h2></div>
+ <div class="finishCard"><div><strong id="finishRider"></strong><span id="finishTime"></span></div><small id="finishGap"></small></div>
+ <button id="skipPhoto" class="primary">Resultados ›</button>
+</section>
 <div id="shade" hidden>
 <section class="panel" id="duelSetup" hidden aria-labelledby="duelTitle">
  <h2 id="duelTitle">Duelo no sofá</h2>
@@ -161,7 +166,7 @@
  <p class="duoFine">3 voltas • Sem fichas ou recordes de carreira</p>
  <div class="duoButtons"><button class="menu">Voltar</button><button class="primary" id="duelGo">Largar</button></div>
 </section>
-<section class="panel" id="duelResult" hidden><h2 id="duelWinner"></h2><div id="duelPodium" class="podium"></div><div id="duelTimes"></div><button class="primary again">Revanche</button><button id="duelChange">Trocar pista e feras</button><button class="menu">Menu inicial</button></section>
+<section class="panel" id="duelResult" hidden><h2 id="duelWinner"></h2><div id="duelPodium" class="podium"></div><div id="duelTimes"></div><button id="duelPhoto">Rever chegada</button><button class="primary again">Revanche</button><button id="duelChange">Trocar pista e feras</button><button class="menu">Menu inicial</button></section>
 <div class="panel" id="deal" hidden role="dialog" aria-modal="true" aria-labelledby="dealTitle">
  <h2 id="dealTitle"></h2><p id="dealCost"></p><p id="dealResult" aria-live="polite"></p>
  <button id="pay" class="primary">Confirmar compra</button><button id="cancelDeal">Cancelar</button>
@@ -190,6 +195,8 @@
  <label for="effects">Efeitos reduzidos</label><input id="effects" type="checkbox">
  <label for="autoGas">Aceleração automática</label><input id="autoGas" type="checkbox">
  <label for="settingsSound">Som</label><input id="settingsSound" type="checkbox">
+ <label for="soundLevel">Volume <span id="levelText">75%</span></label><input type="range" id="soundLevel" min="0" max="100" step="5">
+ <label for="listen">Testar passada</label><button id="listen">Ouvir</button>
  <label for="settingsCamera">Câmera ampla</label><input id="settingsCamera" type="checkbox">
  </div><p id="settingsNotice" aria-live="polite"></p><button class="primary menu">Voltar</button></div>
 <div class="panel" id="guide" hidden>
@@ -213,9 +220,9 @@
 <div class="panel" id="paused" hidden><h2>Pausa</h2><div id="pauseGoals" class="goalList" hidden></div><p id="padNotice" hidden></p><button class="primary" id="resume">Continuar</button><button class="again">Reiniciar</button><button id="cameraMode">Câmera próxima</button><button class="menu">Menu inicial</button></div>
 <div class="panel" id="result" hidden><h2 id="place"></h2><div id="racePodium" class="podium" hidden></div><p id="total"></p><div id="splits"></div><p id="summary"></p><p id="prize"></p><div id="resultGoals" class="goalList" hidden></div><p id="feedback"></p>
 <div id="league" hidden><h3 id="leagueTitle"></h3><div id="table"></div></div>
-<button class="primary again" id="advance">Correr de novo</button><button id="change">Escolher pista</button><button class="menu">Menu inicial</button></div>
+<button id="reviewPhoto">Rever chegada</button><button class="primary again" id="advance">Correr de novo</button><button id="change">Escolher pista</button><button class="menu">Menu inicial</button></div>
 <div class="panel" id="learned" hidden><h2 id="rating"></h2><p id="advice"></p><button class="primary again">Treinar de novo</button><button id="afterTrain">Ir para a corrida</button><button class="menu">Menu inicial</button></div>
 <div class="panel" id="failed" hidden><h2>Corrida indisponível</h2><p>Ative a aceleração gráfica ou abra em outro navegador.</p><button class="menu">Voltar</button></div>
 </div>
-<script type="module" src="game.js?v=14"></script>
+<script type="module" src="game.js?v=15"></script>
 </body></html>

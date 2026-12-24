@@ -1,3 +1,4 @@
+import {surfaceAt,roadLight} from './surfaces.mjs'
 import {density,createWeather} from './weather.mjs'
 import {districts,sector,span,bankAt,climateMode} from './passages.mjs'
 import {pilots,validPilot} from './pilots.mjs'
@@ -9,7 +10,7 @@ import {colorOf,defaultLook,preferences} from './cosmetics.mjs'
 import {circuits,crossings,targets,tolerance} from './circuits.mjs'
 import {road,gate,merge,split} from './route.mjs'
 import {hazard,hotCrossings,hasEvents} from './hazards.mjs'
-import {fronts,roadWeather,detailMaps,propsMaterial,floorMaterial,palette,RenderBudget,animatedWater,isDetailMesh,contactMaterial} from './graphics.js?v=14'
+import {fronts,roadWeather,detailMaps,propsMaterial,floorMaterial,palette,RenderBudget,animatedWater,isDetailMesh,contactMaterial} from './graphics.js?v=15'
 import {software} from './software.js?v=14'
 import * as T from './three.js'
 import {L,mod,clamp,colors} from './race.mjs?v=13'
@@ -84,12 +85,12 @@ function bake(parent,source,filter=()=>true){
  })
  const mesh=meshData(parent,pos,col);mesh.geometry.userData.closed=closed;if(tags.length)mesh.userData.cosmeticTags=tags;return mesh
 }
-function meshData(g,pos,col,mat=base){
+function meshData(g,pos,col,mat=base,coords=null){
  let geom=new T.BufferGeometry()
  geom.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  geom.setAttribute('color',new T.Float32BufferAttribute(col,3))
- const uv=new Float32Array(pos.length/3*2)
- for(let i=0,j=0;i<pos.length;i+=3,j+=2){uv[j]=(pos[i]+pos[i+1]*.28)*.23;uv[j+1]=(pos[i+2]+pos[i+1]*.53)*.23}
+ const uv=coords?new Float32Array(coords):new Float32Array(pos.length/3*2)
+ if(!coords)for(let i=0,j=0;i<pos.length;i+=3,j+=2){uv[j]=(pos[i]+pos[i+1]*.28)*.23;uv[j+1]=(pos[i+2]+pos[i+1]*.53)*.23}
  geom.setAttribute('uv',new T.BufferAttribute(uv,2))
  let o=new T.Mesh(geom,mat);g.add(o);return o
 }
@@ -499,16 +500,22 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  const trim=windy?(id==='lua'?0x9a84e4:id==='coroa'?0xe4b943:0x61c5ee):fire?(id==='carnaval'?0xf059a3:id==='mina'?0xe2a33f:0xf27938):village?0x129dda:swamp?0x037f71:falls?0x8a4ef9:port?0x098baf:orchard?0x2e964e:0xe85736
  const deck=port?0xad693b:0xd78e4b,theme=identity[id]
  for(let start=0;start<L;start+=30){
- let g=new T.Group(),pos=[],col=[]
+ let g=new T.Group(),pos=[],col=[],layers=[],roadUV=[]
  const local=(s,x,y=0)=>{let p=group(g);p.position.copy(at(s,x,y));p.rotation.y=frame(s).yaw;return p}
  function quad(s,e,a,b,y,c,shift=0,branch=0){
  let cl=new T.Color(c)
- if(y===0&&a===-7.5&&sector(s)>=0&&sector(s)<span){
-  const opaque=['mina','vila','fornos','mangue'].includes(id)
-  cl.multiplyScalar(opaque?(s%8<2?.46:.66):s%8<2?.71:.94)
- }
+ const roadFace=y===0||branch===2&&y===-.04
+ const layer=roadFace?surfaceAt(id,s,branch):4
+ const shading=roadFace?roadLight(id,s):null
+ const tile=layer===1?5:layer===2?4:layer===3?6:3
  let v=[routeAt(s,a,y,branch),routeAt(s,b,y,branch),routeAt(e,b+shift,y,branch),routeAt(e,a+shift,y,branch)]
- for(let idx of [0,1,2,0,2,3]){pos.push(...v[idx].toArray());col.push(cl.r,cl.g,cl.b)}
+ for(let idx of [0,1,2,0,2,3]){
+  const x=(idx===1||idx===2?b:a)+(idx>1?shift:0)
+  const p=v[idx];pos.push(p.x,p.y,p.z)
+  if(shading)col.push(cl.r*shading[0],cl.g*shading[1],cl.b*shading[2])
+  else col.push(cl.r,cl.g,cl.b)
+  layers.push(layer);roadUV.push(x/tile,(idx>1?e:s)/tile)
+ }
  }
  for(let s=start;s<start+30;s++){
  const grid=s<40||s>=884
@@ -644,11 +651,28 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
    for(let a of [-1,1])quad(s-1,s+.12,x+1.32*a,x+1.16*a,.03,cream)
   }
  }else{
- let a=random()*12-6;quad(s,s+.16,a,a+.38,.017,0xe8a555)
+ const a=random()*9-4.5,materialId=surfaceAt(id,s)
+ // Recortes grandes continuam visíveis na projeção por CPU.
+ if(materialId===0)quad(s,s+.17,a,a+.38,.017,0xd8964a)
+ if(materialId===1){
+  quad(s,s+.029,-5.36,5.36,.012,0x865035)
+  if(s%2===0)quad(s,s+.99,(s%6-2)*1.56,(s%6-2)*1.56+.04,.012,0x855036)
+ }
+ if(materialId===2){
+  if(s%2===0)quad(s,s+.034,-5.36,5.36,.012,districts[id][3])
+  quad(s,s+.94,a,a+.065,.012,theme.ground)
+ }
+ if(materialId===3&&s%4===0){
+  for(const side of [-1,1]){
+   const x=side*4.92
+   quad(s,s+.41,x-.08,x+.08,.018,theme.edge,-.34*side)
+   quad(s+.41,s+.82,x-.08-.34*side,x+.08-.34*side,.018,theme.edge,.34*side)
+  }
+ }
  }}
  if(s%5===0&&!bridge&&!grid){
  let a=random()*8-4
- for(let j of [-1,1])quad(s,s+.42,a+j*.26,a+j*.26+.17,.02,0xfbd083)
+ if(surfaceAt(id,s)===0)for(let j of [-1,1])quad(s,s+.42,a+j*.26,a+j*.26+.17,.02,0xfbd083)
  }
  for(let sign of [-1,1]){
  if(bridge&&sign>0)continue
@@ -816,6 +840,12 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  }}
  if(start===0){
  for(let j=0;j<3;j++)for(let i=-10;i<10;i++)quad(j*.7,(j+1)*.7,i*.7,(i+1)*.7,.045,(j+i)%2?0x212b43:0xfff8df)
+ // A faixa quadriculada coincide com o zero do cronômetro.
+ for(const a of [-1,1]){
+  const podium=local(1,a*7.95)
+  for(let j=0;j<5;j++)box(podium,j%2?cream:ink,0,1.45+j*.48,0,.48,.48,.48)
+  for(let j=0;j<3;j++)box(podium,0xffdf55,0,3.72+j*.31,0,.71,.18,.55)
+ }
  let gate=local(15,0)
  for(let sign of [-1,1]){
  box(gate,windy?trim:fire?0xd65b3b:rain?0x229dc4:0xf54030,sign*7.2,3.8,0,.68,7.8,.7)
@@ -832,7 +862,9 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
  for(let j=-1;j<2;j++)for(let i=-11;i<=11;i++)if(Math.abs(i)>6)box(gate,(i+j)%2?ink:cream,i*.65,7+j*.64,.33,.65,.65,.04)
  }
  const core=bake(scene,g,o=>!isDetailMesh(o)),detail=bake(scene,g,isDetailMesh);detail.visible=false
- chunks.push([start+15,core,meshData(scene,pos,col,floorMaterial),detail])
+ const pavement=meshData(scene,pos,col,floorMaterial,roadUV)
+ pavement.geometry.setAttribute('roadLayer',new T.Uint8BufferAttribute(layers,1))
+ chunks.push([start+15,core,pavement,detail])
  }
  let canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256
  let ctx=canvas.getContext('2d');ctx.fillStyle='#ffde35';ctx.font='175px Lilita';ctx.textAlign='center';ctx.fillText(windy?(id==='observatorio'?'OBSERVATÓRIO':id==='lua'?'ESCADA DA LUA':'COROA'):fire?(id==='fornos'?'FORNOS':id==='mina'?'MINA DO SOL':'CARNAVAL'):swamp?'MANGUE':falls?'CASCATA':village?'VILA':port?'JANGADAS':orchard?'POMAR':'VENTANIA',512,188,990)
@@ -1411,11 +1443,55 @@ export function createWorld(container){
  const trailSrc=new T.Group();for(let i=0;i<12;i++){const a=i*2.399;shape(trailSrc,tetra,0xffffff,sin(a)*(.23+i*.04),.11+(i%3)*.1,.9+i*.24,.15,.25,.15,0,a,a)}
  const trail=bake(scene,trailSrc);trail.geometry.deleteAttribute('color');trail.material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.73,depthWrite:false,side:T.DoubleSide});trail.visible=false
  function updateTrail(pos,t,color,yaw){trail.position.copy(pos);trail.position.y+=.23;trail.rotation.y=yaw;trail.scale.set(1+.12*sin(t*9),.85+.15*sin(t*7),1+.15*sin(t*11));trail.material.color.setHex(colorOf(color)??0x54e7ed)}
+ // Um evento por jogador, independente da posição da outra câmera.
+ const impacts=[0xff733c,0xffcd72,0xb57949,0xbacde2,0xffdf8a,0x77e6ff].map((color,index)=>{
+  const src=new T.Group()
+  for(let i=0;i<12;i++){
+   const a=PI*i/6,h=index===0?.52:i%2?.15:.28
+   const part=group(src);part.rotation.y=a
+   shape(part,tetra,i%3===0?cream:color,0,h,.98,index===0?.18:.12,h,.1,.62)
+   box(part,color,0,.045,1,.35,.045,.09)
+  }
+  return bake(new T.Group(),src).geometry
+ })
+ const contacts=[0,1].map(()=>{
+  const obj=new T.Mesh(impacts[0],base);obj.visible=false;scene.add(obj)
+  return {obj,life:0,duration:0,hit:false}
+ })
+ function contact(r,kind,ground){
+  const pulse=contacts[r.id]
+  if(!pulse||settings.reduced)return
+  pulse.hit=kind==='hit'
+  pulse.duration=pulse.life=pulse.hit?.38:.26
+  const wet=course.rain&&settings.climate!=='calm'||r.recovery&&course.id==='porto'
+  const obj=pulse.obj
+  obj.geometry=impacts[wet?5:pulse.hit?0:ground+1]
+  obj.position.copy(geometry.routeAt(r.s,r.x,.09,r.path))
+  const f=geometry.frame(r.s)
+  obj.rotation.set(Math.asin(f.d.y),f.yaw,Math.atan(f.bank),'YXZ')
+  if(pulse.hit)burst(r.s,r.x,10,r.path)
+ }
+ function advanceContacts(dt){
+  for(const pulse of contacts){
+   const obj=pulse.obj
+   pulse.life=settings.reduced?0:Math.max(0,pulse.life-dt)
+   obj.visible=pulse.life>0
+   if(!obj.visible)continue
+   const u=1-pulse.life/pulse.duration,width=.52+(pulse.hit?1.9:1.5)*(1-(1-u)**2)
+   obj.scale.set(width,(.12+sin(PI*u))*(pulse.hit?1.6:1.1),width)
+  }
+ }
+ for(const p of particles)p.userData.v=V()
  let pi=0
  function burst(s,x,n=15,path=0){
  if(settings.reduced)n=Math.min(n,4)
  const {routeAt}=geometry
- for(let i=0;i<n;i++){let p=particles[pi++%particles.length];p.position.copy(routeAt(s,x,.48,path));p.visible=true;p.userData={t:.62,v:V((Math.random()-.5)*10,Math.random()*8,(Math.random()-.5)*10)}}
+ const origin=routeAt(s,x,.48,path)
+ for(let i=0;i<n;i++){
+  const p=particles[pi++%particles.length]
+  p.position.copy(origin);p.visible=true;p.userData.t=.62
+  p.userData.v.set((Math.random()-.5)*10,Math.random()*8,(Math.random()-.5)*10)
+ }
  }
  function render(){
   if(context&&!warmed){
@@ -1521,6 +1597,7 @@ export function createWorld(container){
  let slowFrames=0
  function draw(race,t,count,dt){
   setPanels(race.p2?2:1)
+  advanceContacts(dt)
   if(context&&budget.update(dt))size()
   if(context&&panels===2&&dt>0){
    slowFrames=dt>.052?slowFrames+1:0
@@ -1566,6 +1643,11 @@ export function createWorld(container){
   camera.position.copy(at(s+5.9,x+3.65,2.8))
   target.copy(at(s,x,1.52))
  }
+ if(race.photo){
+  const angle=.73-.59*(race.progress||0),dist=portrait?8.3:7.1
+  camera.position.copy(at(s+dist*cos(angle),dist*sin(angle),2.58))
+  target.copy(at(s,0,1.65))
+ }
  if(race.tour){
   camera.position.copy(at(s,0,3.1))
   target.copy(at(s+15,0,3.42))
@@ -1573,7 +1655,7 @@ export function createWorld(container){
  skybox.position.copy(camera.position)
  if(mirrored){camera.position.x*=-1;target.x*=-1}
  camera.lookAt(target)
- camera.fov=(portrait?73:compact?64:61)+(settings.reduced?0:zoom[slot]*6)+reveal*5
+ camera.fov=race.photo?(portrait?53:45):(portrait?73:compact?64:61)+(settings.reduced?0:zoom[slot]*6)+reveal*5
  camera.updateProjectionMatrix()
  const launch=!race.practice&&race.time<1.15
  signal.visible=launch
@@ -1582,9 +1664,10 @@ export function createWorld(container){
   signal.rotation.y=frame(5).yaw
   for(let i=0;i<3;i++)lights[i].material.color.setHex(count<=0?0x2eff96:i<4-Math.ceil(count)?0xff2847:0x382038)
  }
- confetti.visible=!settings.reduced&&!race.practice&&(count>0||race.time<2.3)
+ confetti.visible=!settings.reduced&&!race.practice&&(race.photo||count>0||race.time<2.3)
  if(confetti.visible){
   confetti.position.copy(at(9,0,count>0?6.5+.4*sin(t*2):6.5-6.8*race.time))
+  if(race.photo)confetti.position.copy(at(s-2,0,5.7-5.2*race.progress))
   confetti.rotation.y=.46*t
  }
  const front=weatherAt(t,s)
@@ -1742,6 +1825,7 @@ export function createWorld(container){
  render()
  }
  function clean(){
+ for(const pulse of contacts){pulse.life=0;pulse.obj.visible=false}
  for(const wake of wakes)wake.visible=false
  signal.visible=confetti.visible=false;zoom.fill(0)
  for(const obj of gates)obj.visible=false
@@ -1755,5 +1839,5 @@ export function createWorld(container){
  for(let b of bombs)b.ring.visible=b.fruit.visible=b.inner.visible=false
  for(let m of choices){m.shadow.scale.set(1.26,1,1.88);m.shadow.position.set(0,.072,.05)}
  }
- return {draw,burst,show,select,explosion,clean,setCourse,configure,stats:()=>({panels,climate:settings.climate,intensity:lastFront?.strength,weatherParticles:field.mesh.visible?field.mesh.geometry.drawRange.count/6:0,wake:wakes.findIndex(w=>w.visible),pilot:drivers[0].pilotId,pilot2:drivers[1].pilotId,barriers:gates.filter(o=>o.visible).length,crowned:!!drivers[0].crown?.visible,webgl:!!context,scale:effectiveScale(),weather:identity[course.id].weather,visibleProxies:drivers.filter(m=>m.root.visible&&m.proxy.visible).length,trailVisible:trail.visible,ms:budget.avg,calls:renderer.info?.render.calls,triangles:renderer.info?.render.triangles,textures:renderer.info?.memory.textures,programs:renderer.info?.programs.length,mirrored,coreTriangles:chunks.reduce((n,c)=>n+c[1].geometry.attributes.position.count/3,0),detailTriangles:chunks.reduce((n,c)=>n+c[3].geometry.attributes.position.count/3,0),visibleDetailSectors:chunks.filter(c=>c[3].visible).length})}
+ return {draw,burst,contact,show,select,explosion,clean,setCourse,configure,stats:()=>({panels,contacts:contacts.filter(c=>c.obj.visible).length,climate:settings.climate,intensity:lastFront?.strength,weatherParticles:field.mesh.visible?field.mesh.geometry.drawRange.count/6:0,wake:wakes.findIndex(w=>w.visible),pilot:drivers[0].pilotId,pilot2:drivers[1].pilotId,barriers:gates.filter(o=>o.visible).length,crowned:!!drivers[0].crown?.visible,webgl:!!context,scale:effectiveScale(),weather:identity[course.id].weather,visibleProxies:drivers.filter(m=>m.root.visible&&m.proxy.visible).length,trailVisible:trail.visible,ms:budget.avg,calls:renderer.info?.render.calls,triangles:renderer.info?.render.triangles,textures:renderer.info?.memory.textures,programs:renderer.info?.programs.length,mirrored,coreTriangles:chunks.reduce((n,c)=>n+c[1].geometry.attributes.position.count/3,0),detailTriangles:chunks.reduce((n,c)=>n+c[3].geometry.attributes.position.count/3,0),visibleDetailSectors:chunks.filter(c=>c[3].visible).length})}
 }
