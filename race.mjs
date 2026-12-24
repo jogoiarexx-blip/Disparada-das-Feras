@@ -19,7 +19,7 @@ export class Race{
  this.mode=modes[difficulty(level)];this.movers=solo||practice?[]:movers(course)
  this.course=course;this.springs=[];this.seed=1987
  this.practice=practice;this.curve=curve;this.emit=emit;this.time=0;this.laps=[];this.last=0;this.bombs=[];this.finishers=[]
- this.racers=names.map((name,id)=>({name,id,breaks:0,pace:1,breed:id?id%3:mount,clean:true,cleanLaps:0,recovery:0,cleared:0,chain:0,buffer:0,path:0,shortcuts:0,surfs:0,decision:0,land:0,airTime:0,skidLock:0,routeHint:"",s:[0,3,3,6,6,9,9,12][id],x:[0,3.65,-3.65,1.9,-1.9,4.25,-4.25,0][id],v:0,dx:0,h:0,jump:0,boost:0,energy:50,item:0,armor:0,slip:0,shield:0,slow:0,drift:0,target:0,brain:0,off:false,cool:0,plan:0,air:0,rank:8-id}))
+ this.racers=names.map((name,id)=>({name,id,breaks:0,drifts:0,pads:0,charges:0,pace:1,breed:id?id%3:mount,clean:true,cleanLaps:0,recovery:0,cleared:0,chain:0,buffer:0,path:0,shortcuts:0,surfs:0,decision:0,land:0,airTime:0,skidLock:0,routeHint:"",s:[0,3,3,6,6,9,9,12][id],x:[0,3.65,-3.65,1.9,-1.9,4.25,-4.25,0][id],v:0,dx:0,h:0,jump:0,boost:0,energy:50,item:0,armor:0,slip:0,shield:0,slow:0,drift:0,target:0,brain:0,off:false,cool:0,plan:0,air:0,rank:8-id}))
  this.p=this.racers[0]
  if(duel&&!solo&&!practice){
   if(!Number.isInteger(duel.mount)||!breeds[duel.mount]||!Number.isInteger(duel.bots)||duel.bots<0||duel.bots>6)throw RangeError('Duelo inválido')
@@ -161,11 +161,11 @@ export class Race{
  if(r.buffer>0&&!r.jump){this.jump(r);r.buffer=0}
  r.buffer=Math.max(0,r.buffer-dt)
  if(k.item)this.use(r,k.drop)
- if(k.boost&&r.energy>=35&&!r.boost){r.energy-=35;this.boost(r)}
+ if(k.boost&&r.energy>=35&&!r.boost){r.charges++;r.energy-=35;this.boost(r)}
  r.h=r.jump?Math.sin(Math.PI*r.jump/r.air)*(r.air>.7?2.85:1.62)*(stats.height||1):0
  let steer=k.steer||0,turn=this.curve(r.s)
  if(k.drift&&Math.abs(steer)>.2&&r.v>10&&!r.jump&&!r.skidLock)r.drift+=dt
- else {if(r.drift>.55){r.energy+=15;r.skidLock=.4;if(!r.id)this.emit('charge','Curva perfeita  +15')}r.drift=0}
+ else {if(r.drift>.55){r.drifts++;r.energy+=15;r.skidLock=.4;if(!r.id)this.emit('charge','Curva perfeita  +15')}r.drift=0}
  r.energy=clamp(r.energy+dt*(r.boost?0:4),0,100)
  let side=steer*stats.turn*(r.drift?10.8:8.6)*Math.min(1,r.v/6)-turn*(r.v/20)**2*(human?2.5:.85)
  const chute=this.course.id==='vila'&&r.path
@@ -207,7 +207,7 @@ export class Race{
   r.path=0
  }
  if(this.practice&&s>=merge){r.done=this.time;this.finishers.push(r)}
- if(!r.path)for(let [d,x] of this.course.pads)if(s>=d&&s<d+4&&Math.abs(x-r.x)<1.65&&r.h<.6&&r.pad!==d+Math.floor(r.s/L)*L){r.pad=d+Math.floor(r.s/L)*L;this.boost(r,1.28,'Faixa turbo!')}
+ if(!r.path)for(let [d,x] of this.course.pads)if(s>=d&&s<d+4&&Math.abs(x-r.x)<1.65&&r.h<.6&&r.pad!==d+Math.floor(r.s/L)*L){r.pads++;r.pad=d+Math.floor(r.s/L)*L;this.boost(r,1.28,'Faixa turbo!')}
  for(let b of this.boxes)if(!r.path&&!b.cd&&!r.item&&Math.abs(b.s-s)<1&&Math.abs(b.x-r.x)<1.5&&r.h<1.9){
   this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0
   r.item=drawItem(r.rank,this.seed%100);b.cd=3;if(!human)r.cool=Math.max(r.cool,this.mode.reaction)

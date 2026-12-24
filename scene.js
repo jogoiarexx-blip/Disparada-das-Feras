@@ -1,15 +1,16 @@
+import {pilots,validPilot} from './pilots.mjs'
 import {crowns} from './mastery.mjs'
 import {movingX} from './events.mjs'
 import {identity,atmospheres} from './identity.mjs'
-import {pose,footPose,motion} from './poses.mjs?v=12'
+import {pose,footPose,motion} from './poses.mjs?v=13'
 import {colorOf,defaultLook,preferences} from './cosmetics.mjs'
 import {circuits,crossings,targets,tolerance} from './circuits.mjs'
 import {road,gate,merge,split} from './route.mjs'
 import {hazard,hotCrossings,hasEvents} from './hazards.mjs'
-import {fronts,roadWeather,detailMaps,propsMaterial,floorMaterial,palette,RenderBudget,animatedWater,isDetailMesh,contactMaterial} from './graphics.js?v=12'
-import {software} from './software.js?v=12'
+import {fronts,roadWeather,detailMaps,propsMaterial,floorMaterial,palette,RenderBudget,animatedWater,isDetailMesh,contactMaterial} from './graphics.js?v=13'
+import {software} from './software.js?v=13'
 import * as T from './three.js'
-import {L,mod,clamp,colors} from './race.mjs?v=12'
+import {L,mod,clamp,colors} from './race.mjs?v=13'
 const PI=Math.PI, sin=Math.sin, cos=Math.cos, V=(...a)=>new T.Vector3(...a)
 export function layout(course){
  const path=new T.CatmullRomCurve3(course.points.map(a=>V(...a)),true)
@@ -45,6 +46,7 @@ const tetra=new T.BufferGeometry()
 tetra.setAttribute('position',new T.Float32BufferAttribute([-1,1,0,0,-1,0,1,1,0],3))
 tetra.computeVertexNormals()
 const fineG=new T.SphereGeometry(1,15,10),boxG=new T.BoxGeometry(),lowOrbG=new T.SphereGeometry(1,5,4),orbG=new T.SphereGeometry(1,9,6),rockG=new T.DodecahedronGeometry(1),diskG=new T.CylinderGeometry(1,1,1,14),coneG=new T.ConeGeometry(1,1,8),poleG=new T.CylinderGeometry(.75,1,1,7)
+const shadowPlane=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2)
 const materials=new Map(),base=propsMaterial
 function material(c){if(c.isMaterial)return c;if(!materials.has(c))materials.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return materials.get(c)}
 function group(parent,x=0,y=0,z=0){let g=new T.Group();parent.add(g);g.position.set(x,y,z);return g}
@@ -104,7 +106,7 @@ function changeCrown(m,id){
  m.crown.geometry=regalia[id];m.crown.visible=true
 }
 function applyLook(m,look){
- const key=look.join(',');if(m.lookKey===key)return;m.lookKey=key;changeCrown(m,look[3])
+ const key=look.join(',');if(m.lookKey===key)return;m.lookKey=key;changeCrown(m,look[3]);switchPilot(m,look[4])
  const colors=look.map(i=>colorOf(i)),c=colors.map(v=>v===null?null:new T.Color(v))
  m.root.traverse(o=>{
   const tags=o.userData.cosmeticTags;if(!tags)return
@@ -126,7 +128,22 @@ function house(g){
  box(g,cream,i*2,y,3.21,.09,1.65,.1)
  box(g,0x178981,i*2,y-1,3.23,1.8,.22,.45)
  }}
+ // Janelas com floreiras, telhas, venezianas e luminárias de entrada.
+ for(const a of [-1,1]){
+  box(g,0x703c30,a*3.4,h*.5,3.01,.16,h,.18)
+  box(g,0x793c2a,a*2,h-2.52,3.49,1.8,.36,.46)
+  for(let j=-1;j<=1;j++){
+   shape(g,lowOrbG,0x3e964c,a*2+j*.52,h-2.25,3.53,.32,.23,.27)
+   shape(g,lowOrbG,j?0xff6c58:0xffef75,a*2+j*.52,h-2.13,3.72,.125,.12,.11)
+  }
+  for(const b of [-1,1])box(g,0x22667a,a*2+b*.88,1.6,3.19,.28,1.74,.15,0,b*.38)
+  box(g,ink,a*1.07,2.4,3.29,.25,.43,.26)
+  box(g,0xffdf86,a*1.07,2.38,3.4,.2,.31,.19)
+ }
  box(g,wood,0,1.5,3.05,1.7,3,.2)
+ box(g,cream,0,.11,3.35,2.24,.22,.66)
+ box(g,0xffcd52,.52,1.33,3.19,.11,.19,.1)
+ box(g,0xaf4632,0,h+1.94,0,.32,.28,7.16)
  box(g,0xfc7643,0,3.3,3.45,2.4,.24,1.35,.28)
 }
 function stand(g){
@@ -147,6 +164,10 @@ function tree(g){
  rock(g,green,1.32,h-.28,.43,1.63,1.47,1.44)
  rock(g,green,-1.35,h-.35,-.2,1.68,1.68,1.58)
  rock(g,0x539637,0,0,0,2,.3,1.5)
+ for(const a of [-1,1]){
+  box(g,0x85502a,a*.58,h*.59,.03,.28,h*.48,.3,0,0,-a*.59)
+  shape(g,lowOrbG,green===0xe95894?0xffacc7:0xa0d652,a*.83,h+1.85,.41,.83,.67,.84)
+ }
 }
 function blades(g,size){
  cyl(g,0xfebd29,0,0,.17,.35,.55,.35,PI/2)
@@ -234,6 +255,16 @@ function paddock(g,side,i,accent){
     if((j+k)%4===0)box(g,shirt,x-.15,y+h,z+.31,.12,.69,.13,0,0,.28)
    }
   }
+  // Guarda-corpo, bandeiras da torcida e luminárias sob a marquise.
+  for(let k=-1;k<=1;k++){
+   box(g,white,-2.54,1.58,k*3.5,.08,1.1,.08)
+   box(g,k?paint:0xffd72f,-2.63,1.21,k*2.6,.11,.64,2.27)
+   box(g,white,-2.72,1.23,k*2.6,.05,.47,.47,.785)
+   box(g,0xffefac,-2.61,6.53,k*2.7,.56,.16,1.8)
+   box(g,white,-.97,4.3,k*2.62,.058,2.24,.057)
+   box(g,k?0xffcc42:paint,-.97,5.08,k*2.62+.58,.09,.62,1.18)
+  }
+  box(g,white,-2.54,2.08,0,.11,.11,8.06)
   box(g,blue,.3,6.72,0,7.25,.34,8.12,0,0,-.09)
   box(g,paint,-3.3,6.95,0,.21,.43,8.08)
   box(g,night,2.7,2,3.5,.17,9,.18)
@@ -571,6 +602,33 @@ function track(scene,rotors,chunks,course,{frame,at,routeAt}){
   if(s%9===0)quad(s,s+.5,a*6.11,a*6.51,.026,theme.ground)
  }
  if(theme.sections.includes(s))district(local(s,0),id,theme)
+ // Vegetação, cristais e balizas de cada região no lote de detalhes do setor.
+ if(s%18===9){
+  const side=s%36===9?1:-1,bush=local(s,side*8.64)
+  if(port){
+   box(bush,0x67412d,0,-.5,0,.34,4,.34)
+   box(bush,cream,0,1.6,0,.52,.22,.52)
+   cyl(bush,0xff6635,0,1.95,0,.25,.55,.25)
+   box(bush,cream,0,1.96,0,.52,.14,.52)
+  }else{
+   const leaf=windy?0xa3b5ff:fire?0xd97746:rain?0x147d59:0x509f3d
+   for(let j=-2;j<=2;j++){
+    const hh=.68+.38*sin(j*4+s)
+    shape(bush,coneG,j%2?leaf:theme.edge,0,hh*.36,j*.31,.16,hh,.18,.16*j,j,side*.24)
+   }
+   for(let j=-1;j<=1;j++)shape(bush,lowOrbG,windy?0xbafaff:fire?0xffb33f:orchard?0xff8660:cream,0,.68+.12*cos(s+j),j*.46,.14,.17,.14)
+  }
+ }
+ if(s%36===18&&(windy||rain||fire)){
+  const a=s%72===18?1:-1,post=local(s,a*8.25)
+  box(post,ink,0,1.63,0,.14,3.3,.16)
+  box(post,ink,-a*.37,3.19,0,.85,.12,.16)
+  const glow=fire?0xffbc48:windy?0xb2efff:0xffe691
+  box(post,glow,-a*.7,2.88,0,.4,.54,.41)
+  for(const h of [2.56,3.14])box(post,theme.roof,-a*.7,h,0,.54,.13,.54)
+  // Luz pintada sobre o acostamento, sem luz pontual por poste.
+  quad(s-1,s+1,a*6.04,a*6.48,.021,glow)
+ }
  if(s%12===0){
   for(const a of [-1,1]){
    const k=Math.floor(s/12),ridge=local(s,a*(port||swamp?8.2:18),0)
@@ -709,6 +767,114 @@ function kangaroo(body,g,face){
   }
  }
 }
+// O mesmo piloto usa uma geometria para todas as montarias e câmeras.
+// O lenço colorido permanece em uma malha independente do modelo compartilhado.
+const pilotCache=new Map()
+function pilotGeometry(id,lightweight=false){
+ const key=id+(lightweight?10:0)
+ if(pilotCache.has(key))return pilotCache.get(key)
+ const orb=(g,c,...a)=>shape(g,lightweight?lowOrbG:orbG,c,...a)
+ const pilot=new T.Group(),torso=group(pilot,0,-1.5,0)
+ // O piloto gira a partir da sela nas arrancadas, nos pousos e nas colisões.
+ const skin=[0xb95e36,0xe2965b,0x8a422d,0xd48350][id%4]
+ const coat=pilots[id]?.[1]??colors[id],brown=0x4a241e,gold=0xffba32
+ orb(torso,0x364675,0,1.69,.15,.49,.26,.4)
+ orb(torso,id?coat:0xffbd23,0,2,.005,.43,.52,.34,-.25)
+ for(let a of [-1,1]){
+ orb(torso,0x364675,a*.52,1.54,-.03,.24,.22,.44,.18)
+ orb(torso,brown,a*.67,1.23,.03,.194,.38,.193,-.36)
+ orb(torso,0x8b4627,a*.68,.98,-.09,.22,.2,.32)
+ orb(torso,id?coat:0xffbf25,a*.39,2,-.22,.2,.23,.31,-.42)
+ orb(torso,skin,a*.47,1.87,-.5,.138,.14,.3,-.54)
+ orb(torso,brown,a*.48,1.76,-.69,.18,.18,.19)
+ }
+ if(id===0||id>=4){
+ box(torso,0x79351f,0,1.98,.38,.66,.6,.28,-.2)
+ box(torso,0xb5572c,0,2.09,.52,.69,.29,.14,-.2)
+ box(torso,gold,0,2,.604,.14,.19,.07)
+ for(const a of [-1,1]){box(torso,0x986235,a*.29,1.98,.57,.06,.48,.05);box(torso,0xe8b24e,a*.31,1.69,.44,.1,.14,.09)}
+ box(torso,0xf8dd97,0,2.12,.63,.25,.14,.04);box(torso,0x71513d,0,1.7,.53,.34,.12,.12)
+ }else if(id===1){
+  box(torso,0x244472,0,1.95,.42,.74,.56,.34)
+  for(const a of [-1,1])for(let j=0;j<3;j++)box(torso,j===2?gold:cream,a*(.4+.09*j),1.81+j*.14,.55,.42-j*.06,.115,.08,0,0,a*.25)
+  rock(torso,gold,0,1.97,.605,.19,.19,.075)
+ }else if(id===2){
+  for(let j=-3;j<=3;j++){
+   orb(torso,j%2?0x209755:0x6cd33e,j*.166,1.82+.04*Math.abs(j),.54-.03*Math.abs(j),.2,.62,.106,-.28,0,j*.16)
+   box(torso,0xc6e366,j*.166,1.78+.04*Math.abs(j),.63-.03*Math.abs(j),.028,.8,.03,-.28,0,j*.16)
+  }
+ }else{
+  box(torso,0x226697,0,1.97,.49,.78,.77,.38,-.14)
+  box(torso,0xff5533,0,1.82,.69,.62,.29,.09,-.14)
+  box(torso,cream,.52,2.51,.64,.057,1.28,.065,0,0,-.29)
+ }
+ orb(torso,skin,0,2.73,-.23,.54,.525,.52)
+ orb(torso,brown,0,2.83,-.054,.56,.5,.51)
+ for(let a of [-1,1]){
+ orb(torso,0x321729,a*.22,2.69,-.697,.063,.097,.05)
+ orb(torso,0xffe7d1,a*.22,2.72,-.737,.025,.028,.017)
+ orb(torso,skin,a*.511,2.68,-.19,.108,.13,.117)
+ }
+ orb(torso,0x5e2025,0,2.49,-.676,.13,.059,.018)
+ orb(torso,coat,0,3.025,-.139,.654,.553,.66)
+ cyl(torso,0x673220,0,3.04,-.14,.666,.13,.666)
+ for(let a of [-1,1]){
+ if(id===2){
+  for(let j=0;j<5;j++)shape(torso,lowOrbG,cream,a*.445+.12*sin(j*1.257),3.13+.12*cos(j*1.257),-.652,.079,.09,.075)
+  orb(torso,0xffc330,a*.445,3.13,-.71,.093,.098,.06)
+  orb(torso,0x187841,a*.22,3.44,-.5,.14,.28,.07,0,0,-a*.8)
+ }else if(id===3){
+  box(torso,0x1e508b,a*.29,3.081,-.765,.57,.24,.12,-.06,0,.05*a)
+  box(torso,0x72eaff,a*.325,3.117,-.84,.35,.062,.02)
+ }else{
+  const y=id===1?2.75:3.075,size=id===1?1.13:1
+  orb(torso,gold,a*.262,y,-.738,.279,.226*size,.12)
+  orb(torso,0x163f5c,a*.262,y,-.788,.234,.175*size,.111)
+  orb(torso,0x79f4fc,a*.28,y+.047,-.88,.093,.046,.021,0,0,.46)
+  if(id===1)box(torso,cream,a*.55,3.19,-.42,.12,.14,.49,.3)
+ }
+ box(torso,cream,a*.595,1.29,-.084,.15,.065,.29)
+ orb(torso,0x663926,a*.45,2.375,-.15,.085,.11,.076)
+ orb(torso,0xffcf45,a*.599,2.824,-.135,.099,.172,.17)
+ }
+ orb(torso,cream,0,3.23,-.145,.089,.36,.615)
+ if(!id)for(let j=0;j<7;j++)orb(torso,0x462423,.19*sin(j*4),2.94+.16*cos(j*4)-j*.05,.54+j*.058,.217,.205,.235)
+ if(id===2)for(let a of [-1,1])orb(torso,0x37203a,a*.48,2.71,.28,.26,.37,.31)
+ if(id===3)box(torso,0xff792b,0,3.01,-.71,1.18,.13,.63)
+ const geo=bake(new T.Group(),pilot).geometry
+ pilotCache.set(key,geo)
+ return geo
+}
+let wheelGeo
+function switchPilot(m,choice){
+ const id=validPilot(choice)?choice:m.defaultPilot
+ if(id===m.pilotId&&(id!==3||m.wheel))return
+ m.pilotId=id
+ m.riderMesh.geometry=pilotGeometry(id,m.lightweight)
+ if(id===3&&!m.wheel){
+  if(!wheelGeo){
+   const src=new T.Group()
+   for(let i=0;i<4;i++){
+    const blade=group(src);blade.rotation.z=i*PI/2
+    shape(blade,tetra,[0xffce29,0xff5734,0x37edd6,cream][i],.073,.172,0,.134,.235,.075,.24,0,-.38)
+   }
+   rock(src,0xf3952b,0,0,.04,.096,.096,.085)
+   wheelGeo=bake(new T.Group(),src).geometry
+  }
+  m.wheel=new T.Mesh(wheelGeo,base);m.wheel.position.set(.72,1.6,.71);m.rider.add(m.wheel)
+ }
+ if(m.wheel)m.wheel.visible=id===3
+}
+// A prévia repete o gesto da vitória com amplitude menor.
+function celebrate(m,t,strength){
+ const pose=m.rider.rotation
+ switch(m.pilotId){
+  case 0: pose.x+=strength*.16*sin(t*8);pose.y+=strength*.12*cos(t*4);break
+  case 1: pose.z+=strength*.26*sin(t*5);pose.x-=strength*.09;break
+  case 2: pose.y+=strength*.3*sin(t*4);pose.z+=strength*.11*cos(t*4);break
+  case 3: pose.x+=strength*.19*Math.abs(sin(t*5));pose.z+=strength*.13*sin(t*5);break
+ }
+}
 function mount(scene,id,breed=id%3,lightweight=false){
  const orb=(g,c,...a)=>shape(g,lightweight?lowOrbG:orbG,c,...a)
  const root=group(scene),body=group(root),g=new T.Group(),coat=colors[id],brown=0x4a241e,gold=0xffba32
@@ -841,47 +1007,21 @@ function mount(scene,id,breed=id%3,lightweight=false){
  orb(g,brown,0,1.44,.17,.72,.24,.78)
  tagged(orb(g,coat,0,1.5,.12,.72,.18,.74),1)
  for(const a of [-1,1]){box(g,brown,a*.61,1.32,.15,.09,.25,.73);box(g,gold,a*.64,1.3,.13,.13,.18,.19);for(let j=0;j<3;j++)box(g,cream,a*.64,1.52,.33-j*.25,.065,.04,.06)}
+ // Fivelas, correias e medalhão de identificação.
+ if(id<2)for(const a of [-1,1]){
+  box(g,brown,.79*a,1.18,.4,.067,.18,.69,-.08)
+  box(g,gold,.842*a,1.17,.45,.094,.22,.25,-.08)
+  box(g,ink,.901*a,1.17,.45,.036,.116,.148,-.08)
+  for(const j of [-1,0,1])shape(g,lowOrbG,cream,.834*a,1.305,.46+j*.175,.035,.04,.04)
+  shape(g,lowOrbG,0x412331,.684*a,.68,.42,.072,.224,.104,-.2)
+ }
  bake(body,g)
- const rider=group(body,0,1.5,0),pilot=new T.Group(),torso=group(pilot,0,-1.5,0)
- // Pilot pivots at the saddle during accelerations, landings and impacts.
- let skin=0xb95e36,scarf=id===1?0x2ac8ce:0xed3632
- orb(torso,0x364675,0,1.69,.15,.49,.26,.4)
- orb(torso,id?coat:0xffbd23,0,2,.005,.43,.52,.34,-.25)
- for(let a of [-1,1]){
- orb(torso,0x364675,a*.52,1.54,-.03,.24,.22,.44,.18)
- orb(torso,brown,a*.67,1.23,.03,.194,.38,.193,-.36)
- orb(torso,0x8b4627,a*.68,.98,-.09,.22,.2,.32)
- orb(torso,id?coat:0xffbf25,a*.39,2,-.22,.2,.23,.31,-.42)
- orb(torso,skin,a*.47,1.87,-.5,.138,.14,.3,-.54)
- orb(torso,brown,a*.48,1.76,-.69,.18,.18,.19)
- }
- box(torso,0x79351f,0,1.98,.38,.66,.6,.28,-.2)
- box(torso,0xb5572c,0,2.09,.52,.69,.29,.14,-.2)
- box(torso,gold,0,2,.604,.14,.19,.07)
- for(const a of [-1,1]){box(torso,0x986235,a*.29,1.98,.57,.06,.48,.05);box(torso,0xe8b24e,a*.31,1.69,.44,.1,.14,.09)}
- box(torso,0xf8dd97,0,2.12,.63,.25,.14,.04);box(torso,0x71513d,0,1.7,.53,.34,.12,.12)
- tagged(orb(torso,scarf,0,2.29,-.1,.47,.18,.44),0)
- orb(torso,skin,0,2.73,-.23,.54,.525,.52)
- orb(torso,brown,0,2.83,-.054,.56,.5,.51)
- for(let a of [-1,1]){
- orb(torso,0x321729,a*.22,2.69,-.697,.063,.097,.05)
- orb(torso,0xffe7d1,a*.22,2.72,-.737,.025,.028,.017)
- orb(torso,skin,a*.511,2.68,-.19,.108,.13,.117)
- }
- orb(torso,0x5e2025,0,2.49,-.676,.13,.059,.018)
- orb(torso,coat,0,3.025,-.139,.654,.553,.66)
- cyl(torso,0x673220,0,3.04,-.14,.666,.13,.666)
- for(let a of [-1,1]){
- orb(torso,gold,a*.262,3.075,-.738,.279,.226,.12)
- orb(torso,0x163f5c,a*.262,3.075,-.788,.234,.175,.111)
- orb(torso,0x79f4fc,a*.28,3.122,-.88,.093,.046,.021,0,0,.46)
- orb(torso,0xffcf45,a*.599,2.824,-.135,.099,.172,.17)
- }
- orb(torso,cream,0,3.23,-.145,.089,.36,.615)
- for(let j=0;j<7;j++)orb(torso,0x462423,.19*sin(j*4),2.94+.16*cos(j*4)-j*.05,.54+j*.058,.217,.205,.235)
- bake(rider,pilot)
+ const rider=group(body,0,1.5,0),scarf=id===1?0x2ac8ce:0xed3632
+ const riderMesh=new T.Mesh(pilotGeometry(id,lightweight),base)
+ rider.add(riderMesh)
  const ribbon=group(rider,0,.83,.19)
  const sash=new T.Group();tagged(box(sash,scarf,0,.1,.64,.34,.075,1.35,-.16),0)
+ tagged(orb(sash,scarf,0,-.04,-.29,.47,.18,.44),0)
  box(sash,0xffaf28,0,.185,1.15,.35,.08,.08,-.16);bake(ribbon,sash)
  let feet=[]
  if(!hop)for(let i=0;i<(breed===7?2:4);i++){
@@ -890,9 +1030,14 @@ function mount(scene,id,breed=id%3,lightweight=false){
  if(breed===7){shape(f,poleG,0xdaad65,0,-.07,0,.1,.75,.12);orb(f,0xe4a747,0,-.43,-.14,.2,.10,.35)}else orb(f,fur,0,-.1,0,breed===6||breed===8?.34:.245,.37,breed===6||breed===8?.46:.28)
  orb(f,breed===6?0x388f5b:breed===7?0xdca64d:breed===8?0x364f63:0x653724,0,-.45,-.065,breed===6?.36:.2,.19,.277)
  if(breed===6)for(let j=-1;j<=1;j++)orb(f,0xa1e978,j*.18,-.43,-.29,.105,.08,.23)
+ if(id<2&&breed!==6&&breed!==7){
+  for(const a of [-1,1])shape(f,lowOrbG,breed===2?cream:0x462835,a*.079,-.51,-.275,.084,.077,breed===2?.17:.083)
+  if(breed!==3)cyl(f,breed===8?0xbfeaff:gold,0,-.327,0,.212,.056,.216)
+ }
  bake(leg,f);feet.push(leg)
  }
- let shadow=cyl(root,contactMaterial,0,.06,0,.88,.01,1.4)
+ let shadow=shape(root,shadowPlane,contactMaterial,0,.072,.05,1.26,1,1.88)
+ shadow.userData.contact=true
  const proxySource=new T.Group()
  const long=breed===7?1.08:breed===8?1.35:1.1
  shape(proxySource,lowOrbG,fur,0,.87,.17,breed===7?.62:.83,.65,long)
@@ -901,7 +1046,7 @@ function mount(scene,id,breed=id%3,lightweight=false){
  for(let i=0;i<(breed===7?2:4);i++)box(proxySource,fur,i%2?.44:-.44,.35,i<2?.65:-.62,.34,.67,.36)
  shape(proxySource,lowOrbG,coat,0,1.95,0,.5,.56,.36);shape(proxySource,lowOrbG,coat,0,2.83,-.12,.61,.55,.58)
  const proxy=bake(root,proxySource);proxy.visible=false
- return {root,body,ribbon,feet,shadow,face,rider,hop,appendages,proxy,flex:id<2?flex:null,lookKey:null}
+ return {root,body,ribbon,feet,shadow,face,rider,riderMesh,lightweight,defaultPilot:id,pilotId:id,hop,appendages,proxy,flex:id<2?flex:null,lookKey:null}
  
 }
 function sky(scene){
@@ -1016,10 +1161,12 @@ export function createWorld(container){
  m.root.position.copy(at(s));m.root.rotation.set(0,frame(s).yaw,0)
  m.body.scale.setScalar(1);m.body.position.set(0,.046*sin(t*3),0);m.body.rotation.set(0,0,0)
  m.rider.rotation.set(-.033*sin(t*3),0,0)
+ if(!settings.reduced)celebrate(m,t,.48)
  m.face.rotation.set(.04*sin(t*3),.14*sin(t*2),0)
  m.ribbon.rotation.x=.17*sin(t*7)
  animateAppendages(m,t,0,0,0)
  if(m.flex)m.flex.rotation.set(.08*sin(t*3),.1*sin(t*2),id===3?.12*sin(t*2):0)
+ if(m.wheel)m.wheel.rotation.z=settings.reduced?0:t*3
  m.ribbon.rotation.y=0
  trail.visible=look[2]>=0&&!settings.reduced; if(trail.visible)updateTrail(m.root.position,t,look[2],frame(s).yaw)
  m.hop?.(t,0,0,0,0,0)
@@ -1027,7 +1174,9 @@ export function createWorld(container){
  camera.aspect=innerWidth/innerHeight
  const tiny=camera.aspect<=1
  camera.fov=tiny?52:43
- const pos=m.hop?at(s+5.15,5.88+sin(t*.72)*.55,2.46):at(s+5.2,4.7+sin(t*.72)*.53,2.45)
+ const orbit=settings.reduced?.72:.82+.4*sin(t*.78)
+ const dist=m.hop?8.1:7.7
+ const pos=at(s+dist*cos(orbit),dist*sin(orbit),2.6)
  if(tiny)pos.lerp(at(s),-.36)
  camera.position.copy(pos)
  camera.lookAt(at(s,0,tiny?-.42:1.8))
@@ -1217,6 +1366,24 @@ export function createWorld(container){
   box(src,ink,0,3.08,.12,.43,.12,.035)
   const obj=bake(scene,src);obj.visible=false;return obj
  })
+ // O efeito lateral é escolhido por câmera. Os dois estados de faíscas
+ // e a esteira de velocidade usam o mesmo material dos objetos estáticos.
+ const wakes=[0xffac35,0x59fbff,0xc4ffff].map((c,kind)=>{
+  const src=new T.Group()
+  for(const a of [-1,1])for(let j=0;j<7;j++){
+   const v=(j%4)*.14
+   if(kind===2){
+    const z=.1+(j%3)*.58
+    shape(src,tetra,j%2?c:0x75eaff,a*(1.17+v),.35+v*2,z,.04,.69+(j%3)*.31,.07,PI/2+.055,a*.14,.035)
+   }else{
+    const z=.78+j*.27
+    shape(src,tetra,j%3?c:cream,a*(.51+j*.126),.16+v,z,.062,.34+v*.6,.064,1.34-j*.029,a*(.24+v),0)
+    shape(src,lowOrbG,c,a*(.6+j*.085),.27+v+.17*sin(j),z+.11,.058,.058,.092)
+   }
+  }
+  const mesh=bake(scene,src);mesh.visible=false;return mesh
+ })
+ const rivalLooks=[0,1].map(i=>[...defaultLook(),-1,i])
  const zoom=[0,0]
  let slowFrames=0
  function draw(race,t,count,dt){
@@ -1229,7 +1396,10 @@ export function createWorld(container){
    }
   }
   select(race.p.breed);applyLook(drivers[0],race.look||defaultLook())
-  rival(race.p2);applyLook(drivers[1],race.look2||defaultLook())
+  rival(race.p2)
+  const swap=race.p2?-1:race.look?.[4]
+  applyLook(drivers[1],race.look2||rivalLooks[swap===1?0:1])
+  for(let i=2;i<4;i++)switchPilot(drivers[i],swap===i?0:i)
   if(panels===1)return view(race,t,count,dt,0)
   // Uma cena, dois recortes. Física, ondas e partículas avançam uma vez.
   if(context)renderer.setScissorTest(true)
@@ -1348,13 +1518,16 @@ export function createWorld(container){
  face.rotation.x=-.12*squash+.068*sin(run)*amp+.025*sin(t*3)+.12*lose-.06*win
  face.rotation.y=-r.dx*.027+.038*sin(t*3)+.11*ready*sin(t*7+r.id)+.12*win*sin(t*4)
  rider.rotation.x=-.20*(r.boost?1:0)+.24*impact+.12*squash+.05*sin(run+.5)*amp-.14*ready-.12*Number(!!r.drift)+.14*lose
- rider.rotation.z=-.65*lean+.07*impact*sin(t*29)+.15*win*sin(t*5)
+ rider.rotation.z=-.65*lean+.07*impact*sin(t*29)
+ rider.rotation.y=0
+ if(win&&!settings.reduced)celebrate(m,t,1)
  body.position.y=r.h+p.bounce-crouch+.08*win*Math.abs(sin(t*5))
  body.rotation.z=-lean
  body.scale.set(1+crouch*.25,1-crouch*.38,1+crouch*.18)
  body.rotation.x=.05*cos(run)*amp+(r.jump?.2*cos((r.air-r.jump)/r.air*PI):0)
  ribbon.rotation.y=.24*sin(t*12)*(.25+amp)
  ribbon.rotation.x=.15*sin(t*17)*amp
+ if(m.wheel)m.wheel.rotation.z=settings.reduced?0:t*2+r.s*.52
  animateAppendages(m,t,ready,air,lean)
  if(m.flex)m.flex.rotation.set(...motion(r.breed,p,t))
  for(let [i,leg] of feet.entries()){
@@ -1367,7 +1540,11 @@ export function createWorld(container){
   face.rotation.x-=.08*push*cos(run)
   hop(t,run,push,air,lean,squash)
  }
- shadow.scale.x=.91-r.h*.13
+ const spread=1-.135*r.h+.08*squash
+ shadow.scale.set((r.breed===8?1.46:1.26)*spread,1,(r.breed===5?2.18:1.88)*spread)
+ shadow.position.x=.11+.08*r.h+.14*lean
+ shadow.position.z=.09+.08*r.h
+ shadow.visible=!r.recovery
  }
  const paint=slot?race.look2:race.look
  trail.visible=(paint?.[2]??-1)>=0&&player.v>5&&!settings.reduced; if(trail.visible)updateTrail(drivers[slot].root.position,t,paint[2],frame(s).yaw)
@@ -1403,10 +1580,21 @@ export function createWorld(container){
  w.shell.scale.setScalar(.2+v*5.25);w.shell.position.y=.2+v*.7
  w.foam.scale.setScalar(.1+v*4);w.foam.position.y=.18+v*1.45
  }
- if(!player.done&&(player.boost||player.drift>.44)&&dt>0)burst(s-1,x,1,player.path)
+ for(const wake of wakes)wake.visible=false
+ if(!settings.reduced&&!player.done&&!player.recovery&&player.v>8){
+  const which=player.drift>.08&&!player.jump?(player.drift>.55?1:0):player.boost?2:-1
+  if(which>=0){
+   const wake=wakes[which],mount=drivers[slot].root
+   wake.visible=true;wake.position.copy(mount.position);wake.position.y+=player.h+.05
+   wake.rotation.copy(mount.rotation);wake.rotation.y+=player.dx*.021
+   wake.scale.set(1+.06*sin(t*28),1+.22*sin(t*38),.83+.22*cos(t*27)+.22*Number(which===2))
+  }
+ }
+ if(!player.done&&(player.boost||player.drift>.44)&&dt>0&&!settings.reduced)burst(s-1,x,1,player.path)
  render()
  }
  function clean(){
+ for(const wake of wakes)wake.visible=false
  signal.visible=confetti.visible=false;zoom.fill(0)
  for(const obj of gates)obj.visible=false
  for(const m of eventModels)m.root.visible=false
@@ -1417,7 +1605,7 @@ export function createWorld(container){
  for(let w of waves){w.life=0;w.obj.visible=false}
  for(let p of particles)p.visible=false
  for(let b of bombs)b.ring.visible=b.fruit.visible=b.inner.visible=false
- for(let m of choices)m.shadow.scale.x=.91
+ for(let m of choices){m.shadow.scale.set(1.26,1,1.88);m.shadow.position.set(0,.072,.05)}
  }
- return {draw,burst,show,select,explosion,clean,setCourse,configure,stats:()=>({panels,barriers:gates.filter(o=>o.visible).length,crowned:!!drivers[0].crown?.visible,webgl:!!context,scale:effectiveScale(),weather:identity[course.id].weather,visibleProxies:drivers.filter(m=>m.root.visible&&m.proxy.visible).length,trailVisible:trail.visible,ms:budget.avg,calls:renderer.info?.render.calls,triangles:renderer.info?.render.triangles,textures:renderer.info?.memory.textures,programs:renderer.info?.programs.length,mirrored,coreTriangles:chunks.reduce((n,c)=>n+c[1].geometry.attributes.position.count/3,0),detailTriangles:chunks.reduce((n,c)=>n+c[3].geometry.attributes.position.count/3,0),visibleDetailSectors:chunks.filter(c=>c[3].visible).length})}
+ return {draw,burst,show,select,explosion,clean,setCourse,configure,stats:()=>({panels,wake:wakes.findIndex(w=>w.visible),pilot:drivers[0].pilotId,pilot2:drivers[1].pilotId,barriers:gates.filter(o=>o.visible).length,crowned:!!drivers[0].crown?.visible,webgl:!!context,scale:effectiveScale(),weather:identity[course.id].weather,visibleProxies:drivers.filter(m=>m.root.visible&&m.proxy.visible).length,trailVisible:trail.visible,ms:budget.avg,calls:renderer.info?.render.calls,triangles:renderer.info?.render.triangles,textures:renderer.info?.memory.textures,programs:renderer.info?.programs.length,mirrored,coreTriangles:chunks.reduce((n,c)=>n+c[1].geometry.attributes.position.count/3,0),detailTriangles:chunks.reduce((n,c)=>n+c[3].geometry.attributes.position.count/3,0),visibleDetailSectors:chunks.filter(c=>c[3].visible).length})}
 }

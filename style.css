@@ -529,3 +529,59 @@ body.dueling:has(#hud:not([hidden])) .tools{top:2.6vh;bottom:auto}
  #masterGrid i{width:90%}#masterGrid small{font-size:10px}
  #brand .homeUtility button{font-size:3vw}
 }
+
+/* CP13 • Missões e pilotos */
+#brand .logo{width:min(78%,44vh);margin-bottom:1.5vh}
+#brand .homeModes button{padding:.33em .64em;font-size:clamp(14px,min(2.1vw,2.45vh),25px)}
+#brand #homeMissions{background:linear-gradient(135deg,#734c2b,#412849);border-color:#ffd567}
+#homeMissions small{color:#ffdf79}
+#brand #homePilots{background:linear-gradient(135deg,#137c84,#173d5f);border-color:#6af7da}
+#missionPanel{width:min(96vw,1010px);padding:clamp(12px,2vw,26px);gap:clamp(8px,1.8vh,17px)}
+#missionPanel header,#missionTabs{display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px}
+#missionPanel header b{color:#ffe675;font-size:clamp(16px,2.4vw,23px)}
+#missionTabs button,#missionCards button{font-size:clamp(15px,2vw,22px);border-radius:.64em}
+#missionTabs button{background:#10274b;color:#aee5ff;box-shadow:none;border:1px solid #7192b8;padding:0 4px}
+#missionTabs button[aria-pressed=true]{background:#5be5d7;color:#092743}
+#missionCards{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+#missionCards article{display:flex;flex-direction:column;align-items:center;background:linear-gradient(#193c66,#0b2142);border:1px solid var(--track);border-radius:16px;padding:10px;gap:9px}
+.missionArt{width:100%;background:radial-gradient(ellipse,#305779,#0a254599);border-radius:10px;color:var(--track);position:relative}
+#missionCards svg{width:100%;height:clamp(90px,16vh,164px);stroke-linejoin:round;stroke-width:0}
+.missionArt span{position:absolute;right:4px;bottom:5px;padding:.25em .55em;color:#ffde75;background:#081d38;border-radius:9px;font-size:13px}
+#missionCards h3{margin:0;font:400 clamp(18px,2vw,22px) Lilita;color:var(--track)}
+.goalList{display:grid;gap:4px;text-align:left;width:100%;font:900 clamp(12px,1.5vh,15px) Nunito}
+.goalList div{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:5px;color:#eef7ff;background:#081d37;border-radius:7px;min-height:36px;padding:5px}
+.goalList b{color:#adcbe0;font-size:18px}
+.goalList .paid b,.goalList .achieved b,.goalList strong{color:#ffdc5d}
+.goalList .paid{color:#a0ddd2}
+.goalList .achieved{color:#62ffe5}
+#missionCards button{margin-top:auto;width:100%}
+#missionPanel p{font-size:clamp(13px,1.75vh,16px);color:#c6e7ff}
+#wardColors.pilots{grid-template-columns:repeat(2,1fr)}
+#wardColors.pilots button{flex-direction:row;padding:.72em .2em;font-size:clamp(14px,2vh,18px)}
+#wardColors.pilots i{border-radius:99px 99px 8px 8px;height:1.45em;border-bottom:.43em solid #122340;box-shadow:inset 0 .23em #fff5}
+#wardTabs button{font-size:clamp(12px,min(1.65vw,2.15vh),19px);border-width:1px}
+#choose.wardOpen{max-height:92vh;overflow:auto;touch-action:pan-y}
+@media(max-aspect-ratio:1/1){
+ #brand .logo{width:min(66vw,32vh)}
+ #brand .homeModes button{font-size:clamp(13px,min(4vw,2.7vh),21px)}
+ #brand{padding-top:3vh}
+ #choose.wardOpen{max-height:61vh}
+ #wardTabs button{font-size:clamp(12px,3.3vw,18px)}
+}
+@media(max-width:810px){
+ #missionCards{grid-template-columns:1fr;gap:8px}
+ #missionCards article{display:grid;grid-template-columns:32% 1fr;gap:6px;padding:8px}
+ #missionCards h3{grid-row:1;grid-column:1/-1;text-align:left}
+ .missionArt{grid-row:2;grid-column:1}
+ #missionCards svg{height:78px}
+ #missionCards .goalList{grid-column:2;grid-row:2/4}
+ #missionCards button{min-height:2em}
+ #missionPanel .menu{order:-1;align-self:flex-start;width:auto;font-size:16px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #brand .logo{width:51%;margin-bottom:0}
+ #brand .homeModes button{font-size:3.35vh;padding:.14em .5em}
+ #brand .actions{gap:1vh}
+ #course{display:none}
+ #wardTabs button{font-size:3vh}
+}

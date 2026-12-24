@@ -51,7 +51,38 @@ export function software(){
  tri(W*.5+x*i,H*.5+y*i,i,W*.5+u*j,H*.5+v*j,j,W*.5+a*k,H*.5+b*k,k,c)
  }
  const encode=x=>Math.min(255,Math.round(255*Math.pow(Math.max(x,0),.455)))
+ // Projeta a sombra no piso após as superfícies sólidas. O teste de
+ // profundidade preserva as patas e as bordas. Não requer mapa de sombras.
+ const contacts=[]
+ function contact(o){
+  const m=mvp.multiplyMatrices(vp,o.matrixWorld).elements
+  const z=m[15]
+  if(z<2||z>58)return
+  const x0=W*.5*m[0],x2=W*.5*m[8],x3=W*.5*m[12]
+  const y0=-H*.5*m[1],y2=-H*.5*m[9],y3=-H*.5*m[13]
+  const z0=m[3],z2=m[11]
+  let l=W,r=0,t=H,b=0
+  for(let i=0;i<4;i++){
+   const u=i%2?1:-1,v=i<2?1:-1,w=z+u*z0+v*z2
+   if(w<.25)return
+   const x=W*.5+(x3+x0*u+x2*v)/w,y=H*.5+(y3+y0*u+y2*v)/w
+   l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)
+  }
+  l=Math.max(0,Math.floor(l));r=Math.min(W,Math.ceil(r));t=Math.max(0,Math.floor(t));b=Math.min(H,Math.ceil(b))
+  for(let y=t;y<b;y++){
+   const py=y-H*.5,d=y0-py*z0,e=y2-py*z2,f=py*z-y3
+   for(let x=l,i=y*W+l;x<r;x++,i++){
+    const px=x-W*.5,a=x0-px*z0,h=x2-px*z2,k=px*z-x3,det=a*e-h*d
+    if(Math.abs(det)<1e-5)continue
+    const u=(k*e-h*f)/det,v=(a*f-k*d)/det,r2=u*u+v*v
+    if(r2>=1||!depth[i]||depth[i]*(z+u*z0+v*z2)>1.002)continue
+    const q=1-.57*(1-r2)**2,c=pixels[i]
+    pixels[i]=0xff000000|((c&255)*q)|(((c>>8&255)*q)<<8)|(((c>>16&255)*(.09+.91*q))<<16)
+   }
+  }
+ }
  function draw(o){
+ if(o.userData.contact){contacts.push(o);return}
  if(!o.isMesh||o.material.isShaderMaterial||(o.material.map&&!o.geometry.attributes.color)||o.scale.x>500||!fr.intersectsObject(o))return
  const geo=o.geometry,attr=geo.attributes.position.array,idx=geo.index?.array,colors=geo.attributes.color?.array
  let cached=colors&&colorCache.get(geo),list=cached&&cached.version===geo.attributes.color.version?cached.list:null
@@ -98,7 +129,8 @@ export function software(){
  for(let y=0;y<H;y++){const u=Math.min(1,y/(H*.5)),c=top.map((x,i)=>Math.round(x+(bottom[i]-x)*u));sky.fill(0xff000000|c[2]<<16|c[1]<<8|c[0],y*W,(y+1)*W)}
  }
  pixels.set(sky);depth.fill(0)
- scene.traverseVisible(draw)
+ contacts.length=0;scene.traverseVisible(draw)
+ for(const o of contacts)contact(o)
  ctx.putImageData(image,offset,0)
  }}
 }

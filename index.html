@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d2646">
 <title>Disparada das Feras • A Copa dos Ventos</title>
 <link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -58,6 +58,8 @@
  <button id="homeFree"><span>Corrida livre</span><small>12 pistas</small></button>
  <button id="homeTrial"><span>Contra-relógio</span><small>Fantasmas</small></button>
  <button id="homeStable"><span>Estrebaria</span><small>9 feras</small></button>
+ <button id="homeMissions"><span>Missões</span><small id="missionScore">36 estrelas</small></button>
+ <button id="homePilots"><span>Pilotos</span><small id="pilotLabel">Escolher piloto</small></button>
  <button id="homeStyle"><span>Personalizar</span><small>Lenços, selas e coroas</small></button>
  <button id="homeTrain"><span>Treinamento</span><small>Praticar salto</small></button>
  </div>
@@ -130,9 +132,9 @@
 <section class="panel" id="duelSetup" hidden aria-labelledby="duelTitle">
  <h2 id="duelTitle">Duelo no sofá</h2>
  <div class="duoPlayers">
-  <div><label for="rider0">J1 • Esquerda</label><div id="portrait0"></div><select id="rider0"></select>
+  <div><label for="rider0">J1 • Esquerda</label><div id="portrait0"></div><select id="rider0"></select><select id="pilot0" aria-label="Piloto de J1"></select>
    <p>WASD · Espaço para saltar<br>Q turbo · E item · Shift esquerdo para derrapar</p></div>
-  <div><label for="rider1">J2 • Direita</label><div id="portrait1"></div><select id="rider1"></select>
+  <div><label for="rider1">J2 • Direita</label><div id="portrait1"></div><select id="rider1"></select><select id="pilot1" aria-label="Piloto de J2"></select>
    <p>Setas · Enter para saltar<br>/ turbo · . item · Shift direito para derrapar</p></div>
  </div>
  <div class="duoPick"><label>Pista<select id="duelCourse"></select></label><label>Rivais<select id="duelBots"></select></label></div>
@@ -146,6 +148,13 @@
  <button id="pay" class="primary">Confirmar compra</button><button id="cancelDeal">Cancelar</button>
 </div>
 <div class="panel" id="recordsPanel" hidden><h2>Recordes</h2><p id="recordsSummary"></p><div id="allRecords"></div><button class="primary menu">Voltar</button></div>
+<section class="panel" id="missionPanel" hidden aria-labelledby="missionTitle">
+ <header><h2 id="missionTitle">Missões</h2><b id="starTotal"></b></header>
+ <div id="missionTabs"></div>
+ <div id="missionCards"></div>
+ <p>Conclua cada missão em uma prova livre ou de copa. Cada nova estrela vale 10 fichas na chegada.</p>
+ <button class="menu">Voltar</button>
+</section>
 <section class="panel" id="masterPanel" hidden>
  <span class="kicker">COLEÇÃO DE COROAS</span><h2>Maestria das feras</h2>
  <p>Termine uma corrida livre ou de copa para ganhar 3 XP. Ganhe mais 1 XP por cada feito na prova — pódio, volta limpa ou barreira rompida com turbo.</p>
@@ -173,6 +182,7 @@
 <p class="touchInfo">Aceleração automática. Use as setas para virar, o raio para acelerar e ↑ para saltar. Segure uma curva fechada para derrapar.</p>
 <p class="gamepad">Controle · RT / LT para correr e frear, A para pular, B para turbo, X para item e RB para derrapar.</p>
 <p>Na seleção de pistas, abra Itens de largada com I no teclado ou RB no controle. Escolha um poder para a corrida livre. Use V ou o menu de pausa para trocar de câmera.</p>
+<p>Para completar uma derrapagem, mantenha a curva por mais de meio segundo e solte quando as faíscas ficarem azuis. Confira as missões da pista na pausa.</p>
 <p>As barreiras com um raio dourado se movem. Desvie, salte ou atravesse com o turbo ativo para abrir passagem por 3 segundos e ganhar 8 de fôlego.</p>
 <p>Casca bloqueia um impacto, mel recupera fôlego, cipó arma uma mola e rajada empurra rivais à frente.</p>
 <p>No contra-relógio, complete uma volta sem impactos, quedas ou saídas de pista para gravar seu fantasma.</p>
@@ -180,12 +190,12 @@
 <p>Salte no verde para pegar os toldos e as rampas. Nas balsas, siga as faixas verdes. Acelere nos últimos 0,35 s da contagem para largar com turbo.</p>
 <button class="primary" id="back">Entendi</button>
 </div>
-<div class="panel" id="paused" hidden><h2>Pausa</h2><p id="padNotice" hidden></p><button class="primary" id="resume">Continuar</button><button class="again">Reiniciar</button><button id="cameraMode">Câmera próxima</button><button class="menu">Menu inicial</button></div>
-<div class="panel" id="result" hidden><h2 id="place"></h2><div id="racePodium" class="podium" hidden></div><p id="total"></p><div id="splits"></div><p id="summary"></p><p id="prize"></p><p id="feedback"></p>
+<div class="panel" id="paused" hidden><h2>Pausa</h2><div id="pauseGoals" class="goalList" hidden></div><p id="padNotice" hidden></p><button class="primary" id="resume">Continuar</button><button class="again">Reiniciar</button><button id="cameraMode">Câmera próxima</button><button class="menu">Menu inicial</button></div>
+<div class="panel" id="result" hidden><h2 id="place"></h2><div id="racePodium" class="podium" hidden></div><p id="total"></p><div id="splits"></div><p id="summary"></p><p id="prize"></p><div id="resultGoals" class="goalList" hidden></div><p id="feedback"></p>
 <div id="league" hidden><h3 id="leagueTitle"></h3><div id="table"></div></div>
 <button class="primary again" id="advance">Correr de novo</button><button id="change">Escolher pista</button><button class="menu">Menu inicial</button></div>
 <div class="panel" id="learned" hidden><h2 id="rating"></h2><p id="advice"></p><button class="primary again">Treinar de novo</button><button id="afterTrain">Ir para a corrida</button><button class="menu">Menu inicial</button></div>
 <div class="panel" id="failed" hidden><h2>Corrida indisponível</h2><p>Ative a aceleração gráfica ou abra em outro navegador.</p><button class="menu">Voltar</button></div>
 </div>
-<script type="module" src="game.js?v=12"></script>
+<script type="module" src="game.js?v=13"></script>
 </body></html>

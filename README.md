@@ -1,10 +1,18 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.11.0 · Maestria das feras, barreiras móveis e três níveis de rivais**
+**v0.12.0 · Missões por pista e pilotos selecionáveis**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
+
+## CP13 · Missões e pilotos
+
+Em **Missões**, escolha uma das quatro copas e entre direto em uma corrida livre. Cada pista oferece três estrelas. A pausa mostra o progresso e o resultado indica o bônus recebido na chegada.
+
+Em **Pilotos**, combine Lina, Dito, Nara ou Zeca com qualquer fera disponível. A escolha fica salva no perfil. No duelo, cada jogador escolhe o próprio piloto.
+
+Veja as [regras das missões e as mudanças visuais](docs/CP13_MISSOES.md).
 
 ## CP12 · Maestria das feras
 

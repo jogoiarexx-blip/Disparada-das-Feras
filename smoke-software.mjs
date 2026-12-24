@@ -61,3 +61,29 @@ for(const i of [0,3,6,9]){
  world.draw(race,2.1,0,1/60);assert.equal(world.stats().barriers,0)
 }
 console.log('CP12 • Prévia e remoção de coroas nas nove feras, barreiras das quatro copas e descarte OK.')
+world.configure({quality:'auto',reduced:false})
+for(let m=0;m<9;m++)for(let pilot=0;pilot<4;pilot++){
+ world.show(m,.3,[1,3,2,0,pilot])
+ assert.equal(world.stats().pilot,pilot)
+}
+const cp13=new Race(world.setCourse(circuits[0]).curve,undefined,0,false,circuits[0],false,null,{mount:0,bots:0})
+cp13.look=[1,3,2,0,2];cp13.look2=[1,3,2,0,3]
+Object.assign(cp13.p2,{v:19,drift:.3})
+world.clean()
+for(const [drift,boost,reduced,expected] of [[.3,0,false,0],[.6,0,false,1],[0,1,false,2],[0,1,true,-1]]){
+ world.configure({quality:'auto',reduced})
+ Object.assign(cp13.p2,{drift,boost})
+ world.draw(cp13,2,0,1/60)
+ assert.equal(world.stats().pilot,2)
+ assert.equal(world.stats().pilot2,3)
+ assert.equal(world.stats().wake,expected)
+}
+console.log('CP13 • 36 combinações de montaria e piloto, duelo, derrapagem, turbo e redução de efeitos OK.')
+const champion=new Race(world.setCourse(circuits[0]).curve)
+Object.assign(champion.p,{rank:1,s:2700,done:133})
+world.configure({quality:'auto',reduced:false})
+for(let i=0;i<4;i++){
+ champion.look=[-1,-1,-1,-1,i]
+ world.draw(champion,2,0,1/60)
+ assert.equal(world.stats().pilot2,i===1?0:1)
+}
