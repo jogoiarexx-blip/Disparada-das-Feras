@@ -1,3 +1,6 @@
+import {lessons,marks,nextLesson,beginLesson,waitForJump,lessonStep,cueFor} from './school.mjs'
+import {freeRules,lapText} from './rules.mjs'
+let rules=freeRules(),activeRules=rules
 import {arrival,photoTime,duration} from './arrival.mjs'
 import {mixer,volumeOf,listener,contactEvent} from './soundscape.mjs'
 import {surfaces} from './surfaces.mjs'
@@ -16,10 +19,10 @@ import {readGhost,ghostKey} from './trial.mjs'
 import {circuits,crossings,targets,tolerance} from './circuits.mjs'
 import {hazard,hazardMessage,hotCrossings,hazardPass} from './hazards.mjs'
 import {mirrorSteer,mirrorMini,mirrorText} from './mirror.mjs'
-import {profile,profileKey,award,owns,purchase,cups,cupAvailable,mirrorAvailable,recordBook} from './cup.mjs?v=13'
+import {profile,profileKey,award,owns,purchase,cups,cupAvailable,mirrorAvailable,recordBook} from './cup.mjs?v=16'
 import {breeds,stableOrder,ratings,prices,gate,split,windowTime} from './route.mjs'
-import {Race,L,mod,fmt,colors} from './race.mjs?v=13'
-import {layout,createWorld} from './scene.js?v=15'
+import {Race,L,mod,fmt,colors} from './race.mjs?v=16'
+import {layout,createWorld} from './scene.js?v=16'
 const $=id=>document.getElementById(id),ctx=$('map').getContext('2d')
 let duel=null,controls=new Controls(),padLabel=''
 let audioBus,volume=.75,ears=[],audition=0
@@ -33,6 +36,7 @@ try{
  data=profile(localStorage.getItem(profileKey),localStorage.getItem('ferasBest1'))
  muted=localStorage.getItem('ferasSound')==='off'
  const savedOptions=JSON.parse(localStorage.getItem('ferasOptions')||'null')
+ rules=freeRules(savedOptions)
  volume=volumeOf(savedOptions?.volume)
  settings={...preferences(savedOptions),climate:climateMode(savedOptions?.climate)};level=difficulty(savedOptions?.level)
  const lastMount=Number(localStorage.getItem('ferasMount'));if(owns(data,lastMount))selected=lastMount
@@ -84,6 +88,7 @@ function modal(id){
 }
 function reset(){controls.reset();heldItem=-1;held={};push={};pad={};for(let e of document.querySelectorAll('.held'))e.classList.remove('held')}
 function menu(){
+ lesson=-1;$('schoolProgress').textContent=marks(data.school)+' / 4 aulas'
  photo=null;$('finishStage').hidden=true
  $('visit').hidden=true;visitRace=null;visitPlaying=false
  duel=null;document.body.classList.remove('dueling');$('duoHud').hidden=true;$('hud').classList.remove('split')
@@ -109,7 +114,7 @@ function choose(dir){
    selected===3?'ou conclua a Brisa':selected===4?'ou conclua a Chuva':selected===6?'ou conclua a Brasa':selected===7?'ou acerte o treino de salto':selected===8?'ou conclua a Vendaval':''
  ].join(' ')
  $('raceNow').hidden=!owned
- $('raceNow').lastChild.textContent=intent==='train'?'Iniciar treino':'Escolher pista'
+ $('raceNow').lastChild.textContent=intent==='train'?'Escolher aula':'Escolher pista'
  $('buy').hidden=owned
  $('buy').disabled=missing>0
  $('buy').textContent='Comprar • '+cost+' fichas'
@@ -140,7 +145,7 @@ function confirmDeal(){
 }
 function selectMount(){
  if(status!=='stable')return
- if(owns(data,selected)){try{localStorage.setItem('ferasMount',selected)}catch{};if(intent==='train')return free(true);return browse()}
+ if(owns(data,selected)){try{localStorage.setItem('ferasMount',selected)}catch{};if(intent==='train')return schoolMenu();return browse()}
  const cost=prices[selected]
  if(data.coins<cost)return
  $('dealTitle').textContent='Comprar '+breeds[selected].name+'?'
@@ -219,7 +224,8 @@ function stable(mode=''){
  world.setCourse(circuits[0])
  $('hud').hidden=$('pause').hidden=$('tour').hidden=true;world.clean();choose(0);world.show(selected,0,look())
  $('home').hidden=true;$('stable').hidden=false;status='stable'
- if(intent==='mission'){intent='free';free()}
+ if(intent==='mission'){intent='free';free(false,false,0,true)}
+ else if(intent==='school')schoolMenu()
  else if(intent==='style'&&owns(data,selected)){openWardrobe();intent='stable'}
  else if(['free','trial','cup'].includes(intent)&&owns(data,selected)&&mode)browse()
  }catch(e){console.error(e);status='failed';modal('failed')}
@@ -243,6 +249,9 @@ $('fireCup').onclick=()=>changeCup(6)
 $('windCup').onclick=()=>changeCup(9)
 $('mirrorMode').onclick=()=>{if(mirrorAvailable(data)){mirror=!mirror;browse()}}
 function browse(){
+ $('kitOpen').disabled=!rules.items
+ $('kitOpen').textContent=rules.items?'Itens de largada':'Itens desligados'
+ $('free').textContent=rules.custom?'Livre • '+lapText(rules.laps):'Corrida livre'
  status='tour';reset();modal();preview=null;$('wardrobe').hidden=true
  ;['free','trial','championship'].forEach(id=>$(id).classList.toggle('primary',id===(intent==='trial'?'trial':intent==='cup'?'championship':'free')))
  $('home').hidden=$('stable').hidden=$('hud').hidden=$('pause').hidden=true
@@ -266,7 +275,7 @@ function browse(){
   return '<button style="--accent:'+c.color+'"><small>0'+(j+1)+' • '+c.difficulty+' · '+stars(data.missions[c.id])+'/3 ★</small>'+
    '<svg viewBox="0 0 330 245" aria-hidden="true"><path d="'+line+'" stroke="#071d3b" stroke-width="31"/>'+
    '<path d="'+line+'" stroke="'+c.color+'" stroke-width="16"/><circle cx="'+x+'" cy="'+y+'" r="12" fill="white" stroke="#11294b" stroke-width="6"/></svg>'+
-   c.name+'<span>'+identity[c.id].landmark+'</span><span>'+(best?'Recorde '+fmt(best):'3 voltas • ≈ 2min15')+'</span></button>'
+   c.name+'<span>'+identity[c.id].landmark+'</span><span>'+(rules.custom?'Livre • '+lapText(rules.laps)+(rules.items?' com itens':' sem itens'):best?'Recorde '+fmt(best):'3 voltas • ≈ 2min15')+'</span></button>'
  }).join('')
  Array.from($('courses').children).forEach((btn,i)=>btn.onclick=()=>pickTrack(i+offset))
  const ci=offset/3,def=cups[ci],saved=currentSave(),best=data[def.place]
@@ -286,7 +295,7 @@ function pickTrack(i){
  fx('click')
 }
 function openKit(){
- if(status!=='tour')return
+ if(status!=='tour'||!rules.items)return
  status='kit';reset()
  $('tour').hidden=true;$('kit').hidden=false
  $('kitCourse').textContent='CORRIDA LIVRE • '+circuits[index].name
@@ -308,6 +317,7 @@ function pickItem(i){
 }
 function kitStart(){
  if(status!=='kit'||$('kitGo').disabled)return
+ if(!rules.items)return
  if(!payForStart(data,kitChoice,raw=>localStorage.setItem(profileKey,raw))){
   $('kitNote').textContent='Compra não salva. Seu saldo foi mantido.'
   return
@@ -339,7 +349,8 @@ function enterCup(){
  selected=cup.mount;index=cupOffset()+cup.results.length
  start()
 }
-function free(train=false,trial=false,item=0){
+function free(train=false,trial=false,item=0,official=false){
+ lesson=-1;activeRules=official?freeRules():rules
  duel=null
  if(status==='buy')return
  initialItem=train||trial?0:item
@@ -363,6 +374,7 @@ $('championship').onclick=enterCup
 $('returnStable').onclick=stable
 $('change').onclick=browse
 function start(train=false){
+ if(!train)lesson=-1
  photo=null
  if(!train&&!owns(data,selected))return stable()
  launch=false;gasLast=false
@@ -377,13 +389,20 @@ function start(train=false){
  let ghost=null
  if(solo)try{ghost=readGhost(localStorage.getItem(ghostKey(course,mirror)))}catch{}
  $('hud').classList.toggle('trial',solo)
- race=new Race(shape.curve,emit,selected,train,course,solo,ghost,duel,cup?1:level);clock=0;count=train?1:3;elapsed=0;last=performance.now()
+ race=new Race(shape.curve,emit,selected,train,course,solo,ghost,duel,cup?1:level,cup?null:activeRules);clock=0;count=train?1:3;elapsed=0;last=performance.now()
+ race.p.item=race.rules.items?initialItem:0
+ if(lesson>=0)beginLesson(race,lesson,++attempts[lesson])
+ $('hud').classList.toggle('coached',!!race.coach)
+ $('hud').classList.toggle('defense',lesson===2)
+ $('hud').classList.toggle('noItems',!race.rules.items)
+ $('hud').classList.remove('jumpNow')
+ $('lapLabel').textContent=race.coach?'AULA':'VOLTA'
+ $('pausedLessons').hidden=!race.coach
  ears=[listener(race.p),race.p2&&listener(race.p2)]
  race.closeView=closeView;race.look=outfit(selected);viewLabel()
  nameGrid(race,data.pilot)
- $('pauseGoals').hidden=!!(train||solo||duel)
+ $('pauseGoals').hidden=!!(train||solo||duel||race.rules.custom)
  $('resultGoals').hidden=true
- race.p.item=initialItem
  $('hud').classList.toggle('split',!!duel);$('duoHud').hidden=!duel
  document.body.classList.toggle('dueling',!!duel)
  $('padNotice').hidden=true
@@ -476,6 +495,8 @@ function settleResult(){
  }
  $('racePodium').hidden=true
  if(practice){
+ if(race.coach)return lessonResult()
+ $('nextLesson').hidden=$('listLessons').hidden=true;$('afterTrain').hidden=false;$('repeatLesson').classList.add('primary')
  $('afterTrain').textContent=owns(data,selected)?'Ir para a corrida':'Voltar à estrebaria'
  const ok=race.p.shortcuts>0
  const unlock=ok&&!owns(data,7)
@@ -506,10 +527,10 @@ function settleResult(){
  const result=award(data,race,index,cup,mirror)
  let saved=true
  try{localStorage.setItem(profileKey,JSON.stringify({...data,version:1}))}catch{saved=false}
- const feats=[0,3,5].includes(index)?p.shortcuts+'/3':p.cleared+'/9'
+ const feats=[0,3,5].includes(index)?p.shortcuts+'/'+race.rules.laps:p.cleared+'/'+(3*race.rules.laps)
  $('summary').textContent=c.name+' • '+c.feature+' '+feats+' • '+p.surfs+' ondas'
  $('place').textContent=p.rank===1?'Vitória!':p.rank+'º lugar'
- $('total').textContent=fmt(now)+(result.record?'   •   Novo recorde!':'   •   Recorde '+fmt(recordBook(data,mirror)[index]))
+ $('total').textContent=fmt(now)+(race.rules.custom?' • '+lapText(race.rules.laps)+' • Personalizada':result.record?'   •   Novo recorde!':'   •   Recorde '+fmt(recordBook(data,mirror)[index]))
  const fastest=Math.min(...race.laps)
  $('splits').innerHTML=race.laps.map((l,i)=>'<span>Volta '+(i+1)+(l===fastest?' • Melhor':'')+'</span><b class="'+(l===fastest?'fastest':'')+'">'+fmt(l)+'</b>').join('')
  $('prize').textContent='+'+result.reward+' fichas'+(p.cleanLaps?' • Volta limpa!':'')+(result.unlock?'\n'+breeds[cups[Math.floor(index/3)].mount].name+' liberada!':'')+(result.mirrorUnlock?'\nCampeão das quatro copas! Pistas espelhadas liberadas.':'')+(result.nextUnlock?'\n'+result.nextUnlock+' liberada!':'')+(!owns(data,5)&&before<prices[5]&&data.coins>=prices[5]?'\nVocê já pode comprar Quica!':'')+(saved?'':'\nSem espaço para salvar. Progresso só nesta sessão.')
@@ -527,7 +548,7 @@ function settleResult(){
   $('leagueTitle').textContent=(cups[Math.floor(index/3)].name+' • ')+(result.final?result.place+'º lugar final':'Prova '+(index%3+1)+'/3')
   $('table').innerHTML=result.rows.map((r,i)=>'<div class="'+(r.id?'':'me')+'"><span>'+(i+1)+'º '+race.racers[r.id].name+'</span><b>'+r.total+' pts</b></div>').join('')
  }
- $('feedback').textContent=p.cleanLaps===3?'Três voltas limpas!':
+ $('feedback').textContent=race.rules.custom?'Recordes e missões exigem 3 voltas com itens.':p.cleanLaps===3?'Três voltas limpas!':
   ([0,3,5].includes(index)?!p.shortcuts:p.cleared<3)?mirrorText(c.tip,mirror):p.cleanLaps?'Solte a derrapagem após as faíscas para recuperar fôlego.':'Evite as caixas e as bordas por uma volta para ganhar 5 fichas.'
  $('advance').textContent=!cup?'Correr de novo':result.final?'Voltar às pistas':'Próxima prova'
  $('change').hidden=!!result.final
@@ -670,19 +691,20 @@ $('listen').onclick=()=>{
  $('settingsNotice').textContent='Passada de '+breeds[selected].name+' • '+surfaces[audition]
  audition=(audition+1)%surfaces.length;soundOptions()
 }
-function showSettings(){status='settings';audition=0;soundOptions();$('level').value=String(level);$('quality').value=settings.quality;$('climate').value=settings.climate;$('effects').checked=settings.reduced;$('autoGas').checked=settings.autoGas;$('settingsSound').checked=!muted;$('settingsCamera').checked=!closeView;$('settingsNotice').textContent='O clima só muda o visual. Efeitos reduzidos desativam as partículas.';modal('settingsPanel')}
+function showSettings(){$('freeLaps').value=String(rules.laps);$('freeItems').checked=rules.items;status='settings';audition=0;soundOptions();$('level').value=String(level);$('quality').value=settings.quality;$('climate').value=settings.climate;$('effects').checked=settings.reduced;$('autoGas').checked=settings.autoGas;$('settingsSound').checked=!muted;$('settingsCamera').checked=!closeView;$('settingsNotice').textContent='O clima só muda o visual. Efeitos reduzidos desativam as partículas.';modal('settingsPanel')}
 function saveSettings(){
+ rules=freeRules({laps:Number($('freeLaps').value),items:$('freeItems').checked})
  volume=volumeOf(Number($('soundLevel').value)/100)
  level=difficulty(Number($('level').value))
  settings=preferences({quality:$('quality').value,reduced:$('effects').checked,autoGas:$('autoGas').checked});settings.climate=climateMode($('climate').value);muted=!$('settingsSound').checked;closeView=!$('settingsCamera').checked;drawSound();audioBus?.level(muted?0:volume);soundOptions();world?.configure(settings)
- try{localStorage.setItem('ferasOptions',JSON.stringify({...settings,level,volume}));localStorage.setItem('ferasSound',muted?'off':'on');localStorage.setItem('ferasView',closeView?'close':'wide');$('settingsNotice').textContent='Opções salvas.'}catch{$('settingsNotice').textContent='Opções aplicadas nesta sessão.'}
+ try{localStorage.setItem('ferasOptions',JSON.stringify({...settings,...rules,level,volume}));localStorage.setItem('ferasSound',muted?'off':'on');localStorage.setItem('ferasView',closeView?'close':'wide');$('settingsNotice').textContent='Opções salvas.'}catch{$('settingsNotice').textContent='Opções aplicadas nesta sessão.'}
 }
 $('soundLevel').oninput=()=>{
  volume=volumeOf(Number($('soundLevel').value)/100);audioBus?.level(muted?0:volume);soundOptions()
 }
-for(const id of ['soundLevel','level','quality','climate','effects','autoGas','settingsSound','settingsCamera'])$(id).onchange=saveSettings
+for(const id of ['freeItems','freeLaps','soundLevel','level','quality','climate','effects','autoGas','settingsSound','settingsCamera'])$(id).onchange=saveSettings
 $('homeRecords').onclick=recordsPanel;$('homeSettings').onclick=showSettings
-for(const [id,mode] of [['homeCup','cup'],['homeFree','free'],['homeTrial','trial'],['homeStable','stable'],['homeStyle','style'],['homeTrain','train']])$(id).onclick=()=>stable(mode)
+for(const [id,mode] of [['homeCup','cup'],['homeFree','free'],['homeTrial','trial'],['homeStable','stable'],['homeStyle','style']])$(id).onclick=()=>stable(mode)
 $('start').onclick=()=>stable('play');$('how').onclick=()=>{status='guide';modal('guide')};$('back').onclick=menu
 $('pause').onclick=$('resume').onclick=pause
 for(let e of document.querySelectorAll('.again'))e.onclick=again
@@ -691,6 +713,67 @@ $('audio').onclick=()=>{muted=!muted;initAudio();fx('click');drawSound();$('sett
 if(!document.fullscreenEnabled)$('expand').hidden=true
 $('expand').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}}
 const mapKeys={KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake',Space:'jump',KeyQ:'boost',KeyE:'item',ShiftLeft:'drift',ShiftRight:'drift'}
+let lesson=-1,focusLesson=0,attempts=[0,0,0,0]
+function highlightLesson(i){
+ focusLesson=(i+4)%4
+ for(let n=0;n<4;n++)$('lesson'+n).classList.toggle('chosen',focusLesson===n)
+}
+function schoolMenu(){
+ status='school';intent='school';reset()
+ $('hud').hidden=$('pause').hidden=$('stable').hidden=true
+ $('gradFace').innerHTML=portrait(7)
+ $('schoolCount').textContent=marks(data.school)+' / 4'
+ $('schoolReward').textContent=owns(data,7)?'Biruta já está na sua estrebaria.':'Conclua as quatro aulas e libere Biruta.'
+ $('changeMount').textContent='Trocar fera • '+breeds[selected].name
+ lessons.forEach((d,i)=>{
+  const b=$('lesson'+i),done=!!(data.school&(1<<i))
+  b.classList.toggle('passed',done)
+  b.innerHTML='<b>'+(done?'✓':'0'+(i+1))+'</b><span>'+d.title+'<small>'+d.goal+'</small></span><i>›</i>'
+  b.setAttribute('aria-label',d.title+(done?' • Concluída':''))
+  b.onclick=()=>runLesson(i)
+ })
+ highlightLesson(Math.max(0,nextLesson(data.school)))
+ modal('school');$('school').scrollTop=0
+}
+function runLesson(i){
+ if(!lessons[i])return
+ intent='school';practice=true;duel=cup=null;solo=mirror=false;initialItem=0
+ index=lessons[i].track;lesson=i;start(true)
+}
+function lessonResult(){
+ const {id,ok,reason}=race.coach
+ let note=ok?['Você recuperou 15 de fôlego.','Você passou por cima da caixa.','A casca absorveu o impacto.','O estouro levou você aos toldos!'][id]:reason
+ if(ok){
+  const owned=owns(data,7)
+  data.school|=1<<id
+  if(data.school===15){
+   data.trained=true
+   note+=owned?' Escola concluída!':' Escola concluída! Biruta liberada!'
+  }
+  try{localStorage.setItem(profileKey,JSON.stringify({...data,version:1}))}catch{note+=' Progresso válido só nesta sessão.'}
+ }
+ const next=nextLesson(data.school,id)
+ $('rating').textContent=ok?'Aula concluída!':'Tente de novo'
+ $('advice').textContent=note+' • '+marks(data.school)+'/4 aulas'
+ $('nextLesson').hidden=!ok||next<0
+ $('nextLesson').onclick=()=>runLesson(next)
+ $('repeatLesson').classList.toggle('primary',$('nextLesson').hidden)
+ $('listLessons').hidden=false;$('afterTrain').hidden=true
+ modal('learned')
+}
+$('listLessons').onclick=$('pausedLessons').onclick=schoolMenu
+$('changeMount').onclick=()=>stable('train')
+$('homeTrain').onclick=()=>{if(!owns(data,selected))selected=0;stable('school')}
+function lessonHud(){
+ const c=race.coach
+ const [text,fill,go]=count>0?['Prepare-se • Aceleração automática',0,false]:cueFor(race,pad.jump!==undefined?'pad':matchMedia('(pointer:coarse)').matches?'touch':'keyboard')
+ $('lap').textContent=(c.id+1)+'/4'
+ $('raceName').textContent=lessons[c.id].title
+ $('cue').textContent=count>0?'1':''
+ $('approach').hidden=false;$('approach').classList.toggle('active',go)
+ $('where').textContent=text;$('remaining').style.width=100*fill+'%'
+ $('hud').classList.toggle('jumpNow',(c.id===1||c.id===3)&&go&&!c.ok)
+}
 function setKey(k,v){if(v&&!held[k])push[k]=true;held[k]=v}
 window.addEventListener('keydown',e=>{
  if(status==='photo'){
@@ -706,6 +789,12 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(e.repeat)return
+ if(status==='school'){
+  if(e.code==='Escape')menu()
+  if(e.code==='ArrowUp'||e.code==='ArrowDown'){e.preventDefault();highlightLesson(focusLesson+(e.code==='ArrowDown'?1:-1));$('lesson'+focusLesson).focus()}
+  if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();runLesson(focusLesson)}
+  return
+ }
  if(status==='duelSetup'){if(e.code==='Escape')menu();return}
  if(status==='buy'){
   if(e.code==='Escape')closeDeal()
@@ -801,6 +890,19 @@ function pollPad(){
   else if(pad.jump&&!old.jump)kitStart()
   old=next;return
  }
+ if(status==='school'){
+  const nav=down(12)?-1:down(13)?1:Math.sign(pad.steer)
+  if(nav&&!old.nav)highlightLesson(focusLesson+nav)
+  pad.nav=nav
+  if(pad.boost&&!old.boost)menu()
+  else if(pad.jump&&!old.jump)runLesson(focusLesson)
+  old=next;return
+ }
+ if(status==='result'&&race?.coach){
+  if(pad.boost&&!old.boost)schoolMenu()
+  else if(pad.jump&&!old.jump){if($('nextLesson').hidden)again();else $('nextLesson').click()}
+  old=next;return
+ }
  if(status==='paused'&&pad.trial&&!old.trial)changeView()
  if(status==='tour'){
   if(pad.drift&&!old.drift){openKit();old=next;return}
@@ -830,7 +932,7 @@ function duoHud(){
  $('duoClock').textContent=fmt(race.time)
  for(const r of [race.p,race.p2]){
   const side=$('side'+r.id)
-  side.querySelector('.duoRank').textContent=r.rank+'º / '+race.racers.length+' • Volta '+Math.min(3,1+Math.floor(r.s/L))+'/3'
+  side.querySelector('.duoRank').textContent=r.rank+'º / '+race.racers.length+' • Volta '+Math.min(race.rules.laps,1+Math.floor(r.s/L))+'/'+race.rules.laps
   side.querySelector('.duoSpeed b').textContent=Math.round(r.v*3.6)+' km/h'
   side.querySelector('.duoEnergy i').style.width=r.energy+'%'
   side.querySelector('.duoSpeed span').textContent=items[r.item]||(r.armor?'Casca ativa':r.energy>=35?'Turbo pronto':'Carregando')
@@ -855,7 +957,7 @@ function duoHud(){
 function hud(){
  if(duel){duoHud();return drawMap()}
  const r=race.p
- $('pos').textContent=r.rank+'º';$('lap').textContent=practice?'Treino':Math.min(3,1+Math.floor(r.s/L))+'/3'
+ $('pos').textContent=r.rank+'º';$('lap').textContent=practice?'Treino':Math.min(race.rules.laps,1+Math.floor(r.s/L))+'/'+race.rules.laps
  $('clock').textContent=fmt(race.time)
  const d=mod(r.s),right=r.x>=split
  const n=index===0||index>=3||!r.path?0:crossings.findIndex(s=>s>d)
@@ -911,7 +1013,8 @@ function hud(){
  $('inventory').classList.toggle('ready',!!r.item);document.querySelector('[data-key=item]').classList.toggle('ready',!!r.item)
  $('cue').textContent=count>0?(practice?'1':''):race.time<.62?'VAI!':''
  if(count>0&&!practice)$('raceName').textContent=Math.ceil(count)+'  •  '+$('raceName').textContent
- drawMap()
+ if(race.coach)lessonHud()
+ if(!practice)drawMap()
 }
 function drawMap(){
  ctx.clearRect(0,0,330,245);ctx.beginPath()
@@ -929,6 +1032,7 @@ function drawMap(){
  }
 }
 function tick(){
+ if(!count&&race.coach&&waitForJump(race,push.jump))return
  clock+=step
  if(duel){
   const keys=[race.p,race.p2].map((r,i)=>controls.read(i,r,step,count,settings.autoGas))
@@ -948,7 +1052,7 @@ function tick(){
  push.gas=false
  let n=Math.ceil(count);count=Math.max(0,count-step)
  if(Math.ceil(count)<n)fx(count?'tick':'go')
- if(!count){push={};if(launch&&(held.gas||pad.gas))race.boost(race.p,.7,'Boa largada!')}
+ if(!count){push=race.coach?.id===2&&push.item?{item:true}:{};if(launch&&(held.gas||pad.gas))race.boost(race.p,.7,'Boa largada!')}
  return
  }
  let p=race.p,auto=settings.autoGas||matchMedia('(pointer:coarse),(max-width:760px)').matches
@@ -957,7 +1061,9 @@ function tick(){
  if(heldItem>=0)heldItem+=step
  const release=heldItem>=0&&(p.item!==1||!held.item&&!pad.item)
  if(heldItem>.35&&!release)message('Solte para deixar atrás',.18)
- race.tick(step,{...push,item:release,drop:heldItem>=.35,gas:held.gas||pad.gas||auto||practice,brake:held.brake||pad.brake,steer:mirrorSteer(steer,mirror),drift:held.drift||pad.drift||(auto&&Math.abs(steer)>.75)})
+ const input={...push,item:release,drop:heldItem>=.35,gas:held.gas||pad.gas||auto||practice,brake:held.brake||pad.brake,steer:mirrorSteer(steer,mirror),drift:held.drift||pad.drift||(auto&&Math.abs(steer)>.75)}
+ if(race.coach)lessonStep(race,step,input)
+ else race.tick(step,input)
  if(release)heldItem=-1
  push={}
  hear(p)
@@ -984,9 +1090,9 @@ function animate(now){
   return
  }
  if(status!=='run')return
- let dt=Math.min(.25,(now-last)*.001);last=now;const trainingSlow=practice&&race.p.s>482&&race.p.s<gate&&!race.p.jump
+ let dt=Math.min(.25,(now-last)*.001);last=now;const trainingSlow=practice&&!race.coach&&race.p.s>482&&race.p.s<gate&&!race.p.jump
  elapsed+=Math.max(0,dt)*(trainingSlow?.34:1)
  while(elapsed>=step&&status==='run'){tick();elapsed-=step}
- if(status==='run'){world.draw(race,clock,count,dt);hud()}
+ if(status==='run'){world.draw(race,clock,count,race.coach?.wait?0:dt);hud()}
 }
 menu();drawSound();requestAnimationFrame(animate)

@@ -30,7 +30,7 @@ export function purchase(data,id,save){
  return true
 }
 export function profile(raw,legacy){
- const data={missions:loadMissions(),pilot:0,mastery:mastery(null,breeds.length),records:[Number(legacy)>0&&Number.isFinite(+legacy)?+legacy:0,...Array(circuits.length-1).fill(0)],mirrorRecords:Array(circuits.length).fill(0),coins:0,cup:null,rainCup:null,fireCup:null,windCup:null,bestPlace:0,rainPlace:0,firePlace:0,windPlace:0,trained:false,purchased:[],costumes:costumes(null,breeds.length)}
+ const data={school:0,missions:loadMissions(),pilot:0,mastery:mastery(null,breeds.length),records:[Number(legacy)>0&&Number.isFinite(+legacy)?+legacy:0,...Array(circuits.length-1).fill(0)],mirrorRecords:Array(circuits.length).fill(0),coins:0,cup:null,rainCup:null,fireCup:null,windCup:null,bestPlace:0,rainPlace:0,firePlace:0,windPlace:0,trained:false,purchased:[],costumes:costumes(null,breeds.length)}
  let save
  try{save=JSON.parse(raw)}catch{return data}
  if(!save||save.version!==1)return data
@@ -48,7 +48,8 @@ export function profile(raw,legacy){
  if(Number.isInteger(save.rainPlace)&&save.rainPlace>=1&&save.rainPlace<=8&&data.bestPlace&&data.bestPlace<=3)data.rainPlace=save.rainPlace
  if(Number.isInteger(save.firePlace)&&save.firePlace>=1&&save.firePlace<=8&&cupAvailable(data,2))data.firePlace=save.firePlace
  if(Number.isInteger(save.windPlace)&&save.windPlace>=1&&save.windPlace<=8&&cupAvailable(data,3))data.windPlace=save.windPlace
- data.trained=save.trained===true
+ data.school=Number.isInteger(save.school)&&save.school>=0&&save.school<=15?save.school:0
+ data.trained=save.trained===true||data.school===15
  if(mirrorAvailable(data))data.mirrorRecords=data.mirrorRecords.map((_,i)=>Number.isFinite(save.mirrorRecords?.[i])&&save.mirrorRecords[i]>0?save.mirrorRecords[i]:0)
  for(const [i,{key}] of cups.entries()){
  if(!cupAvailable(data,i))continue
@@ -72,9 +73,9 @@ export function award(data,race,index,cup,mirrored=false){
  const {rank,done,cleanLaps}=race.p
  const reward=30+(rank===1?20:rank<=3?10:0)+(cleanLaps?5:0)
  data.coins+=reward
- const book=recordBook(data,mirrored&&mirrorAvailable(data)&&!cup),record=!book[index]||done<book[index]
+ const book=recordBook(data,mirrored&&mirrorAvailable(data)&&!cup),record=!race.rules?.custom&&(!book[index]||done<book[index])
  if(record)book[index]=done
- const missions=collect(data,race)
+ const missions=race.rules?.custom?null:collect(data,race)
  const result={reward:reward+(missions?.bonus||0),record,missions,mastery:earn(data,race)}
  if(cup){
   cup.results.push(race.order.map(r=>r.id))

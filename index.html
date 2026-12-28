@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d2646">
 <title>Disparada das Feras • A Copa dos Ventos</title>
 <link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -61,7 +61,7 @@
  <button id="homeMissions"><span>Missões</span><small id="missionScore">36 estrelas</small></button>
  <button id="homePilots"><span>Pilotos</span><small id="pilotLabel">Escolher piloto</small></button>
  <button id="homeStyle"><span>Personalizar</span><small>Lenços, selas e coroas</small></button>
- <button id="homeTrain"><span>Treinamento</span><small>Praticar salto</small></button>
+ <button id="homeTrain"><span>Escola de montaria</span><small id="schoolProgress">4 aulas</small></button>
  </div>
  <div class="homeUtility"><button id="homeMastery">Maestria</button><button id="homeRecords">Recordes</button><button id="homeSettings">Opções</button><button id="how">Como jogar</button></div>
  </div>
@@ -130,7 +130,7 @@
   <div id="duoClock"></div>
  </div>
  <div class="standing"><b id="pos">8º</b><span>/ 8</span></div>
- <div class="lap"><i></i><small>VOLTA</small><span id="lap">1/3</span></div>
+ <div class="lap"><i></i><small id="lapLabel">VOLTA</small><span id="lap">1/3</span></div>
  <div id="clock"></div><div id="raceName"></div>
  <canvas id="map" width="330" height="245"></canvas>
  <div id="approach" hidden><span id="where"></span><div class="trackLine"><div id="remaining"></div></div></div>
@@ -153,6 +153,12 @@
  <button id="skipPhoto" class="primary">Resultados ›</button>
 </section>
 <div id="shade" hidden>
+<section class="panel" id="school" aria-labelledby="schoolTitle" hidden>
+ <h2 id="schoolTitle">Escola de montaria</h2>
+ <div class="rewardLine"><div id="gradFace"></div><span id="schoolReward"></span><b id="schoolCount"></b></div>
+ <div class="schoolList"><button id="lesson0"></button><button id="lesson1"></button><button id="lesson2"></button><button id="lesson3"></button></div>
+ <footer><button class="menu">Voltar</button><button id="changeMount"></button></footer>
+</section>
 <section class="panel" id="duelSetup" hidden aria-labelledby="duelTitle">
  <h2 id="duelTitle">Duelo no sofá</h2>
  <div class="duoPlayers">
@@ -190,6 +196,9 @@
 <div class="panel" id="settingsPanel" hidden><h2>Opções</h2>
  <div class="settingsRows">
  <label for="level">Rivais nas corridas livres e duelos</label><select id="level"><option value="0">Passeio</option><option value="1">Festival</option><option value="2">Lenda</option></select>
+ <label for="freeLaps">Voltas na corrida livre</label><select id="freeLaps"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+ <label for="freeItems">Itens na corrida livre</label><input id="freeItems" type="checkbox">
+ <small class="ruleHint">Recordes e missões valem em provas de 3 voltas com itens.</small>
  <label for="quality">Qualidade gráfica</label><select id="quality"><option value="auto">Automática</option><option value="low">Econômica</option><option value="high">Alta</option></select>
  <label for="climate">Clima das pistas</label><select id="climate"><option value="auto">Dinâmico</option><option value="calm">Calmo</option><option value="intense">Intenso</option></select>
  <label for="effects">Efeitos reduzidos</label><input id="effects" type="checkbox">
@@ -201,8 +210,8 @@
  </div><p id="settingsNotice" aria-live="polite"></p><button class="primary menu">Voltar</button></div>
 <div class="panel" id="guide" hidden>
 <h2>Como jogar</h2>
-<p>Ganhe fichas nas corridas e compre novas montarias na estrebaria. Você pode testar o salto de cada fera antes de comprar.</p>
-<p>Chegue na frente após 3 voltas. Use as faixas azuis para ganhar velocidade e salte sobre as caixas de madeira.</p>
+<p>Ganhe fichas nas corridas e compre novas montarias na estrebaria. Pratique na Escola de montaria ou teste o salto na estrebaria antes de comprar.</p>
+<p>Em Opções, escolha de 1 a 5 voltas e ative ou desative itens na corrida livre. Use as faixas azuis para ganhar velocidade e salte sobre as caixas de madeira.</p>
 <div class="grid">
 <span>Direção</span><span>A / D ou ← →</span><span>Acelerar e frear</span><span>W / S ou ↑ ↓</span><span>Saltar</span><span>Espaço</span><span>Turbo</span><span>Q</span><span>Usar item</span><span>E</span><span>Derrapar</span><span>Shift + direção</span>
 </div>
@@ -217,12 +226,12 @@
 <p>Salte no verde para pegar os toldos e as rampas. Nas balsas, siga as faixas verdes. Acelere nos últimos 0,35 s da contagem para largar com turbo.</p>
 <button class="primary" id="back">Entendi</button>
 </div>
-<div class="panel" id="paused" hidden><h2>Pausa</h2><div id="pauseGoals" class="goalList" hidden></div><p id="padNotice" hidden></p><button class="primary" id="resume">Continuar</button><button class="again">Reiniciar</button><button id="cameraMode">Câmera próxima</button><button class="menu">Menu inicial</button></div>
+<div class="panel" id="paused" hidden><h2>Pausa</h2><div id="pauseGoals" class="goalList" hidden></div><p id="padNotice" hidden></p><button class="primary" id="resume">Continuar</button><button class="again">Reiniciar</button><button id="pausedLessons" hidden>Escolher aula</button><button id="cameraMode">Câmera próxima</button><button class="menu">Menu inicial</button></div>
 <div class="panel" id="result" hidden><h2 id="place"></h2><div id="racePodium" class="podium" hidden></div><p id="total"></p><div id="splits"></div><p id="summary"></p><p id="prize"></p><div id="resultGoals" class="goalList" hidden></div><p id="feedback"></p>
 <div id="league" hidden><h3 id="leagueTitle"></h3><div id="table"></div></div>
 <button id="reviewPhoto">Rever chegada</button><button class="primary again" id="advance">Correr de novo</button><button id="change">Escolher pista</button><button class="menu">Menu inicial</button></div>
-<div class="panel" id="learned" hidden><h2 id="rating"></h2><p id="advice"></p><button class="primary again">Treinar de novo</button><button id="afterTrain">Ir para a corrida</button><button class="menu">Menu inicial</button></div>
+<div class="panel" id="learned" hidden><h2 id="rating"></h2><p id="advice"></p><button class="primary" id="nextLesson" hidden>Próxima aula</button><button id="repeatLesson" class="primary again">Treinar de novo</button><button id="listLessons" hidden>Escolher aula</button><button id="afterTrain">Ir para a corrida</button><button class="menu">Menu inicial</button></div>
 <div class="panel" id="failed" hidden><h2>Corrida indisponível</h2><p>Ative a aceleração gráfica ou abra em outro navegador.</p><button class="menu">Voltar</button></div>
 </div>
-<script type="module" src="game.js?v=15"></script>
+<script type="module" src="game.js?v=16"></script>
 </body></html>

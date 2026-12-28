@@ -658,3 +658,34 @@ body.dueling:has(#hud:not([hidden])) .tools{top:2.6vh;bottom:auto}
  #skipPhoto{bottom:5vh}
  #result #reviewPhoto{grid-column:2;grid-row:8}
 }
+
+/* Escola de montaria */
+#school{width:min(555px,94vw);gap:clamp(8px,1.8vh,18px);background:radial-gradient(ellipse at 10% 0%,#245f85,transparent 74%),#102748}
+#school h2{font-size:clamp(27px,min(8vw,5.6vh),47px)}
+.rewardLine,#school footer,.schoolList{width:100%;display:grid;gap:clamp(6px,1.25vh,13px)}
+.rewardLine{grid-template-columns:auto 1fr auto;align-items:center;text-align:left;color:#dbf2ff;font-size:clamp(12px,1.9vh,16px)}
+.rewardLine b{color:#ffdf58;font:400 1.5em Lilita}
+#gradFace svg{display:block;width:clamp(32px,6vh,60px);height:auto;background:#9bf7eb;border-radius:50%;border:2px solid white}
+#school button{width:100%;min-width:0;font-size:clamp(16px,2.85vh,24px);border-radius:14px}
+#school .schoolList button{text-align:left;display:grid;grid-template-columns:auto 1fr auto;padding:.45em .65em;border:2px solid #6699bc;background:#173d63;color:#fff;box-shadow:0 3px #071d38}
+#school .schoolList button.chosen,#school .schoolList button:hover{border-color:#ffdf54;background:#23557b}
+#school .schoolList b{background:#0d2949;border-radius:50%;width:1.85em;line-height:1.85;text-align:center;color:#ffdd52;font-weight:400}
+#school .schoolList .passed b{color:#0e2d43;background:#62f1cb}
+.schoolList small{display:block;font:900 clamp(11px,1.7vh,15px) Nunito;color:#bce7f4}
+.schoolList i{font:400 1.6em Lilita;color:#ffdd52}
+#school footer{grid-template-columns:1fr 2fr}
+#school footer button{font-size:clamp(14px,2.4vh,22px)}
+#hud.coached .trackLine{background:#456280}
+#hud.coached #approach.active #remaining{background:#4dfbe0}
+#hud.coached [data-key=boost],#hud.coached [data-key=brake],#hud.coached .meter span,#hud.noItems #inventory,#hud.noItems [data-key=item]{display:none}
+#hud.training.defense [data-key=item]{display:flex}
+#hud.jumpNow #touch [data-key=jump],#hud.defense #touch [data-key=item].ready{background:#0d825d;box-shadow:0 0 0 .13em #49ffc9,0 0 1em #31ffc4}
+#hud.coached .lap{display:flex}
+.ruleHint{grid-column:1/-1;color:#90e8e4}
+#kitOpen:disabled{filter:grayscale(.9);opacity:.74}
+@media(max-height:480px) and (orientation:landscape){
+ #school{width:min(730px,95vw);padding:8px 16px 12px;gap:7px}
+ .schoolList{grid-template-columns:1fr 1fr;gap:7px}
+ #school .schoolList button{padding:.3em .5em}
+ #school footer{width:75%}
+}

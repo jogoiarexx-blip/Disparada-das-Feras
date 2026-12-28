@@ -1711,7 +1711,7 @@ export function createWorld(container){
   v.visible=!!c&&Math.abs(c.s-s)<80
   if(v.visible){v.position.copy(routeAt(c.s,c.x,.1,c.path));v.scale.y=1+.32*sin(t*16)}
  }
- const ghost=race.trial?.pose(race.time-race.last)
+ const ghost=race.guide||race.trial?.pose(race.time-race.last)
  phantom.root.visible=!!ghost&&Math.abs(ghost.s-mod(s))<100&&Math.hypot(ghost.x-x,ghost.s-mod(s))>1.5
  if(phantom.root.visible){
   phantom.root.position.copy(routeAt(ghost.s,ghost.x,ghost.h,ghost.path))

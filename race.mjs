@@ -1,3 +1,4 @@
+import {freeRules} from './rules.mjs'
 import {movers,crossMover} from './events.mjs'
 import {modes,plan,react,difficulty} from './rivals.mjs'
 import {hazard,hotCrossings,hasEvents,hazardPass,hazardTarget,hazardJump,hazardLoss} from './hazards.mjs'
@@ -15,7 +16,9 @@ export const baskets=circuits[0].baskets
 export const obstacles=circuits[0].obstacles
 export function fmt(t){let n=Math.floor(t*100);return [Math.floor(n/6000),Math.floor(n/100)%60,n%100].map((x,i)=>(i===2?'.':i?':':'')+String(x).padStart(2,'0')).join('')}
 export class Race{
- constructor(curve=()=>0,emit=()=>{},mount=0,practice=false,course=circuits[0],solo=false,ghost=null,duel=null,level=1){
+ constructor(curve=()=>0,emit=()=>{},mount=0,practice=false,course=circuits[0],solo=false,ghost=null,duel=null,level=1,rules=null){
+ this.rules=freeRules(!solo&&!practice&&!duel?rules:null)
+ this.end=L*this.rules.laps
  this.mode=modes[difficulty(level)];this.movers=solo||practice?[]:movers(course)
  this.course=course;this.springs=[];this.seed=1987
  this.practice=practice;this.curve=curve;this.emit=emit;this.time=0;this.laps=[];this.last=0;this.bombs=[];this.finishers=[]
@@ -31,7 +34,7 @@ export class Race{
  }
  if(practice){this.racers.length=1;Object.assign(this.p,{x:3.8,s:438,v:18,rank:1})}
  if(solo){this.racers.length=1;this.p.rank=1;this.trial=new Trial(this.p,ghost)}
- this.boxes=solo||practice?[]:course.baskets.flatMap(s=>(s>=gate&&s<merge?[-4,-1]:lanes).map(x=>({s,x,cd:0})))
+ this.boxes=solo||practice||!this.rules.items?[]:course.baskets.flatMap(s=>(s>=gate&&s<merge?[-4,-1]:lanes).map(x=>({s,x,cd:0})))
  }
  jump(r){if(!r.jump){r.jump=.68;r.air=.68;r.airTime=0;if(!r.id)this.emit('jump')}}
  hit(r){if(r.shield>0||r.h>.35||defend(this,r))return;r.clean=false;r.v*=1-breeds[r.breed].lost;r.shield=1.6;r.slow=.53;if(!r.id)this.emit('hit','Impacto!')}
@@ -170,7 +173,7 @@ export class Race{
  let side=steer*stats.turn*(r.drift?10.8:8.6)*Math.min(1,r.v/6)-turn*(r.v/20)**2*(human?2.5:.85)
  const chute=this.course.id==='vila'&&r.path
  if(chute)side*=.54
- if(this.practice&&!steer&&r.s<gate)side=clamp((3.5-r.x)*2,-2,2)
+ if(this.practice&&!steer&&r.s<gate&&this.coach?.id!==0)side=clamp(((this.coach&&this.coach.id!==3?0:3.5)-r.x)*2,-2,2)
  r.dx+=(side-r.dx)*Math.min(1,dt*(r.slip?1.6:r.jump?3:9))
  r.x+=r.dx*dt
  const [lo,hi]=lane(r.path,mod(r.s))
@@ -223,8 +226,8 @@ export class Race{
  if(this.trial)this.trial.step(this,t-this.last)
  if(r.clean)r.cleanLaps++
  r.clean=true
- if(!r.id){this.laps.push(t-this.last);this.last=t;if(r.s<end)this.emit('lap',this.laps.length===2?'Última volta!':'Volta 2 de 3')}
- if(r.s>=end){r.done=t;this.finishers.push(r)}
+ if(!r.id){this.laps.push(t-this.last);this.last=t;if(r.s<this.end)this.emit('lap',this.laps.length===this.rules.laps-1?'Última volta!':'Volta '+(this.laps.length+1)+' de '+this.rules.laps)}
+ if(r.s>=this.end){r.done=t;this.finishers.push(r)}
  }else if(this.trial)this.trial.step(this)
  }
  stepSprings(this,dt)

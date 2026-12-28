@@ -1,10 +1,16 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.14.0 · Pisos, passadas, impactos e chegada**
+**v0.15.0 · Escola de montaria e corrida livre**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
+
+## CP16 · Escola de montaria e corrida livre
+
+Entre em **Escola de montaria** para praticar curva, salto, defesa e onda de vento com a fera selecionada. Repita um trecho ou avance até liberar Biruta. O progresso é salvo neste navegador.
+
+Em **Opções**, escolha entre 1 e 5 voltas na corrida livre e ligue ou desligue os itens. Os recordes e as missões ficam reservados às provas de 3 voltas com itens. [Controles, regras e testes](docs/CP16_ESCOLA.md).
 
 ## CP15 · Pisos, passadas e chegada
 
@@ -118,7 +124,7 @@ Use **Testar grátis** para experimentar o salto de uma fera bloqueada. O treino
 | Aruá, caracol | 160 fichas | Concluir a Copa Brisa |
 | Braseiro, lobo-guará | 220 fichas | Concluir a Copa Chuva |
 | Jurema, perereca | 260 fichas | Concluir a Copa Brasa |
-| Biruta, ema | 180 fichas | Acertar o treino de salto |
+| Biruta, ema | 180 fichas | Concluir a escola ou acertar o treino da estrebaria |
 | Trovão, anta | 320 fichas | Concluir a Copa Vendaval |
 
 Comprar uma fera não libera copas. Ao retomar uma copa, a montaria escolhida no início continua na competição.
