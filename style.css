@@ -700,3 +700,36 @@ body.dueling:has(#hud:not([hidden])) .tools{top:2.6vh;bottom:auto}
  #school .schoolList button{padding:.3em .5em}
  #school footer{width:75%}
 }
+
+/* CP18 • Posições estáveis ao consumir itens ou alternar a aceleração. */
+@media(pointer:coarse),(max-width:760px){
+ #touch{--key:min(var(--touch-size),17vw,max(44px,19vh));--gap:clamp(6px,1vw,12px)}
+ #touch>div{
+  display:grid;grid-template-columns:repeat(2,var(--key));grid-template-rows:repeat(2,var(--key));
+  gap:var(--gap);bottom:max(4vh,env(safe-area-inset-bottom));pointer-events:none
+ }
+ #touch .left,#touch[data-side=swapped] .right{left:max(2vw,env(safe-area-inset-left));right:auto}
+ #touch .right,#touch[data-side=swapped] .left{right:max(2vw,env(safe-area-inset-right));left:auto}
+ #touch>div button[data-key],#touch #touchGas{
+  position:static;width:var(--key);height:var(--key);margin:0;pointer-events:auto;
+  transition:none;transform:none;-webkit-touch-callout:none
+ }
+ #touch [data-key=left],#touch [data-key=boost]{grid-area:2/1}
+ #touch [data-key=right],#touch [data-key=jump]{grid-area:2/2}
+ #touch [data-key=brake],#touch [data-key=item]{grid-area:1/1}
+ #touch #touchGas:not([hidden]) + [data-key=jump]{grid-area:1/2}
+ #touch #touchGas{grid-area:2/2;font-size:calc(var(--key)*.29)}
+ #touch button.small{font-size:calc(var(--key)*.25)}
+ #touch button[data-key=boost]{flex-direction:column;gap:1px;background:#0a2345ed}
+ #touch [data-key=boost] svg{width:44%;height:44%}
+ #turboState{font:900 calc(var(--key)*.19)/1 Nunito,sans-serif;color:white}
+ #touch[data-turbo=ready] button[data-key=boost]{border-color:#5affdf;background:#056155}
+ #touch[data-turbo=active] button[data-key=boost]{border-color:#ffe853;background:#894900;color:#ffe853}
+ #touch>div button[data-key].held{box-shadow:inset 0 0 0 3px white,0 0 10px #61fff2;filter:brightness(1.3)}
+ #hud.training #touchGas{display:none}
+ #hud .meter{pointer-events:none}
+ #hud #tip{max-width:76vw;white-space:normal}
+}
+@media(max-aspect-ratio:1/1) and (pointer:coarse), (max-width:760px) and (max-aspect-ratio:1/1){
+ #hud .meter{bottom:calc(max(4vh,env(safe-area-inset-bottom)) + min(36vw,40vh) + 16px)}
+}

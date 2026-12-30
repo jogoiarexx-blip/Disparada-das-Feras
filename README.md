@@ -1,10 +1,16 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.16.0 · Controles móveis e backup**
+**v0.17.0 · Direção por deslize e turbo**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
+
+## CP18 · Direção por deslize e turbo
+
+Mantenha o dedo em uma seta e deslize até a outra para inverter a curva. Se pressionar as duas, vale a última. Ao soltar essa seta, a outra volta a responder. Dá para manter GÁS pressionado enquanto vira e pula.
+
+O raio indica PRONTO quando há pelo menos 35 de fôlego disponível e ATIVO durante o impulso. Na recarga, mostra quanto você tem dos 35 necessários. No modo manual, GÁS fica abaixo do salto e o item fica acima do turbo.
 
 ## CP17 · Controles móveis e backup
 

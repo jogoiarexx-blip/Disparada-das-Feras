@@ -44,7 +44,12 @@ try{
  const lastMount=Number(localStorage.getItem('ferasMount'));if(owns(data,lastMount))selected=lastMount
 }catch{}
 let held={},push={},pad={},old={},last=performance.now(),step=1/60
-const touchPointers=new Map()
+import {bindTouch} from './touch.mjs'
+const pressed={}
+const resetTouch=bindTouch(document.querySelectorAll('[data-key]'),()=>status==='run'&&!duel,(key,down)=>{
+ if(down&&!pressed[key]&&!held[key])push[key]=true
+ pressed[key]=down
+})
 function drawSound(){
  $('audio').querySelector('use').setAttribute('href',muted?'#silent':'#speaker')
  $('audio').ariaLabel=muted?'Ligar som':'Desligar som'
@@ -89,7 +94,7 @@ function modal(id){
  $('home').inert=!!id
  for(let e of $('shade').children)e.hidden=e.id!==id
 }
-function reset(){controls.reset();heldItem=-1;held={};push={};pad={};touchPointers.clear();for(let e of document.querySelectorAll('.held'))e.classList.remove('held')}
+function reset(){controls.reset();heldItem=-1;held={};push={};pad={};resetTouch();for(let e of document.querySelectorAll('.held'))e.classList.remove('held')}
 function menu(){
  lesson=-1;$('schoolProgress').textContent=marks(data.school)+' / 4 aulas'
  photo=null;$('finishStage').hidden=true
@@ -859,10 +864,6 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(duel)controls.key(e.code,false);if(mapKeys[e.code])setKey(mapKeys[e.code],false)})
 window.addEventListener('blur',()=>{if(status==='run')pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&status==='run')pause()})
-for(let e of document.querySelectorAll('[data-key]')){
- e.onpointerdown=ev=>{ev.preventDefault();if(status!=='run')return;e.setPointerCapture(ev.pointerId);touchPointers.set(ev.pointerId,e);e.classList.add('held');setKey(e.dataset.key,true)}
- e.onlostpointercapture=e.onpointercancel=e.onpointerup=ev=>{if(touchPointers.get(ev.pointerId)!==e)return;touchPointers.delete(ev.pointerId);if(![...touchPointers.values()].includes(e)){e.classList.remove('held');setKey(e.dataset.key,false)}}
-}
 function accept(){
  if(status==='home')stable()
  else if(status==='result')again()
@@ -1018,6 +1019,11 @@ function hud(){
  if(count<=0&&!practice&&!solo&&r.drift>.55)$('raceName').textContent='Solte a curva • +15'
  if(solo&&count<=0)$('raceName').textContent=(r.clean?'Volta ':'Inválida ')+fmt(race.time-race.last)+(race.trial.best?'  •  Melhor '+fmt(race.trial.best.time):'')
  $('km').textContent=Math.round(r.v*3.6)
+ const turboState=r.boost?'ATIVO':r.energy>=35?'PRONTO':Math.floor(r.energy)+'/35'
+ if($('turboState').textContent!==turboState){
+  $('turboState').textContent=turboState
+  $('touch').dataset.turbo=r.boost?'active':r.energy>=35?'ready':'charging'
+ }
  $('power').style.width=r.energy+'%';$('power').style.background=r.energy>=35?'#2be9cf':'#f7794a'
  const heldName=items[r.item]
  const symbol='#'+['fruit','fruit','shell','honey','vine','gust'][r.item]
@@ -1072,23 +1078,23 @@ function tick(){
  push.gas=false
  let n=Math.ceil(count);count=Math.max(0,count-step)
  if(Math.ceil(count)<n)fx(count?'tick':'go')
- if(!count){push=race.coach?.id===2&&push.item?{item:true}:{};if(launch&&(held.gas||pad.gas))race.boost(race.p,.7,'Boa largada!')}
+ if(!count){push=race.coach?.id===2&&push.item?{item:true}:{};if(launch&&((held.gas||pressed.gas)||pad.gas))race.boost(race.p,.7,'Boa largada!')}
  return
  }
  let p=race.p,auto=settings.autoGas,touch=matchMedia('(pointer:coarse),(max-width:760px)').matches
- let steer=held.left?-1:held.right?1:pad.steer||0
+ let steer=(held.left||pressed.left)?-1:(held.right||pressed.right)?1:pad.steer||0
  if(push.item&&p.item)heldItem=0
  if(heldItem>=0)heldItem+=step
- const release=heldItem>=0&&(p.item!==1||!held.item&&!pad.item)
+ const release=heldItem>=0&&(p.item!==1||!(held.item||pressed.item)&&!pad.item)
  if(heldItem>.35&&!release)message('Solte para deixar atrás',.18)
- const input={...push,item:release,drop:heldItem>=.35,gas:held.gas||pad.gas||auto||practice,brake:held.brake||pad.brake,steer:mirrorSteer(steer,mirror),drift:held.drift||pad.drift||((auto||touch)&&Math.abs(steer)>.75)}
+ const input={...push,item:release,drop:heldItem>=.35,gas:(held.gas||pressed.gas)||pad.gas||auto||practice,brake:(held.brake||pressed.brake)||pad.brake,steer:mirrorSteer(steer,mirror),drift:held.drift||pad.drift||((auto||touch)&&Math.abs(steer)>.75)}
  if(race.coach)lessonStep(race,step,input)
  else race.tick(step,input)
  if(release)heldItem=-1
  push={}
  hear(p)
  tipTime-=step
- if(tipTime<=0)$('tip').textContent=p.drift>.55?'Solte • +15 de fôlego':p.off?'Volte para o centro!':p.s<3&&!auto?'↑ ou W para acelerar':''
+ if(tipTime<=0)$('tip').textContent=p.drift>.55?'Solte • +15 de fôlego':p.off?'Volte para o centro!':p.s<3&&!auto&&!practice?(touch?'Segure GÁS para acelerar':'↑ ou W para acelerar'):''
  if(race.bombs.some(b=>(b.path||0)===p.path&&b.t<.22&&Math.hypot(p.s+b.t*p.v-b.s,p.x-b.x)<5)&&!p.jump)message('Salte agora!',.29)
  if(p.done)finish()
 }
