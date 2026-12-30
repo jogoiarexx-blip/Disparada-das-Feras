@@ -2,18 +2,20 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {profileKey} from './cup.mjs'
+import {exportBackup} from './backup.mjs'
 const handlers={}
 let now=0,queue=[],writes=0
 const noop=()=>{},ctx={fillText:noop,createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:noop,
  clearRect:noop,lineTo:noop,beginPath:noop,closePath:noop,arc:noop,fill:noop,stroke:noop}
-const element=()=>({classList:{toggle:noop,add:noop,remove:noop},querySelector:()=>element(),style:{setProperty:noop},children:[],appendChild:noop,
+const element=()=>({dataset:{},classList:{toggle:noop,add:noop,remove:noop},querySelector:()=>element(),style:{setProperty:noop},children:[],appendChild:noop,
  setAttribute:noop,getContext:k=>k==='2d'?ctx:null,blur:noop,hidden:true,lastChild:{}})
 const all=new Map(Array.from(readFileSync(new URL('index.html',import.meta.url),'utf8').matchAll(/\bid="([^"]+)"/g),m=>[m[1],element()]))
 const el=id=>all.get(id)
+const touchKeys=['left','right','brake','item','boost','jump','gas'].map(key=>Object.assign(element(),{dataset:{key},setPointerCapture:noop}))
 el('shade').children=['result','paused','failed','school','learned','settingsPanel'].map(id=>Object.assign(el(id),{id}))
 const saved=new Map([['ferasOptions','{"autoGas":true}']])
 Object.assign(globalThis,{innerWidth:400,innerHeight:224,devicePixelRatio:1,
- window:{addEventListener:(k,v)=>handlers[k]=v},document:{getElementById:el,querySelector:element,querySelectorAll:s=>s==='.again'?[el('advance'),el('repeatLesson')]:s==='.menu'?[el('back')]:[],body:element(),createElement:element,addEventListener:noop},
+ window:{confirm:()=>true,addEventListener:(k,v)=>handlers[k]=v},document:{getElementById:el,querySelector:element,querySelectorAll:s=>s==='.again'?[el('advance'),el('repeatLesson')]:s==='.menu'?[el('back')]:s==='[data-key]'?touchKeys:[],body:element(),createElement:element,addEventListener:noop},
  localStorage:{getItem:k=>saved.get(k),setItem(k,v){if(k===profileKey)writes++;saved.set(k,v)}},
  matchMedia:()=>({matches:false}),requestAnimationFrame:f=>queue.push(f),performance:{now:()=>now}})
 function frame(dt=250){
@@ -96,3 +98,26 @@ for(let j=0;j<500&&el('finishStage').hidden;j++)frame()
 assert(!el('finishStage').hidden)
 assert.deepEqual(JSON.parse(saved.get(profileKey)).records,graduado.records)
 console.log('CP16 • Menu, falha, repetição, pausa guiada, formatura, opções e corrida de 1 volta OK.')
+el('skipPhoto').onclick();el('back').onclick();el('homeSettings').onclick()
+const before=saved.get(profileKey)
+el('backupFile').files=[{size:4,text:async()=>'{bad'}];await el('backupFile').onchange()
+assert.equal(saved.get(profileKey),before)
+const backup=exportBackup(JSON.parse(before))
+el('backupFile').files=[{size:backup.length,text:async()=>backup}];await el('backupFile').onchange()
+assert.match(el('settingsNotice').textContent,/restaurado/)
+el('autoGas').checked=false;el('touchSize').value='large';el('touchSide').value='swapped';el('autoGas').onchange()
+assert.equal(el('touch').dataset.size,'large');assert.equal(el('touch').dataset.side,'swapped');assert.equal(el('touchGas').hidden,false)
+globalThis.matchMedia=()=>({matches:true})
+el('back').onclick();el('course').onclick();frame();frame();el('visitRun').onclick()
+for(let i=0;i<22;i++)frame(250)
+const speed=Number(el('km').textContent),gas=touchKeys.find(e=>e.dataset.key==='gas')
+gas.onpointerdown({pointerId:5,preventDefault:noop})
+for(let i=0;i<6;i++)frame(250)
+assert(Number(el('km').textContent)>speed,'GÁS acelera com a opção automática desligada')
+gas.onpointerdown({pointerId:6,preventDefault:noop});gas.onpointerup({pointerId:5});const stillHeld=Number(el('km').textContent)
+for(let i=0;i<2;i++)frame(250)
+assert(Number(el('km').textContent)>stillHeld,'um segundo dedo mantém o acelerador pressionado')
+gas.onpointercancel({pointerId:6});const released=Number(el('km').textContent)
+for(let i=0;i<4;i++)frame(250)
+assert(Number(el('km').textContent)<released,'cancelar toque solta o acelerador')
+console.log('CP17 • Importação de backup, aceleração manual, cancelamento e opções de toque OK.')

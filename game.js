@@ -1,4 +1,5 @@
 import {lessons,marks,nextLesson,beginLesson,waitForJump,lessonStep,cueFor} from './school.mjs'
+import {exportBackup,importBackup} from './backup.mjs'
 import {freeRules,lapText} from './rules.mjs'
 let rules=freeRules(),activeRules=rules
 import {arrival,photoTime,duration} from './arrival.mjs'
@@ -11,7 +12,7 @@ import {crowns,tier,equipCrown} from './mastery.mjs'
 import {approach,promptFor} from './events.mjs'
 import {difficulty} from './rivals.mjs'
 import {Controls,duelStatus} from './duel.mjs'
-import {categories,costs,collection,fit,preferences} from './cosmetics.mjs'
+import {categories,costs,collection,fit,preferences} from './cosmetics.mjs?v=17'
 import {identity} from './identity.mjs'
 import {portrait,badge,pricesStart,hints,payForStart} from './badges.mjs'
 import {items} from './items.mjs'
@@ -39,9 +40,11 @@ try{
  rules=freeRules(savedOptions)
  volume=volumeOf(savedOptions?.volume)
  settings={...preferences(savedOptions),climate:climateMode(savedOptions?.climate)};level=difficulty(savedOptions?.level)
+ if(typeof savedOptions?.autoGas!=='boolean')settings.autoGas=matchMedia('(pointer:coarse),(max-width:760px)').matches
  const lastMount=Number(localStorage.getItem('ferasMount'));if(owns(data,lastMount))selected=lastMount
 }catch{}
 let held={},push={},pad={},old={},last=performance.now(),step=1/60
+const touchPointers=new Map()
 function drawSound(){
  $('audio').querySelector('use').setAttribute('href',muted?'#silent':'#speaker')
  $('audio').ariaLabel=muted?'Ligar som':'Desligar som'
@@ -86,7 +89,7 @@ function modal(id){
  $('home').inert=!!id
  for(let e of $('shade').children)e.hidden=e.id!==id
 }
-function reset(){controls.reset();heldItem=-1;held={};push={};pad={};for(let e of document.querySelectorAll('.held'))e.classList.remove('held')}
+function reset(){controls.reset();heldItem=-1;held={};push={};pad={};touchPointers.clear();for(let e of document.querySelectorAll('.held'))e.classList.remove('held')}
 function menu(){
  lesson=-1;$('schoolProgress').textContent=marks(data.school)+' / 4 aulas'
  photo=null;$('finishStage').hidden=true
@@ -691,18 +694,35 @@ $('listen').onclick=()=>{
  $('settingsNotice').textContent='Passada de '+breeds[selected].name+' • '+surfaces[audition]
  audition=(audition+1)%surfaces.length;soundOptions()
 }
-function showSettings(){$('freeLaps').value=String(rules.laps);$('freeItems').checked=rules.items;status='settings';audition=0;soundOptions();$('level').value=String(level);$('quality').value=settings.quality;$('climate').value=settings.climate;$('effects').checked=settings.reduced;$('autoGas').checked=settings.autoGas;$('settingsSound').checked=!muted;$('settingsCamera').checked=!closeView;$('settingsNotice').textContent='O clima só muda o visual. Efeitos reduzidos desativam as partículas.';modal('settingsPanel')}
+function applyTouch(){ $('touch').dataset.size=settings.touchSize;$('touch').dataset.side=settings.touchSide;$('touchGas').hidden=settings.autoGas }
+function showSettings(){$('freeLaps').value=String(rules.laps);$('freeItems').checked=rules.items;status='settings';audition=0;soundOptions();$('level').value=String(level);$('quality').value=settings.quality;$('climate').value=settings.climate;$('effects').checked=settings.reduced;$('autoGas').checked=settings.autoGas;$('touchSize').value=settings.touchSize;$('touchSide').value=settings.touchSide;$('settingsSound').checked=!muted;$('settingsCamera').checked=!closeView;$('settingsNotice').textContent='O clima só muda o visual. Efeitos reduzidos desativam as partículas.';modal('settingsPanel')}
 function saveSettings(){
  rules=freeRules({laps:Number($('freeLaps').value),items:$('freeItems').checked})
  volume=volumeOf(Number($('soundLevel').value)/100)
  level=difficulty(Number($('level').value))
- settings=preferences({quality:$('quality').value,reduced:$('effects').checked,autoGas:$('autoGas').checked});settings.climate=climateMode($('climate').value);muted=!$('settingsSound').checked;closeView=!$('settingsCamera').checked;drawSound();audioBus?.level(muted?0:volume);soundOptions();world?.configure(settings)
+ settings=preferences({quality:$('quality').value,reduced:$('effects').checked,autoGas:$('autoGas').checked,touchSize:$('touchSize').value,touchSide:$('touchSide').value});settings.climate=climateMode($('climate').value);muted=!$('settingsSound').checked;closeView=!$('settingsCamera').checked;drawSound();audioBus?.level(muted?0:volume);soundOptions();world?.configure(settings);applyTouch()
  try{localStorage.setItem('ferasOptions',JSON.stringify({...settings,...rules,level,volume}));localStorage.setItem('ferasSound',muted?'off':'on');localStorage.setItem('ferasView',closeView?'close':'wide');$('settingsNotice').textContent='Opções salvas.'}catch{$('settingsNotice').textContent='Opções aplicadas nesta sessão.'}
 }
 $('soundLevel').oninput=()=>{
  volume=volumeOf(Number($('soundLevel').value)/100);audioBus?.level(muted?0:volume);soundOptions()
 }
-for(const id of ['freeItems','freeLaps','soundLevel','level','quality','climate','effects','autoGas','settingsSound','settingsCamera'])$(id).onchange=saveSettings
+for(const id of ['freeItems','freeLaps','soundLevel','level','quality','climate','effects','autoGas','touchSize','touchSide','settingsSound','settingsCamera'])$(id).onchange=saveSettings
+$('exportSave').onclick=()=>{
+ try{const url=URL.createObjectURL(new Blob([exportBackup(data)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='disparada-das-feras-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('settingsNotice').textContent='Backup preparado para download.'}catch{$('settingsNotice').textContent='Não foi possível baixar o backup.'}
+}
+$('importSave').onclick=()=>$('backupFile').click()
+$('backupFile').onchange=async()=>{
+ const input=$('backupFile'),file=input.files?.[0];if(!file)return
+ try{
+  if(file.size>1024*1024)throw Error('Arquivo muito grande.')
+  const restored=importBackup(await file.text())
+  if(!window.confirm('Restaurar este backup? O progresso atual será substituído.'))return
+  localStorage.setItem(profileKey,JSON.stringify({...restored,version:1}))
+  data=restored;if(!owns(data,selected))selected=0
+  $('settingsNotice').textContent='Progresso restaurado com sucesso.'
+ }catch(e){$('settingsNotice').textContent='Não foi possível restaurar: '+(e?.message||'armazenamento indisponível.')}
+ finally{input.value=''}
+}
 $('homeRecords').onclick=recordsPanel;$('homeSettings').onclick=showSettings
 for(const [id,mode] of [['homeCup','cup'],['homeFree','free'],['homeTrial','trial'],['homeStable','stable'],['homeStyle','style']])$(id).onclick=()=>stable(mode)
 $('start').onclick=()=>stable('play');$('how').onclick=()=>{status='guide';modal('guide')};$('back').onclick=menu
@@ -840,8 +860,8 @@ window.addEventListener('keyup',e=>{if(duel)controls.key(e.code,false);if(mapKey
 window.addEventListener('blur',()=>{if(status==='run')pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&status==='run')pause()})
 for(let e of document.querySelectorAll('[data-key]')){
- e.onpointerdown=ev=>{ev.preventDefault();e.setPointerCapture(ev.pointerId);e.classList.add('held');setKey(e.dataset.key,true)}
- e.onlostpointercapture=e.onpointercancel=e.onpointerup=()=>{e.classList.remove('held');setKey(e.dataset.key,false)}
+ e.onpointerdown=ev=>{ev.preventDefault();if(status!=='run')return;e.setPointerCapture(ev.pointerId);touchPointers.set(ev.pointerId,e);e.classList.add('held');setKey(e.dataset.key,true)}
+ e.onlostpointercapture=e.onpointercancel=e.onpointerup=ev=>{if(touchPointers.get(ev.pointerId)!==e)return;touchPointers.delete(ev.pointerId);if(![...touchPointers.values()].includes(e)){e.classList.remove('held');setKey(e.dataset.key,false)}}
 }
 function accept(){
  if(status==='home')stable()
@@ -1055,13 +1075,13 @@ function tick(){
  if(!count){push=race.coach?.id===2&&push.item?{item:true}:{};if(launch&&(held.gas||pad.gas))race.boost(race.p,.7,'Boa largada!')}
  return
  }
- let p=race.p,auto=settings.autoGas||matchMedia('(pointer:coarse),(max-width:760px)').matches
+ let p=race.p,auto=settings.autoGas,touch=matchMedia('(pointer:coarse),(max-width:760px)').matches
  let steer=held.left?-1:held.right?1:pad.steer||0
  if(push.item&&p.item)heldItem=0
  if(heldItem>=0)heldItem+=step
  const release=heldItem>=0&&(p.item!==1||!held.item&&!pad.item)
  if(heldItem>.35&&!release)message('Solte para deixar atrás',.18)
- const input={...push,item:release,drop:heldItem>=.35,gas:held.gas||pad.gas||auto||practice,brake:held.brake||pad.brake,steer:mirrorSteer(steer,mirror),drift:held.drift||pad.drift||(auto&&Math.abs(steer)>.75)}
+ const input={...push,item:release,drop:heldItem>=.35,gas:held.gas||pad.gas||auto||practice,brake:held.brake||pad.brake,steer:mirrorSteer(steer,mirror),drift:held.drift||pad.drift||((auto||touch)&&Math.abs(steer)>.75)}
  if(race.coach)lessonStep(race,step,input)
  else race.tick(step,input)
  if(release)heldItem=-1
@@ -1095,4 +1115,4 @@ function animate(now){
  while(elapsed>=step&&status==='run'){tick();elapsed-=step}
  if(status==='run'){world.draw(race,clock,count,race.coach?.wait?0:dt);hud()}
 }
-menu();drawSound();requestAnimationFrame(animate)
+applyTouch();menu();drawSound();requestAnimationFrame(animate)

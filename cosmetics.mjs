@@ -29,5 +29,5 @@ export function fit(data,m,c,i,save){
 }
 export const colorOf=i=>valid(i)?collection[i][1]:null
 export function preferences(raw){
- return {quality:['auto','low','high'].includes(raw?.quality)?raw.quality:'auto',reduced:raw?.reduced===true,autoGas:raw?.autoGas===true}
+ return {quality:['auto','low','high'].includes(raw?.quality)?raw.quality:'auto',reduced:raw?.reduced===true,autoGas:raw?.autoGas===true,touchSize:['small','normal','large'].includes(raw?.touchSize)?raw.touchSize:'normal',touchSide:raw?.touchSide==='swapped'?'swapped':'normal'}
 }

@@ -433,7 +433,7 @@ let loadedLook=profile(rawLook);assert.deepEqual(loadedLook.costumes.equipped[0]
 assert.equal(loadedLook.records[0],135);assert.equal(loadedLook.bestPlace,1)
 assert.ok(fit(loadedLook,0,0,-1,saveLook));assert.ok(loadedLook.costumes.owned[0].includes(2));assert.equal(loadedLook.coins,40)
 assert.deepEqual(costumes({owned:[{includes:'x'}],equipped:[[2]]},9).equipped[0],[-1,-1,-1]);assert.equal(colorOf(-1),null)
-assert.deepEqual(preferences({quality:'wat',reduced:1,autoGas:true}),{quality:'auto',reduced:false,autoGas:true})
+assert.deepEqual(preferences({quality:'wat',reduced:1,autoGas:true}),{quality:'auto',reduced:false,autoGas:true,touchSize:'normal',touchSide:'normal'})
 assert.equal(Object.keys(identity).length,12);assert.equal(new Set(circuits.map(c=>identity[c.id].landmark)).size,12)
 for(const c of circuits){assert.ok(atmospheres[identity[c.id].weather]);assert.equal(identity[c.id].sections.length,4)}
 for(let breed=0;breed<9;breed++){

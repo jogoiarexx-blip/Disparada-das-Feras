@@ -70,6 +70,17 @@ kbd{font:400 .63em Lilita;border-radius:.25em;background:#10284c;padding:.08em .
 #map{top:19vh;bottom:auto;width:15vw;min-width:86px}
 .round{font-size:max(19px,2.45vw)}
 }
+@media(pointer:coarse),(max-width:760px){
+ #touch{--touch-size:clamp(52px,8.5vw,90px)}
+ #touch[data-size=small]{--touch-size:clamp(48px,7.5vw,75px)}
+ #touch[data-size=large]{--touch-size:clamp(60px,10vw,100px)}
+ #touch button{width:var(--touch-size);height:var(--touch-size);touch-action:none}
+ #touch>div{bottom:max(5vh,env(safe-area-inset-bottom))}
+ #touch[data-side=swapped] .left{left:auto;right:var(--edge)}
+ #touch[data-side=swapped] .right{right:auto;left:var(--edge)}
+ #touch #touchGas{position:absolute;bottom:calc(var(--touch-size) + 8px);left:calc(var(--touch-size) + 1.3vw);font-size:clamp(13px,2.3vw,20px);background:#087d63}
+ #touch button.held{background:#188d95;box-shadow:0 0 0 3px #ffeb75,0 3px #10284c99}
+}
 @media(max-aspect-ratio: 13/10){
 #home{background-position:58% center}#brand{left:25%;width:48vw}.actions #start{font-size:4vw}.actions #how{font-size:2.6vw}
 }

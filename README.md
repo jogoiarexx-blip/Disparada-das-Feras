@@ -1,10 +1,16 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.15.0 · Escola de montaria e corrida livre**
+**v0.16.0 · Controles móveis e backup**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
+
+## CP17 · Controles móveis e backup
+
+Em **Opções**, escolha aceleração automática ou desligue-a para usar o botão **GÁS**. Ajuste o tamanho dos botões e troque o lado da direção. A aceleração automática é o padrão em dispositivos de toque quando ainda não há preferência salva. A escola continua com aceleração guiada.
+
+Para guardar o progresso, abra **Opções → Baixar backup** e salve o arquivo JSON. Para recuperá-lo neste ou em outro aparelho, use **Restaurar backup**, selecione o arquivo e confirme a substituição do progresso atual. O arquivo inclui o perfil: feras, fichas, copas, missões, maestria, cosméticos e recordes. Configurações e fantasmas de contra-relógio permanecem no navegador e não são incluídos. Faça cópias antes de limpar os dados do navegador.
 
 ## CP16 · Escola de montaria e corrida livre
 
