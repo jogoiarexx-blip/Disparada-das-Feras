@@ -1,10 +1,18 @@
 # Disparada das Feras — A Copa dos Ventos
 
-**v0.17.0 · Direção por deslize e turbo**
+**v0.18.0 · Desempenho adaptativo**
 
 Corrida arcade em 3D para navegador. [Jogar no GitHub Pages](https://jogoiarexx-blip.github.io/Disparada-das-Feras/)
 
 ![Lina e Pingo na Feira dos Cataventos](capa.webp)
+
+## CP19 · Desempenho durante a corrida
+
+Pause depois de alguns segundos para ver os FPS, a resolução interna da imagem e o modo de desenho (WebGL ou CPU). O P95 mostra o tempo em que 95% dos últimos quadros se encaixam. Quanto menor, melhor. A medição considera até 120 intervalos de quadro da corrida, limitados a 250 ms cada. A pausa, o passeio e a reprise não entram na amostra.
+
+O jogo reduz a resolução após oito quadros consecutivos acima de 25 ms ou uma média persistente acima de 23 ms. A recuperação é gradual após 2,5 segundos de fluidez estável. O ajuste também funciona na projeção por CPU, inclusive com tela dividida. O painel e os botões mantêm o tamanho da tela.
+
+Para comparar o custo de desenho em CPU, rode `node bench-cp14.mjs` e depois `node bench-cp14.mjs --slow`. O segundo comando simula queda sustentada antes da medição. Os tempos medem a projeção isolada em Node, sem navegador.
 
 ## CP18 · Direção por deslize e turbo
 

@@ -5,9 +5,9 @@ export function software(){
  const colorCache=new WeakMap(),vp=new Matrix4(),mvp=new Matrix4(),fr=new Frustum()
  let W,H,f,image,pixels,depth,sky,themeKey,frgb=[181,237,255]
  let panels=1,offset=0,fogFactor=.000005
- function setSize(w,h,views=1){
+ function setSize(w,h,views=1,scale=1){
  panels=views
- const k=Math.min(1,Math.sqrt((panels===2?310000:390000)/(w*h)))
+ const k=scale*Math.min(1,Math.sqrt((panels===2?310000:390000)/(w*h)))
  W=Math.ceil(w*k/panels);canvas.width=W*panels;canvas.height=H=Math.ceil(h*k);themeKey=null
  canvas.style.width=w+'px';canvas.style.height=h+'px'
  image=ctx.createImageData(W,H);pixels=new Uint32Array(image.data.buffer);depth=new Float32Array(W*H)

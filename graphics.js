@@ -55,16 +55,40 @@ export const palette={
 }
 // Média estável, com histerese, para reduzir pixel ratio sem mudar a física.
 export class RenderBudget{
- constructor(){this.scale=1;this.avg=16.7;this.frames=0}
+ constructor(){
+  this.scale=1
+  this.samples=new Float32Array(120)
+  this.reset()
+ }
+ reset(){
+  this.avg=16.7
+  this.frames=this.slow=this.fast=this.cooldown=0
+ }
  update(dt){
-  if(dt<=0)return false
-  this.avg=this.avg*.95+Math.min(dt,.12)*1000*.05
-  if(++this.frames<90)return false
-  this.frames=0
+  if(!Number.isFinite(dt)||dt<=0)return false
+  const ms=dt*1000
+  this.samples[this.frames++%this.samples.length]=ms
+  this.avg=this.avg*.9+Math.min(ms,100)*.1
+  if(this.cooldown>0){this.cooldown-=dt;return false}
+  // Quedas contínuas exigem reação rápida. Subir a resolução exige folga estável.
+  this.slow=ms>25?this.slow+1:0
+  this.fast=this.avg<17.5&&ms<22?this.fast+dt:0
   const prev=this.scale
-  if(this.avg>23)this.scale=Math.max(.63,this.scale-.12)
-  else if(this.avg<17.5)this.scale=Math.min(1,this.scale+.06)
-  return prev!==this.scale
+  if(this.slow>=8||(this.frames>=30&&this.avg>23)){
+   this.scale=Math.max(.63,prev-(this.avg>35?.18:.12))
+  }else if(this.fast>=2.5){
+   this.scale=Math.min(1,prev+.08)
+  }
+  if(prev===this.scale)return false
+  this.slow=this.fast=0
+  this.cooldown=.75
+  return true
+ }
+ report(){
+  const n=Math.min(this.frames,this.samples.length)
+  if(n<8)return null
+  const sorted=this.samples.slice(0,n).sort()
+  return {fps:Math.round(1000*n/sorted.reduce((a,b)=>a+b,0)),p95:Math.round(sorted[Math.ceil(n*.95)-1])}
  }
 }
 

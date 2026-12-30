@@ -121,3 +121,7 @@ gas.onpointercancel({pointerId:6});const released=Number(el('km').textContent)
 for(let i=0;i<4;i++)frame(250)
 assert(Number(el('km').textContent)<released,'cancelar toque solta o acelerador')
 console.log('CP17 • Importação de backup, aceleração manual, cancelamento e opções de toque OK.')
+
+el('pause').onclick()
+assert.match(el('frameReport').textContent,/FPS .* CPU .* P95/)
+console.log('CP19 • Relatório de desempenho na pausa OK.')

@@ -23,7 +23,7 @@ import {mirrorSteer,mirrorMini,mirrorText} from './mirror.mjs'
 import {profile,profileKey,award,owns,purchase,cups,cupAvailable,mirrorAvailable,recordBook} from './cup.mjs?v=16'
 import {breeds,stableOrder,ratings,prices,gate,split,windowTime} from './route.mjs'
 import {Race,L,mod,fmt,colors} from './race.mjs?v=16'
-import {layout,createWorld} from './scene.js?v=16'
+import {layout,createWorld} from './scene.js?v=19'
 const $=id=>document.getElementById(id),ctx=$('map').getContext('2d')
 let duel=null,controls=new Controls(),padLabel=''
 let audioBus,volume=.75,ears=[],audition=0
@@ -393,7 +393,7 @@ function start(train=false){
  branch=Array.from({length:31},(_,i)=>mini(gate+i*5,4,1))
  route=Array.from({length:225},(_,i)=>mini(i*4))
  practice=train
- reset();modal();world.clean()
+ reset();modal();world.clean();world.resetSamples()
  let ghost=null
  if(solo)try{ghost=readGhost(localStorage.getItem(ghostKey(course,mirror)))}catch{}
  $('hud').classList.toggle('trial',solo)
@@ -437,6 +437,7 @@ $('learn').onclick=()=>free(true)
 function pause(){
  if(status==='run'){
   if(!$('pauseGoals').hidden)$('pauseGoals').innerHTML=goalList(race.course.id,race.p,data.missions[race.course.id])
+  $('frameReport').textContent=world.performanceReport()
   status='paused';reset();$('padNotice').hidden=true;modal('paused')}
  else if(status==='paused'){reset();status='run';modal();last=performance.now()}
 }
@@ -1119,6 +1120,10 @@ function animate(now){
  let dt=Math.min(.25,(now-last)*.001);last=now;const trainingSlow=practice&&!race.coach&&race.p.s>482&&race.p.s<gate&&!race.p.jump
  elapsed+=Math.max(0,dt)*(trainingSlow?.34:1)
  while(elapsed>=step&&status==='run'){tick();elapsed-=step}
- if(status==='run'){world.draw(race,clock,count,race.coach?.wait?0:dt);hud()}
+ if(status==='run'){
+  if(!race.coach?.wait)world.sampleFrame(dt)
+  world.draw(race,clock,count,race.coach?.wait?0:dt)
+  hud()
+ }
 }
 applyTouch();menu();drawSound();requestAnimationFrame(animate)

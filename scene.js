@@ -10,8 +10,8 @@ import {colorOf,defaultLook,preferences} from './cosmetics.mjs'
 import {circuits,crossings,targets,tolerance} from './circuits.mjs'
 import {road,gate,merge,split} from './route.mjs'
 import {hazard,hotCrossings,hasEvents} from './hazards.mjs'
-import {fronts,roadWeather,detailMaps,propsMaterial,floorMaterial,palette,RenderBudget,animatedWater,isDetailMesh,contactMaterial} from './graphics.js?v=15'
-import {software} from './software.js?v=14'
+import {fronts,roadWeather,detailMaps,propsMaterial,floorMaterial,palette,RenderBudget,animatedWater,isDetailMesh,contactMaterial} from './graphics.js?v=19'
+import {software} from './software.js?v=19'
 import * as T from './three.js'
 import {L,mod,clamp,colors} from './race.mjs?v=13'
 const PI=Math.PI, sin=Math.sin, cos=Math.cos, V=(...a)=>new T.Vector3(...a)
@@ -1508,7 +1508,7 @@ export function createWorld(container){
  function size(){
  let w=innerWidth,h=innerHeight
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt((panels===2?1350000:1900000)/(w*h)))*effectiveScale())
- if(context)renderer.setSize(w,h);else renderer.setSize(w,h,panels);camera.aspect=w/h/panels;camera.updateProjectionMatrix()
+ if(context)renderer.setSize(w,h);else renderer.setSize(w,h,panels,effectiveScale());camera.aspect=w/h/panels;camera.updateProjectionMatrix()
  }
  function configure(raw){
  settings={...preferences(raw),climate:climateMode(raw?.climate)}
@@ -1594,17 +1594,19 @@ export function createWorld(container){
  })
  const rivalLooks=[0,1].map(i=>[...defaultLook(),-1,i])
  const zoom=[0,0]
- let slowFrames=0
+ function sampleFrame(dt){
+  const before=effectiveScale()
+  if(budget.update(dt)&&before!==effectiveScale())size()
+ }
+ function performanceReport(){
+  const report=budget.report()
+  if(!report)return ''
+  const canvas=renderer.domElement
+  return report.fps+' FPS · '+canvas.width+' × '+canvas.height+' · '+(context?'WebGL':'CPU')+' · P95 '+report.p95+' ms'
+ }
  function draw(race,t,count,dt){
   setPanels(race.p2?2:1)
   advanceContacts(dt)
-  if(context&&budget.update(dt))size()
-  if(context&&panels===2&&dt>0){
-   slowFrames=dt>.052?slowFrames+1:0
-   if(slowFrames>=8&&budget.scale>.64&&settings.quality!=='high'){
-    budget.scale=Math.max(.63,budget.scale-.18);slowFrames=0;size()
-   }
-  }
   select(race.p.breed);applyLook(drivers[0],race.look||defaultLook())
   rival(race.p2)
   const swap=race.p2?-1:race.look?.[4]
@@ -1839,5 +1841,5 @@ export function createWorld(container){
  for(let b of bombs)b.ring.visible=b.fruit.visible=b.inner.visible=false
  for(let m of choices){m.shadow.scale.set(1.26,1,1.88);m.shadow.position.set(0,.072,.05)}
  }
- return {draw,burst,contact,show,select,explosion,clean,setCourse,configure,stats:()=>({panels,contacts:contacts.filter(c=>c.obj.visible).length,climate:settings.climate,intensity:lastFront?.strength,weatherParticles:field.mesh.visible?field.mesh.geometry.drawRange.count/6:0,wake:wakes.findIndex(w=>w.visible),pilot:drivers[0].pilotId,pilot2:drivers[1].pilotId,barriers:gates.filter(o=>o.visible).length,crowned:!!drivers[0].crown?.visible,webgl:!!context,scale:effectiveScale(),weather:identity[course.id].weather,visibleProxies:drivers.filter(m=>m.root.visible&&m.proxy.visible).length,trailVisible:trail.visible,ms:budget.avg,calls:renderer.info?.render.calls,triangles:renderer.info?.render.triangles,textures:renderer.info?.memory.textures,programs:renderer.info?.programs.length,mirrored,coreTriangles:chunks.reduce((n,c)=>n+c[1].geometry.attributes.position.count/3,0),detailTriangles:chunks.reduce((n,c)=>n+c[3].geometry.attributes.position.count/3,0),visibleDetailSectors:chunks.filter(c=>c[3].visible).length})}
+ return {sampleFrame,performanceReport,resetSamples:()=>budget.reset(),draw,burst,contact,show,select,explosion,clean,setCourse,configure,stats:()=>({panels,contacts:contacts.filter(c=>c.obj.visible).length,climate:settings.climate,intensity:lastFront?.strength,weatherParticles:field.mesh.visible?field.mesh.geometry.drawRange.count/6:0,wake:wakes.findIndex(w=>w.visible),pilot:drivers[0].pilotId,pilot2:drivers[1].pilotId,barriers:gates.filter(o=>o.visible).length,crowned:!!drivers[0].crown?.visible,webgl:!!context,scale:effectiveScale(),weather:identity[course.id].weather,visibleProxies:drivers.filter(m=>m.root.visible&&m.proxy.visible).length,trailVisible:trail.visible,ms:budget.avg,calls:renderer.info?.render.calls,triangles:renderer.info?.render.triangles,textures:renderer.info?.memory.textures,programs:renderer.info?.programs.length,mirrored,coreTriangles:chunks.reduce((n,c)=>n+c[1].geometry.attributes.position.count/3,0),detailTriangles:chunks.reduce((n,c)=>n+c[3].geometry.attributes.position.count/3,0),visibleDetailSectors:chunks.filter(c=>c[3].visible).length})}
 }
